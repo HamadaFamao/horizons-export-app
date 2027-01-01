@@ -27,6 +27,10 @@ export default function SystemChatPage() {
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [targetMessage, setTargetMessage] = useState(null);
   const scrolledTo = useRef(null);
+  const bottomAnchorRef = useRef(null);
+  const didInitialBottomScrollRef = useRef(false);
+  const loadingOlderRef = useRef(false);
+  const latestMsgIdRef = useRef(null);
   const activeUser = useRef(user?.id);
   activeUser.current = user?.id;
 
@@ -70,6 +74,7 @@ export default function SystemChatPage() {
         if (activeUser.current === viewer) {
           setLoading(false);
           setLoadingOlder(false);
+          loadingOlderRef.current = false;
         }
       }
     },
@@ -85,6 +90,9 @@ export default function SystemChatPage() {
     setOlderCursor(null);
     setTargetMessage(null);
     scrolledTo.current = null;
+    didInitialBottomScrollRef.current = false;
+    loadingOlderRef.current = false;
+    latestMsgIdRef.current = null;
     loadRef.current();
     const timer = setInterval(() => {
       if (!document.hidden) loadRef.current();
@@ -98,6 +106,26 @@ export default function SystemChatPage() {
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [user?.id, recipientId]);
+
+  // Open on the latest message and gently follow newly arrived messages
+  useEffect(() => {
+    if (loading || messages.length === 0 || targetMessage) return;
+    const latestId = messages[messages.length - 1]?.id || null;
+    if (!didInitialBottomScrollRef.current) {
+      didInitialBottomScrollRef.current = true;
+      latestMsgIdRef.current = latestId;
+      requestAnimationFrame(() => {
+        bottomAnchorRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' });
+      });
+      return;
+    }
+    if (latestId && latestId !== latestMsgIdRef.current && !loadingOlderRef.current) {
+      latestMsgIdRef.current = latestId;
+      bottomAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      return;
+    }
+    latestMsgIdRef.current = latestId;
+  }, [loading, messages, targetMessage]);
 
   const errorMessage = error === DEFAULT_ERROR_TOKEN ? t('s2.systemChat.loadError') : error;
 
@@ -129,6 +157,7 @@ export default function SystemChatPage() {
           <button
             disabled={loadingOlder}
             onClick={() => {
+              loadingOlderRef.current = true;
               setLoadingOlder(true);
               load(olderCursor);
             }}
@@ -199,6 +228,7 @@ export default function SystemChatPage() {
             </article>
           );
         })}
+        <div ref={bottomAnchorRef} aria-hidden="true" />
       </main>
       <p className="text-center text-sm text-gray-500 p-3">{t('s2.systemChat.readOnlyFooter')}</p>
     </div>

@@ -394,7 +394,20 @@ const AdminLayout = () => {
       )
       .subscribe();
 
+    const onRefreshEvent = () => fetchAgencyCounts();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') fetchAgencyCounts();
+    };
+    const pollTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') fetchAgencyCounts();
+    }, 30000);
+    window.addEventListener('famo-admin-agencies-badge-refresh', onRefreshEvent);
+    document.addEventListener('visibilitychange', onVisible);
+
     return () => {
+      window.clearInterval(pollTimer);
+      window.removeEventListener('famo-admin-agencies-badge-refresh', onRefreshEvent);
+      document.removeEventListener('visibilitychange', onVisible);
       supabase.removeChannel(channel);
     };
   }, []);
@@ -465,6 +478,10 @@ const AdminLayout = () => {
     }
   };
 
+  const agenciesAlertCount = pendingAgencyAppsCount + bannedAgenciesCount;
+  const totalMobileAlertsCount =
+    agenciesAlertCount + pendingReportsCount + pendingWithdrawalsCount;
+
   const handleStay = () => {
     setShowConfirm(false);
     setPendingPath(null);
@@ -507,9 +524,14 @@ const AdminLayout = () => {
           <button
             onClick={() => setMobileMenuOpen(true)}
             aria-label={t('s4.admin.layout.openMenuAria')}
-            className="p-2 rounded-lg bg-rose-50 text-rose-600 dark:bg-slate-800 dark:text-rose-400"
+            className="relative p-2 rounded-lg bg-rose-50 text-rose-600 dark:bg-slate-800 dark:text-rose-400"
           >
             ☰
+            {totalMobileAlertsCount > 0 && (
+              <span className="absolute -top-1 -end-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center leading-none animate-pulse">
+                {totalMobileAlertsCount}
+              </span>
+            )}
           </button>
         </div>
       </div>
@@ -569,9 +591,9 @@ const AdminLayout = () => {
                         </span>
                       )}
                       {(item.href === '/admin/agencies' || item.href === 'agencies') &&
-                        pendingAgencyAppsCount + bannedAgenciesCount > 0 && (
-                          <span className="ms-auto bg-red-600 text-white text-xs font-bold px-2 py-0.5 rounded-full">
-                            {pendingAgencyAppsCount + bannedAgenciesCount}
+                        agenciesAlertCount > 0 && (
+                          <span className="ms-auto bg-red-600 text-white text-xs font-bold px-2 py-0.5 rounded-full animate-pulse">
+                            {agenciesAlertCount}
                           </span>
                         )}
                       {item.href === 'withdrawals' && pendingWithdrawalsCount > 0 && (

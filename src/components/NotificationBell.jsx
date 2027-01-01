@@ -350,7 +350,7 @@ export default function NotificationBell({ className }) {
         Boolean(user?.isadmin) ||
         ['admin', 'manager', 'super_admin'].includes(String(user?.admin_role || '').toLowerCase()) ||
         ['manager', 'super_admin'].includes(String(user?.staff_role || '').toLowerCase());
-      navigate(isHqAdmin ? '/admin/agencies?tab=offers' : '/partner/division');
+      navigate(isHqAdmin ? '/admin/agencies?tab=requests' : '/partner/division');
       return;
     }
     if (notif.entity_type === 'partner_offer') {

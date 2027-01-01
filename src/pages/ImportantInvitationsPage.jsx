@@ -17,6 +17,7 @@ import {
   Users,
   XCircle,
 } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
 import {
   listMyImportantInvitations,
   markMyImportantNotificationsRead,
@@ -68,6 +69,7 @@ const TEAM_ROLE_LABEL = {
 };
 
 export default function ImportantInvitationsPage() {
+  const { user } = useAuth();
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
   const isRtl = i18n.dir() === 'rtl';
@@ -88,12 +90,16 @@ export default function ImportantInvitationsPage() {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
+      const sortNewest = (arr) =>
+        [...(Array.isArray(arr) ? arr : [])].sort(
+          (a, b) => new Date(b?.created_at || 0) - new Date(a?.created_at || 0)
+        );
       const res = await listMyImportantInvitations(80);
-      setNotifications(Array.isArray(res?.notifications) ? res.notifications : []);
-      setCelebInvites(Array.isArray(res?.pending_celebrity_invites) ? res.pending_celebrity_invites : []);
-      setTeamInvites(Array.isArray(res?.pending_ad_team_invites) ? res.pending_ad_team_invites : []);
-      setDelegations(Array.isArray(res?.pending_delegations) ? res.pending_delegations : []);
-      setFamilyInvites(Array.isArray(res?.pending_family_invites) ? res.pending_family_invites : []);
+      setNotifications(sortNewest(res?.notifications));
+      setCelebInvites(sortNewest(res?.pending_celebrity_invites));
+      setTeamInvites(sortNewest(res?.pending_ad_team_invites));
+      setDelegations(sortNewest(res?.pending_delegations));
+      setFamilyInvites(sortNewest(res?.pending_family_invites));
     } catch (err) {
       toast({
         title: isAr ? 'تعذر تحميل الدعوات الهامة' : 'Could not load important invitations',
@@ -106,6 +112,7 @@ export default function ImportantInvitationsPage() {
   }, [isAr]);
 
   useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     void loadAll();
   }, [loadAll]);
 
@@ -175,16 +182,35 @@ export default function ImportantInvitationsPage() {
     if (n.type === 'kyc_verified' || n.type === 'kyc_rejected') {
       return n.entity_type === 'business_page' ? '/business' : '/profile';
     }
+    if (n.entity_type === 'partner_offer') {
+      const offerMatch = String(n.message || '').match(/\/partner-offer\/([a-f0-9]+)/i);
+      return offerMatch ? `/partner-offer/${offerMatch[1]}` : '/messages/system';
+    }
+    if (n.entity_type === 'partner_offer_submitted') {
+      const isHqAdmin =
+        Boolean(user?.isadmin) ||
+        ['admin', 'manager', 'super_admin'].includes(String(user?.admin_role || '').toLowerCase()) ||
+        ['manager', 'super_admin'].includes(String(user?.staff_role || '').toLowerCase());
+      return isHqAdmin ? '/admin/agencies?tab=requests' : '/partner/division';
+    }
+    if (n.entity_type === 'partner_offer_reviewed') return '/partner/division';
     if (n.entity_type === 'regional_division') return '/partner/division';
     if (n.type === 'ad_approved' || n.type === 'ad_rejected') return '/ads';
     return null;
   };
 
   const filteredNotifs = useMemo(() => {
-    if (filter === 'invites') return notifications.filter((n) => AGENCY_INVITE_TYPES.has(n.type));
-    if (filter === 'delegations') return notifications.filter((n) => DELEGATION_TYPES.has(n.type));
-    if (filter === 'approvals') return notifications.filter((n) => APPROVAL_TYPES.has(n.type));
-    return notifications;
+    const base =
+      filter === 'invites'
+        ? notifications.filter((n) => AGENCY_INVITE_TYPES.has(n.type))
+        : filter === 'delegations'
+          ? notifications.filter((n) => DELEGATION_TYPES.has(n.type))
+          : filter === 'approvals'
+            ? notifications.filter((n) => APPROVAL_TYPES.has(n.type))
+            : notifications;
+    return [...base].sort(
+      (a, b) => new Date(b?.created_at || 0) - new Date(a?.created_at || 0)
+    );
   }, [notifications, filter]);
 
   const unreadCount = notifications.filter((n) => !n.is_read).length;

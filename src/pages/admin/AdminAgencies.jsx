@@ -47,6 +47,7 @@ import AdminUserLookupField from '@/components/admin/AdminUserLookupField';
 import AdminDualTrackPanel from '@/components/admin/AdminDualTrackPanel';
 import AdminRegionalDivisionsPanel from '@/components/admin/AdminRegionalDivisionsPanel';
 import AdminPartnerOffersPanel from '@/components/admin/AdminPartnerOffersPanel';
+import PartnerOfferReviewDialog from '@/components/admin/PartnerOfferReviewDialog';
 import { PartnerTypeBadge } from '@/components/partner/PartnerPolicyDocument';
 import {
   adminListPartnerOffers,
@@ -163,7 +164,7 @@ export default function AdminAgencies() {
   const [offersOpenSendReq, setOffersOpenSendReq] = useState(0);
   const [submittedOffersCount, setSubmittedOffersCount] = useState(0);
   const [submittedPartnerOffers, setSubmittedPartnerOffers] = useState([]);
-  const [reviewOfferIdToOpen, setReviewOfferIdToOpen] = useState(null);
+  const [reviewingPartnerOffer, setReviewingPartnerOffer] = useState(null);
 
   // Manage Agency Track & Override
   const [editTrackType, setEditTrackType] = useState(AGENCY_TRACKS.CREATOR_MANAGEMENT);
@@ -1386,11 +1387,6 @@ export default function AdminAgencies() {
           <TabsTrigger value="offers" className="gap-1.5">
             <FileText className="w-4 h-4" />
             {isAr ? 'العروض ونماذج التوثيق' : 'Partner Offers & Forms'}
-            {submittedOffersCount > 0 && (
-              <span className="ms-1 rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white leading-none">
-                {submittedOffersCount}
-              </span>
-            )}
           </TabsTrigger>
         </TabsList>
 
@@ -1766,10 +1762,7 @@ export default function AdminAgencies() {
                       <Button
                         size="sm"
                         className="bg-amber-600 hover:bg-amber-700 text-white gap-1.5 shrink-0"
-                        onClick={() => {
-                          setReviewOfferIdToOpen(offer.id);
-                          handleTabChange('offers');
-                        }}
+                        onClick={() => setReviewingPartnerOffer(offer)}
                       >
                         <ShieldCheck className="w-4 h-4" />
                         {isAr ? 'مراجعة واعتماد' : 'Review & Approve'}
@@ -2040,21 +2033,32 @@ export default function AdminAgencies() {
           <AdminPartnerOffersPanel
             refreshSignal={offersRefreshKey}
             openSendRequest={offersOpenSendReq}
-            initialReviewOfferId={reviewOfferIdToOpen}
-            onInitialReviewHandled={() => setReviewOfferIdToOpen(null)}
-            onOffersCountChange={(submitted) => {
-              setSubmittedOffersCount(submitted);
-              fetchSubmittedPartnerOffers();
-            }}
             onEntityProvisioned={() => {
               fetchAgencies(0);
               fetchRechargeAgents();
               fetchSubmittedPartnerOffers();
               setDualTrackRefreshKey((k) => k + 1);
+              window.dispatchEvent(new CustomEvent('famo-admin-agencies-badge-refresh'));
             }}
           />
         </TabsContent>
       </Tabs>
+
+      <PartnerOfferReviewDialog
+        offer={reviewingPartnerOffer}
+        open={Boolean(reviewingPartnerOffer)}
+        onClose={() => setReviewingPartnerOffer(null)}
+        onReviewed={async ({ decision }) => {
+          await fetchSubmittedPartnerOffers();
+          setOffersRefreshKey((k) => k + 1);
+          window.dispatchEvent(new CustomEvent('famo-admin-agencies-badge-refresh'));
+          if (decision === 'approved') {
+            fetchAgencies(0);
+            fetchRechargeAgents();
+            setDualTrackRefreshKey((k) => k + 1);
+          }
+        }}
+      />
 
       {/* Create Agency Dialog */}
       <Dialog open={showCreateAgency} onOpenChange={setShowCreateAgency}>

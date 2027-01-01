@@ -1360,7 +1360,7 @@ test('partner offer RPCs qualify extensions.gen_random_bytes and support recruit
   assert.match(page, /!isRecruiterPreview/);
   assert.match(page, /Recruiter Preview/);
 
-  const adminOffers = fs.readFileSync(path.join(ROOT, 'src/components/admin/AdminPartnerOffersPanel.jsx'), 'utf8');
+  const adminOffers = fs.readFileSync(path.join(ROOT, 'src/components/admin/PartnerOfferReviewDialog.jsx'), 'utf8');
   assert.match(adminOffers, /agency_name_already_exists/);
   assert.match(adminOffers, /owner_already_in_family/);
   assert.match(adminOffers, /rejection_reason_required/);
@@ -1420,22 +1420,40 @@ test('direct-only partner invites, 21-language form, #ID field, auto dial codes,
 
   const adminOffers = fs.readFileSync(path.join(ROOT, 'src/components/admin/AdminPartnerOffersPanel.jsx'), 'utf8');
   assert.ok(!adminOffers.includes('open_link_mode'), 'AdminPartnerOffersPanel must remove open_link_mode');
-  assert.match(adminOffers, /initialReviewOfferId/);
-  assert.match(adminOffers, /famo_live_camera/);
+  assert.match(adminOffers, /PartnerOfferReviewDialog/);
+  assert.match(adminOffers, /onOffersCountChangeRef/);
+  assert.match(adminOffers, /o\.status !== 'submitted'/);
 
-  // 6. HQ Admin surfacing + Notification routing
+  // 6. HQ Admin surfacing + Notification routing + SystemChat auto-scroll + ImportantInvitations newest-first
   const adminAgencies = fs.readFileSync(path.join(ROOT, 'src/pages/admin/AdminAgencies.jsx'), 'utf8');
   assert.match(adminAgencies, /submittedPartnerOffers/);
   assert.match(adminAgencies, /fetchSubmittedPartnerOffers/);
-  assert.match(adminAgencies, /reviewOfferIdToOpen/);
+  assert.match(adminAgencies, /reviewingPartnerOffer/);
+  assert.match(adminAgencies, /PartnerOfferReviewDialog/);
   assert.match(adminAgencies, /Review & Approve/);
+
+  const reviewDialog = fs.readFileSync(path.join(ROOT, 'src/components/admin/PartnerOfferReviewDialog.jsx'), 'utf8');
+  assert.match(reviewDialog, /famo_live_camera/);
+  assert.match(reviewDialog, /applicant_profile_id/);
 
   const adminLayout = fs.readFileSync(path.join(ROOT, 'src/pages/admin/AdminLayout.jsx'), 'utf8');
   assert.match(adminLayout, /pendingAgencyAppsCount/);
   assert.match(adminLayout, /partner_onboarding_offers/);
+  assert.match(adminLayout, /famo-admin-agencies-badge-refresh/);
+  assert.match(adminLayout, /totalMobileAlertsCount/);
 
   const bell = fs.readFileSync(path.join(ROOT, 'src/components/NotificationBell.jsx'), 'utf8');
   assert.match(bell, /partner_offer_submitted/);
-  assert.match(bell, /\/admin\/agencies\?tab=offers/);
+  assert.match(bell, /\/admin\/agencies\?tab=requests/);
   assert.match(bell, /partner_offer_reviewed/);
+
+  const sysChat = fs.readFileSync(path.join(ROOT, 'src/pages/SystemChatPage.jsx'), 'utf8');
+  assert.match(sysChat, /bottomAnchorRef/);
+  assert.match(sysChat, /didInitialBottomScrollRef/);
+  assert.match(sysChat, /loadingOlderRef/);
+
+  const impPage = fs.readFileSync(path.join(ROOT, 'src/pages/ImportantInvitationsPage.jsx'), 'utf8');
+  assert.match(impPage, /window\.scrollTo\(\{ top: 0, left: 0, behavior: 'auto' \}\)/);
+  assert.match(impPage, /sortNewest/);
+  assert.match(impPage, /\/admin\/agencies\?tab=requests/);
 });

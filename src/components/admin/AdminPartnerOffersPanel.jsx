@@ -1,8 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   CheckCircle2,
-  Clock,
   Copy,
   ExternalLink,
   Eye,
@@ -17,7 +16,6 @@ import {
   ShieldCheck,
   Store,
   Users,
-  XCircle,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import { Badge } from '@/components/ui/badge';
@@ -44,15 +42,14 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
 import AdminUserLookupField from '@/components/admin/AdminUserLookupField';
+import PartnerOfferReviewDialog from '@/components/admin/PartnerOfferReviewDialog';
 import PartnerPolicyDocument, { PartnerTypeBadge } from '@/components/partner/PartnerPolicyDocument';
 import {
   PARTNER_OFFER_TYPES,
   PARTNER_OFFER_TYPE_LIST,
   adminCreatePartnerOffer,
   adminListPartnerOffers,
-  adminReviewPartnerOffer,
   buildOfferInviteMessage,
-  createSignedOfferDocumentUrl,
   getPartnerPolicySpec,
   isArabicLocale,
 } from '@/lib/agencyPoliciesRegistry';
@@ -78,8 +75,6 @@ const TYPE_ICON = {
 export default function AdminPartnerOffersPanel({
   refreshSignal = 0,
   openSendRequest = 0,
-  initialReviewOfferId = null,
-  onInitialReviewHandled = null,
   onOffersCountChange = null,
   onEntityProvisioned = null,
 }) {
@@ -87,6 +82,12 @@ export default function AdminPartnerOffersPanel({
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
   const ar = isArabicLocale(locale);
   const { toast } = useToast();
+
+  // Keep parent callbacks in refs so inline arrows NEVER trigger reload loops / UI flicker
+  const onOffersCountChangeRef = useRef(onOffersCountChange);
+  onOffersCountChangeRef.current = onOffersCountChange;
+  const onEntityProvisionedRef = useRef(onEntityProvisioned);
+  onEntityProvisionedRef.current = onEntityProvisioned;
 
   const [offers, setOffers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -120,13 +121,8 @@ export default function AdminPartnerOffersPanel({
     note: '',
   });
 
-  // Review Offer Modal
+  // Review Offer Modal (inspecting non-submitted offers only)
   const [reviewOffer, setReviewOffer] = useState(null);
-  const [reviewNote, setReviewNote] = useState('');
-  const [autoProvision, setAutoProvision] = useState(true);
-  const [reviewing, setReviewing] = useState(false);
-  const [signedDocUrls, setSignedDocUrls] = useState({});
-  const [loadingDocUrls, setLoadingDocUrls] = useState(false);
 
   const loadConfig = useCallback(async () => {
     try {
@@ -146,9 +142,9 @@ export default function AdminPartnerOffersPanel({
     try {
       const rows = await adminListPartnerOffers({ status: 'all', partnerType: 'all' });
       setOffers(rows);
-      if (typeof onOffersCountChange === 'function') {
+      if (typeof onOffersCountChangeRef.current === 'function') {
         const submittedCount = rows.filter((r) => r.status === 'submitted').length;
-        onOffersCountChange(submittedCount, rows.length);
+        onOffersCountChangeRef.current(submittedCount, rows.length);
       }
     } catch (err) {
       toast({
@@ -159,7 +155,7 @@ export default function AdminPartnerOffersPanel({
     } finally {
       setLoading(false);
     }
-  }, [ar, onOffersCountChange, toast]);
+  }, [ar, toast]);
 
   useEffect(() => {
     loadConfig();
@@ -171,17 +167,6 @@ export default function AdminPartnerOffersPanel({
       openSendModal(PARTNER_OFFER_TYPES.CREATOR_MANAGEMENT);
     }
   }, [openSendRequest]);
-
-  useEffect(() => {
-    if (!initialReviewOfferId || loading || offers.length === 0) return;
-    const match = offers.find((o) => o.id === initialReviewOfferId);
-    if (match) {
-      openReviewModal(match);
-      if (typeof onInitialReviewHandled === 'function') {
-        onInitialReviewHandled();
-      }
-    }
-  }, [initialReviewOfferId, loading, offers, onInitialReviewHandled]);
 
   const openSendModal = (partnerType) => {
     setSendResult(null);
@@ -304,120 +289,33 @@ export default function AdminPartnerOffersPanel({
     }
   };
 
-  const openReviewModal = async (offer) => {
+  const openReviewModal = (offer) => {
     setReviewOffer(offer);
-    setReviewNote(offer?.admin_note || '');
-    setAutoProvision(true);
-    setSignedDocUrls({});
-    const docs = Array.isArray(offer?.document_paths) ? offer.document_paths : [];
-    if (docs.length > 0) {
-      setLoadingDocUrls(true);
-      const map = {};
-      await Promise.all(
-        docs.map(async (doc) => {
-          try {
-            const url = await createSignedOfferDocumentUrl(doc.path);
-            if (url) map[doc.path] = url;
-          } catch {
-            // Keep document visible even if preview URL fails
-          }
-        })
-      );
-      setSignedDocUrls(map);
-      setLoadingDocUrls(false);
-    }
   };
 
-  const handleReviewDecision = async (decision) => {
-    if (!reviewOffer || reviewing) return;
-    if (decision === 'rejected' && !reviewNote.trim()) {
-      toast({
-        title: ar ? 'يرجى كتابة سبب الرفض أو التعديلات المطلوبة' : 'Rejection reason is required',
-        variant: 'destructive',
-      });
-      return;
-    }
-    setReviewing(true);
-    try {
-      const res = await adminReviewPartnerOffer({
-        offerId: reviewOffer.id,
-        decision,
-        adminNote: reviewNote.trim(),
-        autoProvision,
-      });
-      toast({
-        title:
-          decision === 'approved'
-            ? ar
-              ? res.provisioned_entity_id
-                ? 'تم الاعتماد وتفعيل الحساب/الكيان تلقائياً!'
-                : 'تم اعتماد الطلب بنجاح'
-              : res.provisioned_entity_id
-                ? 'Approved & entity provisioned!'
-                : 'Application approved'
-            : decision === 'rejected'
-              ? ar
-                ? 'تم طلب تعديلات وإبلاغ مقدم الطلب'
-                : 'Revision requested and applicant notified'
-              : ar
-                ? 'تم إلغاء العرض'
-                : 'Offer cancelled',
-      });
-      setReviewOffer(null);
-      await loadOffers();
-      if (decision === 'approved' && typeof onEntityProvisioned === 'function') {
-        onEntityProvisioned(res);
-      }
-    } catch (err) {
-      const code = String(err?.message || '').trim();
-      const friendlyMessages = {
-        agency_name_already_exists: ar
-          ? 'يوجد بالفعل وكالة نشطة بنفس هذا الاسم. غيّر الاسم أو عطّل خيار التفعيل التلقائي للتعامل معها يدوياً.'
-          : 'An active agency already exists with this name. Rename it or disable auto-provisioning to handle manually.',
-        owner_already_in_family: ar
-          ? 'مقدّم الطلب منضم بالفعل إلى عائلة/وكالة أخرى حالياً. يجب خروجه منها أولاً أو تعطيل التفعيل التلقائي.'
-          : 'This applicant is currently a member of another active family/agency. They must leave first or disable auto-provisioning.',
-        rejection_reason_required: ar
-          ? 'يرجى كتابة سبب الرفض أو التعديلات المطلوبة.'
-          : 'Rejection reason is required.',
-        already_approved: ar
-          ? 'تم اعتماد هذا الطلب مسبقاً.'
-          : 'This application has already been approved.',
-        live_camera_selfie_required: ar
-          ? 'يجب التقاط صورة السيلفي مع الهوية عبر كاميرا فامو المباشرة.'
-          : 'A live selfie captured via the FAMO camera is required.',
-        recipient_required: ar
-          ? 'الدعوة المباشرة لحساب مستخدم (#ID) إلزامية.'
-          : 'A direct FAMO recipient user (#ID) is required.',
-      };
-      toast({
-        title: ar ? 'فشل تنفيذ القرار' : 'Review action failed',
-        description: friendlyMessages[code] || err?.message,
-        variant: 'destructive',
-      });
-    } finally {
-      setReviewing(false);
-    }
-  };
+  // Submitted establishment applications belong exclusively in the "Establishment Requests" tab
+  const visibleOffers = useMemo(
+    () => offers.filter((o) => o.status !== 'submitted'),
+    [offers]
+  );
 
   const filteredOffers = useMemo(() => {
-    return offers.filter((o) => {
+    return visibleOffers.filter((o) => {
       if (statusFilter === 'open' && !['sent', 'viewed'].includes(o.status)) return false;
       if (statusFilter !== 'all' && statusFilter !== 'open' && o.status !== statusFilter) return false;
       if (typeFilter !== 'all' && o.partner_type !== typeFilter) return false;
       return true;
     });
-  }, [offers, statusFilter, typeFilter]);
+  }, [visibleOffers, statusFilter, typeFilter]);
 
   const counts = useMemo(
     () => ({
-      all: offers.length,
-      submitted: offers.filter((o) => o.status === 'submitted').length,
-      open: offers.filter((o) => ['sent', 'viewed'].includes(o.status)).length,
-      approved: offers.filter((o) => o.status === 'approved').length,
-      rejected: offers.filter((o) => o.status === 'rejected').length,
+      all: visibleOffers.length,
+      open: visibleOffers.filter((o) => ['sent', 'viewed'].includes(o.status)).length,
+      approved: visibleOffers.filter((o) => o.status === 'approved').length,
+      rejected: visibleOffers.filter((o) => o.status === 'rejected').length,
     }),
-    [offers]
+    [visibleOffers]
   );
 
   const statusLabel = (s) => {
@@ -541,7 +439,6 @@ export default function AdminPartnerOffersPanel({
           <div className="flex flex-wrap items-center gap-1.5">
             {[
               { id: 'all', label: `${ar ? 'الكل' : 'All'} (${counts.all})` },
-              { id: 'submitted', label: `${ar ? 'طلبات للمراجعة' : 'Submitted'} (${counts.submitted})` },
               { id: 'open', label: `${ar ? 'مرسل / مشاهد' : 'Sent / Viewed'} (${counts.open})` },
               { id: 'approved', label: `${ar ? 'معتمد' : 'Approved'} (${counts.approved})` },
               { id: 'rejected', label: `${ar ? 'مطلوب تعديل' : 'Rejected'} (${counts.rejected})` },
@@ -993,221 +890,18 @@ export default function AdminPartnerOffersPanel({
         </DialogContent>
       </Dialog>
 
-      {/* Review Submitted Application Modal */}
-      <Dialog open={Boolean(reviewOffer)} onOpenChange={(o) => !o && setReviewOffer(null)}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto dark:bg-slate-900 dark:border-slate-800 dark:text-slate-100">
-          <DialogHeader>
-            <DialogTitle className="flex flex-wrap items-center gap-2">
-              <span>{ar ? 'مراجعة عرض وطلب الشراكة' : 'Review Partner Offer & Application'}</span>
-              {reviewOffer && (
-                <Badge variant="outline" className={STATUS_BADGE[reviewOffer.status] || ''}>
-                  {statusLabel(reviewOffer.status)}
-                </Badge>
-              )}
-            </DialogTitle>
-          </DialogHeader>
-
-          {reviewOffer && (
-            <div className="space-y-5 py-1 text-sm">
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3">
-                <div className="space-y-0.5">
-                  <div className="font-bold">
-                    {reviewOffer.recipient_profile?.name || reviewOffer.recipient_name || (ar ? 'رابط مفتوح' : 'Open Link')}
-                  </div>
-                  <div className="text-xs text-slate-500" dir="ltr">
-                    #{reviewOffer.recipient_profile?.profile_id || reviewOffer.recipient_profile_id || '—'}
-                  </div>
-                </div>
-                <PartnerTypeBadge partnerType={reviewOffer.partner_type} locale={locale} />
-              </div>
-
-              {reviewOffer.source_division?.name && (
-                <div className="rounded-lg border border-indigo-200 bg-indigo-50/80 px-3 py-2 text-xs text-indigo-900 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-200 flex items-center gap-2">
-                  <Globe className="w-4 h-4 shrink-0 text-indigo-600" />
-                  <span>
-                    {ar
-                      ? `مرشَّح بواسطة الإدارة الإقليمية "${reviewOffer.source_division.name}" (${reviewOffer.source_division.region_code}). عند الاعتماد سيُلتحق الكيان تلقائياً بهذه الإدارة.`
-                      : `Recruited by Regional Division "${reviewOffer.source_division.name}" (${reviewOffer.source_division.region_code}). Approving will automatically link this partner to that division.`}
-                  </span>
-                </div>
-              )}
-
-              {/* Applicant Submitted Data */}
-              {reviewOffer.applicant_data && Object.keys(reviewOffer.applicant_data).length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-slate-200 dark:border-slate-800 p-4 text-xs">
-                  {[
-                    [ar ? 'رقم حساب فامو (#ID)' : 'FAMO Account #ID', reviewOffer.applicant_data.applicant_profile_id || reviewOffer.recipient_profile?.profile_id || reviewOffer.recipient_profile_id],
-                    [ar ? 'الاسم القانوني' : 'Full Legal Name', reviewOffer.applicant_data.full_name],
-                    [ar ? 'الاسم المقترح للكيان' : 'Proposed Entity Name', reviewOffer.applicant_data.entity_name],
-                    [ar ? 'الدولة' : 'Country', reviewOffer.applicant_data.country_code],
-                    [ar ? 'المدينة' : 'City', reviewOffer.applicant_data.city],
-                    [ar ? 'الهاتف / واتساب' : 'Phone / WhatsApp', reviewOffer.applicant_data.phone],
-                    [ar ? 'البريد الإلكتروني' : 'Email', reviewOffer.applicant_data.email],
-                    [ar ? 'سنوات الخبرة' : 'Experience', reviewOffer.applicant_data.experience_years],
-                    [ar ? 'حجم الشبكة/الفريق' : 'Network Size', reviewOffer.applicant_data.network_size],
-                    [ar ? 'طريقة التسوية' : 'Payout Method', reviewOffer.applicant_data.payout_method],
-                    [ar ? 'وسائل الدفع' : 'Payment Methods', reviewOffer.applicant_data.payment_methods_supported],
-                    [ar ? 'رمز الإقليم' : 'Region Code', reviewOffer.applicant_data.region_code],
-                    [ar ? 'الرابط/سابقة الأعمال' : 'Portfolio URL', reviewOffer.applicant_data.portfolio_url],
-                  ]
-                    .filter(([, val]) => Boolean(val))
-                    .map(([label, val], idx) => (
-                      <div key={idx}>
-                        <div className="text-slate-500 dark:text-slate-400">{label}</div>
-                        <div className="font-semibold text-slate-900 dark:text-slate-100 break-words">{String(val)}</div>
-                      </div>
-                    ))}
-                  {reviewOffer.applicant_data.notes && (
-                    <div className="sm:col-span-2 pt-2 border-t dark:border-slate-800">
-                      <div className="text-slate-500 dark:text-slate-400">{ar ? 'ملاحظات المتقدم' : 'Applicant Notes'}</div>
-                      <div className="font-medium text-slate-800 dark:text-slate-200 whitespace-pre-wrap">
-                        {reviewOffer.applicant_data.notes}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="rounded-lg border border-dashed border-slate-300 dark:border-slate-700 p-4 text-center text-xs text-slate-500">
-                  <Clock className="w-4 h-4 mx-auto mb-1" />
-                  {ar ? 'لم يقم المستلم بتعبئة النموذج وإرساله بعد.' : 'Recipient has not submitted the form yet.'}
-                </div>
-              )}
-
-              {/* Uploaded KYC / Verification Documents */}
-              <div className="space-y-2">
-                <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-400">
-                  {ar ? 'مستندات التوثيق المرفقة' : 'Attached Verification Documents'}
-                </h3>
-                {loadingDocUrls ? (
-                  <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
-                ) : !Array.isArray(reviewOffer.document_paths) || reviewOffer.document_paths.length === 0 ? (
-                  <p className="text-xs text-slate-500">{ar ? 'لا توجد مستندات مرفوعة.' : 'No documents uploaded.'}</p>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {reviewOffer.document_paths.map((doc, idx) => {
-                      const signedUrl = signedDocUrls[doc.path];
-                      const isImg = String(doc.mime_type || '').startsWith('image/');
-                      return (
-                        <div
-                          key={`${doc.path}-${idx}`}
-                          className="rounded-xl border border-slate-200 dark:border-slate-800 p-2.5 space-y-2 bg-slate-50/50 dark:bg-slate-950/40"
-                        >
-                          {signedUrl && isImg && (
-                            <a href={signedUrl} target="_blank" rel="noopener noreferrer">
-                              <img
-                                src={signedUrl}
-                                alt={doc.file_name || doc.doc_type}
-                                className="w-full h-36 object-cover rounded-lg border dark:border-slate-800"
-                              />
-                            </a>
-                          )}
-                          <div className="flex items-center justify-between gap-2 text-xs">
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              <span className="truncate font-medium">{doc.file_name || doc.doc_type}</span>
-                              {String(doc.captured_via || '').toLowerCase() === 'famo_live_camera' && (
-                                <Badge
-                                  variant="outline"
-                                  className="text-[10px] border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-200 shrink-0"
-                                >
-                                  <ShieldCheck className="w-3 h-3 me-1" />
-                                  {ar ? 'كاميرا فامو' : 'FAMO Live Camera'}
-                                </Badge>
-                              )}
-                            </div>
-                            {signedUrl && (
-                              <Button asChild variant="outline" size="sm" className="h-7 px-2 shrink-0 gap-1">
-                                <a href={signedUrl} target="_blank" rel="noopener noreferrer">
-                                  <ExternalLink className="w-3 h-3" />
-                                  {ar ? 'فتح' : 'Open'}
-                                </a>
-                              </Button>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* Admin Review Controls */}
-              {['submitted', 'sent', 'viewed', 'rejected'].includes(reviewOffer.status) && (
-                <div className="space-y-3 pt-3 border-t dark:border-slate-800">
-                  <div className="space-y-1.5">
-                    <Label>{ar ? 'ملاحظة الإدارة (إلزامية عند الرفض / طلب التعديل)' : 'Admin Review Note (required to reject)'}</Label>
-                    <Textarea
-                      rows={2}
-                      value={reviewNote}
-                      onChange={(e) => setReviewNote(e.target.value)}
-                      disabled={reviewing}
-                    />
-                  </div>
-                  {reviewOffer.status === 'submitted' && reviewOffer.recipient_user_id && (
-                    <label className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50/50 dark:border-emerald-900 dark:bg-emerald-950/30 px-3 py-2 cursor-pointer">
-                      <span className="text-xs font-semibold text-emerald-900 dark:text-emerald-200">
-                        {ar
-                          ? 'إنشاء وتفعيل الوكالة / وكيل الشحن / الإدارة الإقليمية تلقائياً عند الاعتماد'
-                          : 'Auto-create & activate the Agency / Recharge Agent / Regional Division on approval'}
-                      </span>
-                      <Switch checked={autoProvision} onCheckedChange={setAutoProvision} disabled={reviewing} />
-                    </label>
-                  )}
-                </div>
-              )}
-
-              {reviewOffer.provisioned_entity_id && (
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/40 px-3 py-2 text-xs text-emerald-900 dark:text-emerald-200">
-                  {ar ? 'تم التفعيل تلقائياً:' : 'Auto-provisioned:'} {reviewOffer.provisioned_entity_type} (
-                  <span dir="ltr">{reviewOffer.provisioned_entity_id}</span>)
-                </div>
-              )}
-            </div>
-          )}
-
-          <DialogFooter className="flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => window.open(`/partner-offer/${reviewOffer?.token}`, '_blank')}
-              className="gap-1.5 me-auto"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              {ar ? 'فتح صفحة العرض' : 'Open Offer Page'}
-            </Button>
-            {reviewOffer && ['sent', 'viewed', 'submitted', 'rejected'].includes(reviewOffer.status) && (
-              <>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  disabled={reviewing}
-                  onClick={() => handleReviewDecision('cancelled')}
-                >
-                  {ar ? 'إلغاء العرض' : 'Cancel Offer'}
-                </Button>
-                <Button
-                  type="button"
-                  variant="destructive"
-                  disabled={reviewing}
-                  onClick={() => handleReviewDecision('rejected')}
-                  className="gap-1.5"
-                >
-                  <XCircle className="w-4 h-4" />
-                  {ar ? 'طلب تعديل / رفض' : 'Reject / Revise'}
-                </Button>
-                <Button
-                  type="button"
-                  disabled={reviewing}
-                  onClick={() => handleReviewDecision('approved')}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
-                >
-                  {reviewing ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                  {ar ? 'اعتماد وتفعيل' : 'Approve & Activate'}
-                </Button>
-              </>
-            )}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <PartnerOfferReviewDialog
+        offer={reviewOffer}
+        open={Boolean(reviewOffer)}
+        onClose={() => setReviewOffer(null)}
+        onReviewed={async ({ decision, result }) => {
+          await loadOffers();
+          window.dispatchEvent(new CustomEvent('famo-admin-agencies-badge-refresh'));
+          if (decision === 'approved' && typeof onEntityProvisionedRef.current === 'function') {
+            onEntityProvisionedRef.current(result);
+          }
+        }}
+      />
     </div>
   );
 }
