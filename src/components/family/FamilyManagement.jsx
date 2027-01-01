@@ -5,6 +5,7 @@ import {
   Award,
   Coins,
   CreditCard,
+  Crown,
   Gem,
   Landmark,
   Loader2,
@@ -21,6 +22,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import AgencyReferralPanel from './AgencyReferralPanel';
 import AdAgencyStudioPanel from './AdAgencyStudioPanel';
 import AdAgencyTeamPanel from './AdAgencyTeamPanel';
+import CelebrityAdEligibilityPanel from './CelebrityAdEligibilityPanel';
 import CreatorSponsorshipsPanel from './CreatorSponsorshipsPanel';
 import FamilyAchievementsTab from './FamilyAchievementsTab';
 import MemberGemsLedgerDialog from './MemberGemsLedgerDialog';
@@ -635,7 +637,7 @@ export default function FamilyManagement({
               </TabsContent>
             )}
 
-            <TabsContent value="settings" className="mt-0">
+            <TabsContent value="settings" className="mt-0 space-y-4">
               <div className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-5 space-y-4 dark:border-slate-800 dark:bg-slate-900">
                 <div>
                   <h3 className="text-sm font-bold text-stone-900 dark:text-slate-100">
@@ -662,6 +664,22 @@ export default function FamilyManagement({
                   <FamilyChatMode context={context.data} refresh={context.refresh} />
                 )}
               </div>
+
+              {family.isLeader && (
+                <details className="rounded-2xl border border-amber-200/80 bg-white dark:border-amber-500/30 dark:bg-slate-900 p-4">
+                  <summary className="cursor-pointer flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 select-none">
+                    <Crown className="w-4 h-4 text-amber-500 shrink-0" />
+                    <span>
+                      {isAr
+                        ? 'برنامج ترشيح المشاهير (لحسابك الشخصي كمبدع)'
+                        : 'Celebrity Nomination Program (Your Personal Creator Account)'}
+                    </span>
+                  </summary>
+                  <div className="pt-3">
+                    <CelebrityAdEligibilityPanel compact />
+                  </div>
+                </details>
+              )}
             </TabsContent>
           </Tabs>
 

@@ -16,7 +16,7 @@ export default function FamilyHome({
   return <FamilyHeadquarters family={family} profile={profile}>
     <div className="agency-layout">
       <AdTeamInvitesAndCollaborations />
-      <CelebrityAdEligibilityPanel compact />
+      {!family?.isLeader && <CelebrityAdEligibilityPanel compact />}
       {family
         ? (
           <FamilyManagement
