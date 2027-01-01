@@ -11,6 +11,7 @@ const TABLE_CANDIDATES = ['agencies', 'families'];
 
 export default function AgencySection({ profile, onProfileUpdate }) {
   const { t, i18n } = useTranslation();
+  const isAr = String(i18n.resolvedLanguage || i18n.language || 'en').toLowerCase().startsWith('ar');
 
   const familyId = profile?.family_id ?? profile?.agency_id ?? null;
   const familyName = profile?.family_name ?? profile?.agency_name ?? null;
@@ -228,7 +229,7 @@ export default function AgencySection({ profile, onProfileUpdate }) {
             return (
               <div key={inv.id} className="rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 p-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="text-xs font-bold text-slate-900 dark:text-white">
-                  {t('s4.agency.familySection.inviteFrom', { defaultValue: 'Invitation from' })}: {label}
+                  {isAr ? 'دعوة انضمام من:' : 'Invitation from:'} {label}
                 </div>
                 <div className="flex items-center gap-2">
                   <Button
@@ -237,7 +238,7 @@ export default function AgencySection({ profile, onProfileUpdate }) {
                     onClick={() => void acceptInvite(inv.id, inv.agency_id)}
                     className="h-7 text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
                   >
-                    {acceptingInviteId === inv.id ? <Loader2 className="w-3 h-3 animate-spin" /> : t('common.accept', { defaultValue: 'Accept' })}
+                    {acceptingInviteId === inv.id ? <Loader2 className="w-3 h-3 animate-spin" /> : (isAr ? 'قبول' : 'Accept')}
                   </Button>
                   <Button
                     size="sm"
@@ -246,7 +247,7 @@ export default function AgencySection({ profile, onProfileUpdate }) {
                     onClick={() => void rejectInvite(inv.id)}
                     className="h-7 text-xs"
                   >
-                    {rejectingInviteId === inv.id ? <Loader2 className="w-3 h-3 animate-spin" /> : t('common.decline', { defaultValue: 'Decline' })}
+                    {rejectingInviteId === inv.id ? <Loader2 className="w-3 h-3 animate-spin" /> : (isAr ? 'رفض' : 'Decline')}
                   </Button>
                 </div>
               </div>
@@ -258,7 +259,7 @@ export default function AgencySection({ profile, onProfileUpdate }) {
             return (
               <div key={req.id} className="rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 p-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="text-xs font-bold text-slate-900 dark:text-white">
-                  {t('s4.agency.familySection.pendingRequestFor', { defaultValue: 'Pending join request' })}: {label}
+                  {isAr ? 'طلب انضمام معلّق إلى:' : 'Pending join request:'} {label}
                 </div>
                 <Button
                   size="sm"
@@ -267,7 +268,7 @@ export default function AgencySection({ profile, onProfileUpdate }) {
                   onClick={() => void cancelJoinRequest(req.id)}
                   className="h-7 text-xs text-rose-600 border-rose-200"
                 >
-                  {cancelingId === req.id ? <Loader2 className="w-3 h-3 animate-spin" /> : t('common.cancel', { defaultValue: 'Cancel' })}
+                  {cancelingId === req.id ? <Loader2 className="w-3 h-3 animate-spin" /> : (isAr ? 'إلغاء' : 'Cancel')}
                 </Button>
               </div>
             );
