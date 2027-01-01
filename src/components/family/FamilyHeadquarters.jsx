@@ -11,6 +11,7 @@ import {
   Megaphone,
   MessageCircle,
   Sparkles,
+  Trophy,
   Users,
   Video,
 } from 'lucide-react';
@@ -83,14 +84,24 @@ export default function FamilyHeadquarters({ family, profile, children }) {
 
       <div className="mx-auto max-w-5xl px-3 sm:px-5 pt-4 space-y-4">
         {/* Compact Top Bar */}
-        <header className="flex items-center justify-between gap-3">
-          <Link
-            to="/profile"
-            className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
-          >
-            <ArrowLeft size={15} className="rtl:rotate-180" aria-hidden="true" />
-            {t('s4.familyCore.hq.backToProfile')}
-          </Link>
+        <header className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Link
+              to="/profile"
+              className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 shrink-0"
+            >
+              <ArrowLeft size={15} className="rtl:rotate-180" aria-hidden="true" />
+              {t('s4.familyCore.hq.backToProfile')}
+            </Link>
+            <Link
+              to="/families"
+              data-testid="family-hq-leaderboard-link"
+              className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200 shrink-0"
+            >
+              <Trophy size={13} aria-hidden="true" />
+              <span className="truncate">{isAr ? 'العائلات والإدارات' : 'Families & Divisions'}</span>
+            </Link>
+          </div>
           <span className="inline-flex items-center gap-1.5 text-xs font-bold text-stone-500 dark:text-slate-400">
             <img
               src="/branding/famo-mark-approved-transparent.png"

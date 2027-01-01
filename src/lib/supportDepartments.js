@@ -64,9 +64,9 @@ export const SUPPORT_DEPARTMENTS = [
       short: 'Agencies & Partners',
       desc: 'Creator Families, Ad Agencies, Recharge Agents, Regional Divisions & offers.',
       starters: [
+        'How do I join a Creator Family?',
+        'How do I start a new Family or Agency via a Regional Director?',
         'Can I work with an Ad Agency without leaving my Family?',
-        'How do I apply to open a Family or Agency?',
-        'How are family leader commissions calculated?',
       ],
     },
     ar: {
@@ -74,9 +74,9 @@ export const SUPPORT_DEPARTMENTS = [
       short: 'العائلات والوكالات',
       desc: 'عائلات المبدعين، وكالات الإعلان، وكلاء الشحن، الإدارات الإقليمية والعروض.',
       starters: [
+        'كيف أنضم إلى عائلة مبدعين؟',
+        'كيف أنشئ عائلة أو وكالة عبر المدير الإقليمي؟',
         'هل يمكنني التعاون مع وكالة إعلان دون ترك عائلتي؟',
-        'كيف أتقدّم بطلب إنشاء عائلة أو وكالة؟',
-        'كيف تُحتسب عمولة مدير العائلة؟',
       ],
     },
   },
@@ -300,6 +300,18 @@ export const BUILTIN_CANNED_REPLIES = [
     ar: {
       title: 'متطلبات التوثيق',
       body: 'لإتمام التوثيق بنجاح، يرجى إرفاق صورة واضحة للوجه الأمامي والخلفي للهوية مع إضاءة جيدة وظهور كامل الزوايا، وصورة سيلفي مباشرة عبر كاميرا فامو.',
+    },
+  },
+  {
+    id: 'builtin-agency-join-found',
+    department: 'agencies_partners',
+    en: {
+      title: 'Join Family / Create via Regional Director',
+      body: 'To join a family, open Families & Regional Divisions (/families), pick a family from the Daily Leaderboard, and message its leader or send a join request. To open a new Family, Ad Agency, or Recharge Agency, visit the Regional Divisions tab and contact your Regional Director for an official invitation link.',
+    },
+    ar: {
+      title: 'الانضمام لعائلة أو إنشاء وكالة عبر المدير الإقليمي',
+      body: 'للانضمام لعائلة، افتح صفحة العائلات والإدارات الإقليمية (/families) واختر عائلة من الليدربورد اليومي وتواصل مع مديرها أو أرسل طلب انضمام. ولتأسيس عائلة أو وكالة إعلان أو وكالة شحن جديدة، افتح تبويب الإدارات الإقليمية وتواصل مع المدير الإقليمي لاستلام رابط الدعوة الرسمية.',
     },
   },
   {

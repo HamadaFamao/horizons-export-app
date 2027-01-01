@@ -112,6 +112,7 @@ const NewPostPage = lazy(() => import('@/pages/NewPostPage'));
 const TermsOfService = lazy(() => import('@/pages/TermsOfService'));
 const ContactUs = lazy(() => import('@/pages/ContactUs'));
 const SupportCenterPage = lazy(() => import('@/pages/SupportCenterPage'));
+const FamiliesDirectoryPage = lazy(() => import('@/pages/FamiliesDirectoryPage'));
 const PrivacyPolicy = lazy(() => import('@/pages/PrivacyPolicy'));
 const DataDeletionPage = lazy(() => import('@/pages/DataDeletionPage'));
 const AlphaPilotLabPage = lazy(() => import('@/pages/AlphaPilotLabPage'));
@@ -802,6 +803,14 @@ function AppContent() {
                 element={
                   <ProtectedRoute>
                     <WalletPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/families"
+                element={
+                  <ProtectedRoute>
+                    <FamiliesDirectoryPage />
                   </ProtectedRoute>
                 }
               />
