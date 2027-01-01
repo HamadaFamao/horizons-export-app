@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
+  ArrowLeft,
   ArrowRight,
   Copy,
   Download,
@@ -221,8 +222,11 @@ export default function PartnerPresentationsHubPage() {
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <LanguageSwitcher variant="compact" align="end" />
-            <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex h-8 text-xs font-bold">
-              <Link to="/admin/agencies">Admin Agencies</Link>
+            <Button asChild variant="outline" size="sm" className="h-8 px-2.5 text-xs font-bold gap-1">
+              <Link to="/admin/agencies" title="Admin Agencies">
+                <ArrowLeft className={`w-3.5 h-3.5 ${dir === 'rtl' ? 'rotate-180' : ''}`} />
+                <span className="hidden sm:inline">Admin Agencies</span>
+              </Link>
             </Button>
           </div>
         </div>
@@ -291,10 +295,10 @@ export default function PartnerPresentationsHubPage() {
 
                 <div className="px-4 pb-4 space-y-2">
                   <Button asChild className="w-full h-9 bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-slate-900 text-white text-xs font-bold gap-1.5">
-                    <a href={deckUrl} target="_blank" rel="noopener noreferrer">
+                    <Link to={`/deck/${item.access_token}?lang=${activeLang}`}>
                       <span>{spec.ui.openLiveDeck}</span>
                       <ArrowRight className={`w-3.5 h-3.5 ${dir === 'rtl' ? 'rotate-180' : ''}`} />
-                    </a>
+                    </Link>
                   </Button>
                   <div className="grid grid-cols-3 gap-1.5">
                     <Button

@@ -1879,6 +1879,10 @@ test('6 isolated confidential partner presentations: 21-language i18n, unguessab
   }
   assert.ok(hubPage.includes('Dedicated Invitation Link Required'));
   assert.ok(!hubPage.includes('Confidential Private Link Required'));
+  assert.match(hubPage, /<Link to=\{`\/deck\/\$\{item\.access_token\}/);
+  assert.match(presPage, /lastAppliedParamLangRef/);
+  assert.match(presPage, /\[paramLang, i18n\]/);
+  assert.ok(!presPage.includes('hidden md:inline-flex items-center rounded-full border border-violet-200'));
 });
 
 test('all 21 locale JSON files contain complete translated partnerPresentations trees', () => {

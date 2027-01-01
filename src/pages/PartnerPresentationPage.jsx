@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
+  ArrowLeft,
   CheckCircle2,
   Copy,
   Download,
@@ -52,7 +53,7 @@ const SLUG_ICONS = {
 
 export default function PartnerPresentationPage() {
   const { token, slug: routeSlug } = useParams();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { t, i18n } = useTranslation();
   const { user, loading: authLoading } = useAuth();
   const { toast } = useToast();
@@ -78,13 +79,27 @@ export default function PartnerPresentationPage() {
   const [resolvedToken, setResolvedToken] = useState(null);
   const [liveConfig, setLiveConfig] = useState({});
   const [payoutTiers, setPayoutTiers] = useState(DEFAULT_PUBLIC_PAYOUT_TIERS);
+  const lastAppliedParamLangRef = useRef(null);
+  const paramLangReadyRef = useRef(false);
+  const paramLang = searchParams.get('lang');
 
-  // Honor optional ?lang=<code> for any of the 21 supported languages
+  // Apply ?lang=<code> ONCE per param change (never snap back when user picks a new language!)
   useEffect(() => {
-    const paramLang = searchParams.get('lang');
-    if (!paramLang) return;
+    if (!paramLang) {
+      paramLangReadyRef.current = true;
+      return;
+    }
     const normalized = normalizeLanguage(paramLang);
-    if (normalized === activeLang) return;
+    if (lastAppliedParamLangRef.current === normalized) {
+      paramLangReadyRef.current = true;
+      return;
+    }
+    lastAppliedParamLangRef.current = normalized;
+    const currentLang = normalizeLanguage(i18n.resolvedLanguage || i18n.language || 'en');
+    if (normalized === currentLang) {
+      paramLangReadyRef.current = true;
+      return;
+    }
     let active = true;
     ensureLocaleLoaded(normalized)
       .then(() => {
@@ -92,11 +107,22 @@ export default function PartnerPresentationPage() {
         applyDocumentDirection(normalized);
         return i18n.changeLanguage(normalized, { skipDbSync: true });
       })
-      .catch(() => {});
+      .finally(() => {
+        if (active) paramLangReadyRef.current = true;
+      });
     return () => {
       active = false;
     };
-  }, [searchParams, activeLang, i18n]);
+  }, [paramLang, i18n]);
+
+  // Keep ?lang= query param synced when user switches language inside the deck
+  useEffect(() => {
+    if (!paramLangReadyRef.current) return;
+    if (paramLang && normalizeLanguage(paramLang) !== activeLang) {
+      lastAppliedParamLangRef.current = activeLang;
+      setSearchParams({ lang: activeLang }, { replace: true });
+    }
+  }, [activeLang, paramLang, setSearchParams]);
 
   // Strict confidential loading:
   // - /deck/:token -> public token lookup (returns ONLY that single deck)
@@ -281,6 +307,16 @@ export default function PartnerPresentationPage() {
       <header className="print:hidden sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/90">
         <div className="mx-auto max-w-4xl px-2.5 sm:px-5 h-14 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
+            {isAdmin && (
+              <Link
+                to="/presentations"
+                className="inline-flex items-center gap-1 rounded-lg border border-violet-200 bg-violet-50 px-2 py-1 text-xs font-bold text-violet-700 hover:bg-violet-100 dark:border-violet-800 dark:bg-violet-950/60 dark:text-violet-200 shrink-0"
+                title={spec.ui.allDecksAdmin}
+              >
+                <ArrowLeft className={`w-3.5 h-3.5 ${dir === 'rtl' ? 'rotate-180' : ''}`} />
+                <span className="hidden sm:inline">{spec.ui.allDecksAdmin}</span>
+              </Link>
+            )}
             <img
               src="/branding/famo-mark-approved-transparent.png"
               alt="FAMO"
@@ -289,14 +325,6 @@ export default function PartnerPresentationPage() {
             <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">
               {spec.title}
             </span>
-            {isAdmin && (
-              <Link
-                to="/presentations"
-                className="hidden md:inline-flex items-center rounded-full border border-violet-200 bg-violet-50 px-2.5 py-0.5 text-[10px] font-bold text-violet-700 hover:bg-violet-100 dark:border-violet-800 dark:bg-violet-950/60 dark:text-violet-200 shrink-0"
-              >
-                {spec.ui.allDecksAdmin}
-              </Link>
-            )}
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             <LanguageSwitcher variant="compact" align="end" />
