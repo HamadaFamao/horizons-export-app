@@ -13612,7 +13612,14 @@
       "colCompetitionEvent": "比赛/活动",
       "colFixedPodiumBonus": "固定领奖台奖金",
       "autoPerWinner": "每个获胜者自动",
-      "under1000": "1,000 美元以下"
+      "under1000": "1,000 美元以下",
+      "executiveHubTitle": "FAMO 合作伙伴演示中心",
+      "executiveHubBadge": "行政中心·区域总监和高级管理人员",
+      "executiveHubSubtitle": "所有 6 个 FAMO 合作伙伴官方演示集中在一处（21 种语言）。打开任意演示文稿、下载离线副本或复制特定合作伙伴层的独立链接。",
+      "allPresentations": "所有演示",
+      "hubShareTitle": "行政中心分享链接（区域总监和高级总部）",
+      "copyHubLink": "复制中心链接",
+      "hubLinkCopied": "行政中心链接已复制"
     },
     "decks": {
       "creator-family-manager": {

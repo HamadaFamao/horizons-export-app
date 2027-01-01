@@ -1879,7 +1879,8 @@ test('6 isolated confidential partner presentations: 21-language i18n, unguessab
   }
   assert.ok(hubPage.includes('Dedicated Invitation Link Required'));
   assert.ok(!hubPage.includes('Confidential Private Link Required'));
-  assert.match(hubPage, /<Link to=\{`\/deck\/\$\{item\.access_token\}/);
+  assert.match(hubPage, /<Link to=\{openHref\}>/);
+  assert.match(hubPage, /\/deck\/\$\{item\.access_token\}\?lang=\$\{activeLang\}/);
   assert.match(presPage, /lastAppliedParamLangRef/);
   assert.match(presPage, /\[paramLang, i18n\]/);
   assert.ok(!presPage.includes('hidden md:inline-flex items-center rounded-full border border-violet-200'));
@@ -1966,4 +1967,80 @@ test('content-creators deck removes DeepAR and LivePreparation syncs Earnings, A
   assert.match(css, /button\[data-prep-studio="earnings"\]/);
   const exclMatches = css.match(/\.live-prep-celebrity-wrap \*/g) || [];
   assert.equal(exclMatches.length, 3, 'invisible-studio.css must exclude .live-prep-celebrity-wrap * in all 3 generic sheet button overrides');
+});
+
+test('executive all-presentations hub (/decks/:hubToken): RLS isolation, OG preview, 21 locales & portal surfacing', () => {
+  const mig = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20270101100000_executive_presentation_hub_link.sql'),
+    'utf8'
+  );
+  assert.ok(!/[\u0600-\u06FF]/.test(mig), 'Migration 20270101100000 must be English-only');
+  assert.ok(mig.includes("'executive-hub'"));
+  assert.ok(mig.includes("slug <> 'executive-hub'"));
+  assert.ok(mig.includes('get_partner_presentation_hub_by_token'));
+  assert.ok(mig.includes("'hub_link'"));
+  assert.ok(mig.includes("WHEN v_row.slug = 'executive-hub' THEN 'decks/' ELSE 'deck/'"));
+
+  const vercelCfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
+  assert.ok(
+    vercelCfg.routes.some(
+      (r) => r.src === '/decks/([a-fA-F0-9]{16,64})/?' && r.dest === '/api/social-preview?hubToken=$1'
+    ),
+    'vercel.json must route /decks/<token> to /api/social-preview?hubToken=$1'
+  );
+
+  const socialSrv = fs.readFileSync(path.join(ROOT, 'server/socialPreview.mjs'), 'utf8');
+  assert.match(socialSrv, /export function hubTokenFromRequest/);
+  assert.match(socialSrv, /export async function resolveHubPreview/);
+  assert.match(socialSrv, /get_partner_presentation_hub_by_token/);
+
+  const socialApi = fs.readFileSync(path.join(ROOT, 'api/social-preview.mjs'), 'utf8');
+  assert.match(socialApi, /hubTokenFromRequest/);
+  assert.match(socialApi, /resolveHubPreview/);
+
+  const appJsx = fs.readFileSync(path.join(ROOT, 'src/App.jsx'), 'utf8');
+  assert.match(appJsx, /path="\/decks\/:hubToken"/);
+  assert.match(appJsx, /location\.pathname\.startsWith\('\/decks\/'\)/);
+
+  const avatarGate = fs.readFileSync(path.join(ROOT, 'src/components/auth/MandatoryAvatarGate.jsx'), 'utf8');
+  assert.match(avatarGate, /'\/decks'/);
+
+  assert.equal(
+    internalSharePath('https://getfamo.com/decks/0123456789abcdef0123456789abcdef?lang=ar', 'https://getfamo.com'),
+    '/decks/0123456789abcdef0123456789abcdef?lang=ar'
+  );
+  assert.equal(
+    internalSharePath('https://www.getfamo.com/decks/0123456789abcdef0123456789abcdef', 'https://getfamo.com'),
+    '/decks/0123456789abcdef0123456789abcdef'
+  );
+
+  const hubPage = fs.readFileSync(path.join(ROOT, 'src/pages/PartnerPresentationsHubPage.jsx'), 'utf8');
+  assert.match(hubPage, /useParams\(\)/);
+  assert.match(hubPage, /getPartnerPresentationHubByToken/);
+  assert.match(hubPage, /data-testid="executive-hub-share-card"/);
+  assert.match(hubPage, /buildPresentationDeckUrl\(accessToken, activeLang\)/);
+  assert.match(hubPage, /buildPresentationHubUrl/);
+
+  const presPage = fs.readFileSync(path.join(ROOT, 'src/pages/PartnerPresentationPage.jsx'), 'utf8');
+  assert.match(presPage, /searchParams\.get\('hub'\)/);
+  assert.match(presPage, /\/decks\/\$\{hubToken\}\?lang=\$\{activeLang\}/);
+  assert.match(presPage, /isAdmin \|\| hubToken/);
+  assert.ok(!presPage.includes('buildPresentationDeckUrl(resolvedToken, activeLang, hubToken)'));
+
+  const adminPanel = fs.readFileSync(path.join(ROOT, 'src/components/admin/AdminPartnerOffersPanel.jsx'), 'utf8');
+  assert.match(adminPanel, /admin-executive-hub-banner/);
+  assert.match(adminPanel, /buildPresentationHubUrl/);
+
+  const divTab = fs.readFileSync(path.join(ROOT, 'src/components/partner/DivisionRecruitPartnersTab.jsx'), 'utf8');
+  assert.match(divTab, /division-executive-hub-banner/);
+  assert.match(divTab, /buildPresentationHubUrl/);
+
+  const localesDir = path.join(ROOT, 'src/locales');
+  const files = fs.readdirSync(localesDir).filter((f) => f.endsWith('.json'));
+  assert.equal(files.length, 21);
+  for (const file of files) {
+    const parsed = JSON.parse(fs.readFileSync(path.join(localesDir, file), 'utf8'));
+    assert.ok(parsed.partnerPresentations?.ui?.executiveHubTitle, `${file} missing executiveHubTitle`);
+    assert.ok(parsed.partnerPresentations?.ui?.copyHubLink, `${file} missing copyHubLink`);
+  }
 });

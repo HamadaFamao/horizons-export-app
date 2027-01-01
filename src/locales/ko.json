@@ -13612,7 +13612,14 @@
       "colCompetitionEvent": "대회/이벤트",
       "colFixedPodiumBonus": "고정 연단 보너스",
       "autoPerWinner": "우승자 당 자동",
-      "under1000": "$1,000 미만"
+      "under1000": "$1,000 미만",
+      "executiveHubTitle": "FAMO 파트너 프레젠테이션 허브",
+      "executiveHubBadge": "집행 허브 · 지역 이사 및 고위 행정관",
+      "executiveHubSubtitle": "6개의 공식 FAMO 파트너 프레젠테이션이 모두 한 곳에서 제공됩니다(21개 언어). 프레젠테이션을 열고 오프라인 사본을 다운로드하거나 특정 파트너 계층에 대한 격리된 링크를 복사하세요.",
+      "allPresentations": "모든 프레젠테이션",
+      "hubShareTitle": "Executive Hub 공유 링크(지역 이사 및 고위 본부)",
+      "copyHubLink": "허브 링크 복사",
+      "hubLinkCopied": "Executive Hub 링크가 복사되었습니다."
     },
     "decks": {
       "creator-family-manager": {

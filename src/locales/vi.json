@@ -13612,7 +13612,14 @@
       "colCompetitionEvent": "Cuộc thi / Sự kiện",
       "colFixedPodiumBonus": "Tiền thưởng bục cố định",
       "autoPerWinner": "Tự động cho mỗi người chiến thắng",
-      "under1000": "Dưới 1.000 USD"
+      "under1000": "Dưới 1.000 USD",
+      "executiveHubTitle": "Trung tâm thuyết trình đối tác FAMO",
+      "executiveHubBadge": "Trung tâm điều hành · Giám đốc khu vực & Quản trị cấp cao",
+      "executiveHubSubtitle": "Tất cả 6 bài thuyết trình chính thức của đối tác FAMO ở cùng một nơi (21 ngôn ngữ). Mở bất kỳ bản trình bày nào, tải xuống bản sao ngoại tuyến hoặc sao chép một liên kết riêng biệt cho cấp đối tác cụ thể.",
+      "allPresentations": "Tất cả các bài thuyết trình",
+      "hubShareTitle": "Liên kết chia sẻ Trung tâm điều hành (Giám đốc khu vực & trụ sở cấp cao)",
+      "copyHubLink": "Sao chép liên kết trung tâm",
+      "hubLinkCopied": "Đã sao chép liên kết Executive Hub"
     },
     "decks": {
       "creator-family-manager": {

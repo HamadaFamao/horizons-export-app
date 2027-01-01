@@ -519,7 +519,9 @@ function AppContent() {
   }, [user?.id, location.pathname, location.search, navigate]);
 
   const isStandalonePresentationRoute =
-    location.pathname.startsWith('/deck/') || location.pathname.startsWith('/presentations');
+    location.pathname.startsWith('/deck/') ||
+    location.pathname.startsWith('/decks/') ||
+    location.pathname.startsWith('/presentations');
 
   return (
     <div className="flex min-h-[100dvh] flex-col relative overflow-visible">
@@ -540,6 +542,7 @@ function AppContent() {
           <Routes>
             {/* Standalone Partner Presentation Routes (no WebsiteLayout / bottom nav) */}
             <Route path="/deck/:token" element={<PartnerPresentationPage />} />
+            <Route path="/decks/:hubToken" element={<PartnerPresentationsHubPage />} />
             <Route path="/presentations" element={<PartnerPresentationsHubPage />} />
             <Route path="/presentations/:slug" element={<PartnerPresentationPage />} />
 

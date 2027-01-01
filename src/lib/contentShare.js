@@ -41,6 +41,15 @@ export function internalSharePath(value, origin) {
       }
       return null;
     }
+    if (url.pathname.startsWith('/decks/')) {
+      const token = url.pathname.slice('/decks/'.length).replace(/\/+$/, '');
+      if (/^[a-fA-F0-9]{16,64}$/.test(token)) {
+        const lang = url.searchParams.get('lang');
+        const qs = lang && /^[a-z]{2}(-[a-z]{2})?$/i.test(lang) ? `?lang=${lang.toLowerCase()}` : '';
+        return `/decks/${token.toLowerCase()}${qs}`;
+      }
+      return null;
+    }
     if (url.pathname === '/presentations' || url.pathname === '/presentations/') {
       const lang = url.searchParams.get('lang');
       const qs = lang && /^[a-z]{2}(-[a-z]{2})?$/i.test(lang) ? `?lang=${lang.toLowerCase()}` : '';

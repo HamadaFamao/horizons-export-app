@@ -13612,7 +13612,14 @@
       "colCompetitionEvent": "Konkurranse / arrangement",
       "colFixedPodiumBonus": "Fast podiumbonus",
       "autoPerWinner": "Auto per vinner",
-      "under1000": "Under $1000"
+      "under1000": "Under $1000",
+      "executiveHubTitle": "FAMO Partner Presentations Hub",
+      "executiveHubBadge": "Executive Hub · Regiondirektører og senioradministrasjon",
+      "executiveHubSubtitle": "Alle 6 offisielle FAMO-partnerpresentasjoner på ett sted (21 språk). Åpne en presentasjon, last ned en kopi uten nett eller kopier en isolert lenke for et spesifikt partnerlag.",
+      "allPresentations": "Alle presentasjoner",
+      "hubShareTitle": "Executive Hub Share Link (regionale direktører og senior hovedkvarter)",
+      "copyHubLink": "Kopier Hub Link",
+      "hubLinkCopied": "Executive Hub-lenken er kopiert"
     },
     "decks": {
       "creator-family-manager": {

@@ -13612,7 +13612,14 @@
       "colCompetitionEvent": "Pertandingan / Acara",
       "colFixedPodiumBonus": "Bonus Podium Tetap",
       "autoPerWinner": "Auto bagi setiap pemenang",
-      "under1000": "Bawah $1,000"
+      "under1000": "Bawah $1,000",
+      "executiveHubTitle": "Hab Persembahan Rakan Kongsi FAMO",
+      "executiveHubBadge": "Hab Eksekutif · Pengarah Serantau & Pentadbiran Kanan",
+      "executiveHubSubtitle": "Kesemua 6 pembentangan rakan kongsi FAMO rasmi di satu tempat (21 bahasa). Buka sebarang pembentangan, muat turun salinan luar talian atau salin pautan terpencil untuk peringkat rakan kongsi tertentu.",
+      "allPresentations": "Semua Persembahan",
+      "hubShareTitle": "Pautan Kongsi Hab Eksekutif (Pengarah Serantau & Ibu Pejabat Kanan)",
+      "copyHubLink": "Salin Pautan Hab",
+      "hubLinkCopied": "Pautan Hab Eksekutif disalin"
     },
     "decks": {
       "creator-family-manager": {

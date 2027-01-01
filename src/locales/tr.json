@@ -13612,7 +13612,14 @@
       "colCompetitionEvent": "Yarışma / Etkinlik",
       "colFixedPodiumBonus": "Sabit Podyum Bonusu",
       "autoPerWinner": "Kazanan başına otomatik",
-      "under1000": "1.000 doların altında"
+      "under1000": "1.000 doların altında",
+      "executiveHubTitle": "FAMO Ortak Sunum Merkezi",
+      "executiveHubBadge": "Yönetici Merkezi · Bölge Direktörleri ve Üst Düzey Yönetim",
+      "executiveHubSubtitle": "6 resmi FAMO ortağı sunumunun tümü tek bir yerde (21 dilde). Herhangi bir sunuyu açın, çevrimdışı bir kopyasını indirin veya belirli bir iş ortağı katmanı için yalıtılmış bir bağlantıyı kopyalayın.",
+      "allPresentations": "Tüm Sunumlar",
+      "hubShareTitle": "Yönetici Merkezi Paylaşım Bağlantısı (Bölge Direktörleri ve Kıdemli Genel Merkez)",
+      "copyHubLink": "Hub Bağlantısını Kopyala",
+      "hubLinkCopied": "Yönetici Merkezi bağlantısı kopyalandı"
     },
     "decks": {
       "creator-family-manager": {

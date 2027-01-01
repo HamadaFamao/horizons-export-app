@@ -17,6 +17,7 @@ const EXEMPT_PATH_PREFIXES = [
   '/data-deletion',
   '/contact',
   '/deck',
+  '/decks',
   '/presentations',
 ];
 

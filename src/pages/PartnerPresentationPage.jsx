@@ -82,6 +82,8 @@ export default function PartnerPresentationPage() {
   const lastAppliedParamLangRef = useRef(null);
   const paramLangReadyRef = useRef(false);
   const paramLang = searchParams.get('lang');
+  const rawHub = String(searchParams.get('hub') || '').trim().toLowerCase();
+  const hubToken = /^[a-f0-9]{16,64}$/.test(rawHub) ? rawHub : null;
 
   // Apply ?lang=<code> ONCE per param change (never snap back when user picks a new language!)
   useEffect(() => {
@@ -115,14 +117,17 @@ export default function PartnerPresentationPage() {
     };
   }, [paramLang, i18n]);
 
-  // Keep ?lang= query param synced when user switches language inside the deck
+  // Keep ?lang= query param synced when user switches language inside the deck (preserve hub for Back nav only)
   useEffect(() => {
     if (!paramLangReadyRef.current) return;
     if (paramLang && normalizeLanguage(paramLang) !== activeLang) {
       lastAppliedParamLangRef.current = activeLang;
-      setSearchParams({ lang: activeLang }, { replace: true });
+      setSearchParams(
+        hubToken ? { lang: activeLang, hub: hubToken } : { lang: activeLang },
+        { replace: true }
+      );
     }
-  }, [activeLang, paramLang, setSearchParams]);
+  }, [activeLang, paramLang, hubToken, setSearchParams]);
 
   // Strict confidential loading:
   // - /deck/:token -> public token lookup (returns ONLY that single deck)
@@ -307,14 +312,22 @@ export default function PartnerPresentationPage() {
       <header className="print:hidden sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/90">
         <div className="mx-auto max-w-4xl px-2.5 sm:px-5 h-14 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            {isAdmin && (
+            {(isAdmin || hubToken) && (
               <Link
-                to="/presentations"
+                to={hubToken ? `/decks/${hubToken}?lang=${activeLang}` : '/presentations'}
                 className="inline-flex items-center gap-1 rounded-lg border border-violet-200 bg-violet-50 px-2 py-1 text-xs font-bold text-violet-700 hover:bg-violet-100 dark:border-violet-800 dark:bg-violet-950/60 dark:text-violet-200 shrink-0"
-                title={spec.ui.allDecksAdmin}
+                title={
+                  hubToken
+                    ? t('partnerPresentations.ui.allPresentations', 'All Presentations')
+                    : spec.ui.allDecksAdmin
+                }
               >
                 <ArrowLeft className={`w-3.5 h-3.5 ${dir === 'rtl' ? 'rotate-180' : ''}`} />
-                <span className="hidden sm:inline">{spec.ui.allDecksAdmin}</span>
+                <span className="hidden sm:inline">
+                  {hubToken
+                    ? t('partnerPresentations.ui.allPresentations', 'All Presentations')
+                    : spec.ui.allDecksAdmin}
+                </span>
               </Link>
             )}
             <img

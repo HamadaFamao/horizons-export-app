@@ -13612,7 +13612,14 @@
       "colCompetitionEvent": "競技・イベント",
       "colFixedPodiumBonus": "固定表彰台ボーナス",
       "autoPerWinner": "勝者ごとに自動",
-      "under1000": "1,000ドル未満"
+      "under1000": "1,000ドル未満",
+      "executiveHubTitle": "FAMO パートナー プレゼンテーション ハブ",
+      "executiveHubBadge": "エグゼクティブハブ · 地域ディレクターおよび上級管理者",
+      "executiveHubSubtitle": "6 つの公式 FAMO パートナーのプレゼンテーションがすべて 1 か所にまとめられています (21 言語)。プレゼンテーションを開いたり、オフライン コピーをダウンロードしたり、特定のパートナー層の分離リンクをコピーしたりできます。",
+      "allPresentations": "すべてのプレゼンテーション",
+      "hubShareTitle": "エグゼクティブ ハブ シェア リンク (地域ディレクターおよび上級本社)",
+      "copyHubLink": "ハブリンクのコピー",
+      "hubLinkCopied": "エグゼクティブ ハブのリンクがコピーされました"
     },
     "decks": {
       "creator-family-manager": {

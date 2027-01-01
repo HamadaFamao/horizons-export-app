@@ -89,6 +89,10 @@
       "dest": "/api/social-preview?deckToken=$1"
     },
     {
+      "src": "/decks/([a-fA-F0-9]{16,64})/?",
+      "dest": "/api/social-preview?hubToken=$1"
+    },
+    {
       "src": "/privacy/?",
       "dest": "/privacy/index.html"
     },

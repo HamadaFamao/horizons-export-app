@@ -66,6 +66,65 @@ export function deckTokenFromRequest(url) {
   return null;
 }
 
+export function hubTokenFromRequest(url) {
+  const parsed = new URL(url, ORIGIN);
+  const rawLang = String(parsed.searchParams.get('lang') || '').trim().toLowerCase();
+  const lang = /^[a-z]{2}(-[a-z]{2})?$/.test(rawLang) ? rawLang : null;
+  const route = parsed.pathname.match(/^\/decks\/([a-fA-F0-9]{16,64})\/?$/);
+  if (route) return { token: route[1].toLowerCase(), lang };
+  if (parsed.pathname === '/api/social-preview') {
+    const token = parsed.searchParams.get('hubToken');
+    if (DECK_TOKEN.test(token || '')) return { token: token.toLowerCase(), lang };
+  }
+  return null;
+}
+
+export async function resolveHubPreview(token, config, lang = null, fetcher = fetch) {
+  const cleanToken = String(token || '').trim().toLowerCase();
+  const langQs = lang && /^[a-z]{2}(-[a-z]{2})?$/.test(lang) ? `?lang=${lang}` : '';
+  const canonical = DECK_TOKEN.test(cleanToken)
+    ? `${ORIGIN}/decks/${cleanToken}${langQs}`
+    : `${ORIGIN}/`;
+  const isAr = String(lang || '').toLowerCase().startsWith('ar');
+  const generic = {
+    title: isAr ? 'معرض عروض الشراكة — FAMO' : 'FAMO Partner Presentations Hub',
+    description: isAr
+      ? 'افتح الرابط المخصص للمعرض التنفيذي لعروض الشراكة الرسمية في منصة فامو.'
+      : 'Open this dedicated link to view the FAMO Partner Presentations Hub.',
+    canonical,
+    image: FALLBACK_IMAGE,
+    public: false,
+  };
+  if (!DECK_TOKEN.test(cleanToken)) return generic;
+  try {
+    const { url, key } = anonymousConfig(config);
+    const headers = { apikey: key, 'Content-Type': 'application/json' };
+    if (!key.startsWith('sb_publishable_')) headers.Authorization = `Bearer ${key}`;
+    const response = await fetcher(`${url}/rest/v1/rpc/get_partner_presentation_hub_by_token`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ p_token: cleanToken }),
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!response.ok) return generic;
+    const data = await response.json();
+    if (data?.success !== true) return generic;
+    return {
+      title: isAr ? 'معرض عروض الشراكة الرسمي — FAMO' : 'FAMO Partner Presentations Hub',
+      description: isAr
+        ? 'جميع عروض الشراكة الرسمية الستة في منصة فامو في صفحة واحدة بـ 21 لغة.'
+        : 'All 6 official FAMO partner presentations in one executive hub across 21 languages.',
+      canonical,
+      image: FALLBACK_IMAGE,
+      public: false, // Keep private/unlisted from search engines via noindex, noarchive
+    };
+  } catch {
+    return generic;
+  }
+}
+
 export async function resolveDeckPreview(token, config, lang = null, fetcher = fetch) {
   const cleanToken = String(token || '').trim().toLowerCase();
   const langQs = lang && /^[a-z]{2}(-[a-z]{2})?$/.test(lang) ? `?lang=${lang}` : '';

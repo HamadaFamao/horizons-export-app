@@ -60,6 +60,7 @@ import {
 import {
   adminRotatePresentationToken,
   buildPresentationDeckUrl,
+  buildPresentationHubUrl,
   getMyAuthorizedPresentationLinks,
 } from '@/lib/partnerPresentationsClient';
 
@@ -111,6 +112,7 @@ export default function AdminPartnerOffersPanel({
   const [liveConfig, setLiveConfig] = useState({});
   const [payoutTiers, setPayoutTiers] = useState([]);
   const [deckLinks, setDeckLinks] = useState([]);
+  const [hubLink, setHubLink] = useState(null);
   const [rotatingDeckSlug, setRotatingDeckSlug] = useState(null);
 
   // Policy Preview Modal
@@ -154,6 +156,7 @@ export default function AdminPartnerOffersPanel({
       setLiveConfig(cfgRow?.config || {});
       setPayoutTiers(Array.isArray(tiers) ? tiers : []);
       setDeckLinks(Array.isArray(deckRes?.links) ? deckRes.links : []);
+      setHubLink(deckRes?.hubLink || null);
     } catch (err) {
       console.warn('Failed to load live partner config:', err);
     }
@@ -590,6 +593,85 @@ export default function AdminPartnerOffersPanel({
             {ar ? 'معرض الإدارة' : 'Admin Hub'}
           </Button>
         </div>
+
+        {hubLink?.access_token && (
+          <div
+            data-testid="admin-executive-hub-banner"
+            className="rounded-lg border border-indigo-300/80 bg-indigo-50/90 dark:border-indigo-700/70 dark:bg-indigo-950/45 p-3 flex flex-wrap items-center justify-between gap-2"
+          >
+            <div className="min-w-0">
+              <div className="text-xs font-extrabold text-indigo-950 dark:text-indigo-100">
+                {ar
+                  ? 'رابط صفحة العروض المجمّعة (للمدير الإقليمي والإدارة العليا)'
+                  : 'Executive All-Presentations Hub Link (Regional Directors & HQ)'}
+              </div>
+              <div className="text-[10px] font-mono text-indigo-700 dark:text-indigo-300 truncate" dir="ltr">
+                /decks/{hubLink.access_token.slice(0, 10)}…
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => window.open(buildPresentationHubUrl(hubLink.access_token, ar ? 'ar' : 'en'), '_blank', 'noopener,noreferrer')}
+                className="h-7 px-2 text-[11px] gap-1 bg-white dark:bg-slate-900"
+              >
+                <ExternalLink className="w-3 h-3" />
+                {ar ? 'فتح' : 'Open'}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                className="h-7 px-2.5 text-[11px] gap-1 bg-indigo-600 hover:bg-indigo-700 text-white"
+                onClick={async () => {
+                  const hubUrl = buildPresentationHubUrl(hubLink.access_token, ar ? 'ar' : 'en');
+                  try {
+                    await navigator.clipboard.writeText(hubUrl);
+                  } catch {
+                    // fallback toast shows link
+                  }
+                  toast({
+                    title: ar ? 'تم نسخ رابط العروض المجمّعة' : 'Executive Hub link copied',
+                    description: hubUrl,
+                  });
+                }}
+              >
+                <Copy className="w-3 h-3" />
+                {ar ? 'نسخ رابط العروض المجمّعة' : 'Copy Hub Link'}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={rotatingDeckSlug === 'executive-hub'}
+                onClick={async () => {
+                  setRotatingDeckSlug('executive-hub');
+                  try {
+                    const updated = await adminRotatePresentationToken('executive-hub');
+                    setHubLink((prev) => ({ ...(prev || {}), ...updated }));
+                    toast({
+                      title: ar ? 'تم تدوير رابط المعرض المجمّع' : 'Executive Hub link rotated',
+                      description: ar ? 'الرابط القديم لم يعد صالحاً.' : 'The previous hub link is now invalid.',
+                    });
+                  } catch (err) {
+                    toast({
+                      title: ar ? 'تعذر تدوير الرابط' : 'Failed to rotate hub link',
+                      description: err?.message,
+                      variant: 'destructive',
+                    });
+                  } finally {
+                    setRotatingDeckSlug(null);
+                  }
+                }}
+                className="h-7 px-2 text-[11px] gap-1 border-amber-300 text-amber-800 hover:bg-amber-50 dark:border-amber-700 dark:text-amber-300 bg-white dark:bg-slate-900"
+              >
+                <RefreshCw className={`w-3 h-3 ${rotatingDeckSlug === 'executive-hub' ? 'animate-spin' : ''}`} />
+                {ar ? 'تدوير' : 'Rotate'}
+              </Button>
+            </div>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
           {deckLinks.map((item) => {

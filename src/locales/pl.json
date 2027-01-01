@@ -13612,7 +13612,14 @@
       "colCompetitionEvent": "Konkurs/wydarzenie",
       "colFixedPodiumBonus": "Naprawiono premię za podium",
       "autoPerWinner": "Automatycznie na zwycięzcę",
-      "under1000": "Poniżej 1000 dolarów"
+      "under1000": "Poniżej 1000 dolarów",
+      "executiveHubTitle": "Centrum prezentacji partnerów FAMO",
+      "executiveHubBadge": "Centrum wykonawcze · Dyrektorzy regionalni i administracja wyższego szczebla",
+      "executiveHubSubtitle": "Wszystkie 6 oficjalnych prezentacji partnerów FAMO w jednym miejscu (21 języków). Otwórz dowolną prezentację, pobierz kopię offline lub skopiuj izolowany link dla określonego poziomu partnera.",
+      "allPresentations": "Wszystkie prezentacje",
+      "hubShareTitle": "Link do udostępniania centrum wykonawczego (dyrektorzy regionalni i centrala wyższego szczebla)",
+      "copyHubLink": "Skopiuj łącze do centrum",
+      "hubLinkCopied": "Skopiowano łącze Executive Hub"
     },
     "decks": {
       "creator-family-manager": {

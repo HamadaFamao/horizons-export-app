@@ -2,9 +2,11 @@ import { readFileSync } from 'node:fs';
 import {
   businessKeyFromRequest,
   deckTokenFromRequest,
+  hubTokenFromRequest,
   postIdFromRequest,
   resolveBusinessPreview,
   resolveDeckPreview,
+  resolveHubPreview,
   resolvePostPreview,
   renderPreviewHtml,
 } from '../server/socialPreview.mjs';
@@ -21,13 +23,16 @@ export default async function handler(req, res) {
   if (!['GET', 'HEAD'].includes(req.method)) {
     res.setHeader('Allow', 'GET, HEAD'); res.statusCode = 405; res.end(); return;
   }
-  const deckReq = deckTokenFromRequest(req.url);
-  const bizKey = deckReq ? null : businessKeyFromRequest(req.url);
-  const preview = deckReq
-    ? await resolveDeckPreview(deckReq.token, process.env, deckReq.lang)
-    : bizKey
-      ? await resolveBusinessPreview(bizKey, process.env)
-      : await resolvePostPreview(postIdFromRequest(req.url), process.env);
+  const hubReq = hubTokenFromRequest(req.url);
+  const deckReq = hubReq ? null : deckTokenFromRequest(req.url);
+  const bizKey = hubReq || deckReq ? null : businessKeyFromRequest(req.url);
+  const preview = hubReq
+    ? await resolveHubPreview(hubReq.token, process.env, hubReq.lang)
+    : deckReq
+      ? await resolveDeckPreview(deckReq.token, process.env, deckReq.lang)
+      : bizKey
+        ? await resolveBusinessPreview(bizKey, process.env)
+        : await resolvePostPreview(postIdFromRequest(req.url), process.env);
   res.statusCode = 200;
   res.end(req.method === 'HEAD' ? undefined : renderPreviewHtml(shell, preview));
 }

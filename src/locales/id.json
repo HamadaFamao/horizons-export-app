@@ -13612,7 +13612,14 @@
       "colCompetitionEvent": "Kompetisi / Acara",
       "colFixedPodiumBonus": "Bonus Podium Tetap",
       "autoPerWinner": "Otomatis per pemenang",
-      "under1000": "Di bawah $1.000"
+      "under1000": "Di bawah $1.000",
+      "executiveHubTitle": "Pusat Presentasi Mitra FAMO",
+      "executiveHubBadge": "Pusat Eksekutif · Direktur Regional & Administrasi Senior",
+      "executiveHubSubtitle": "Semua 6 presentasi resmi mitra FAMO di satu tempat (21 bahasa). Buka presentasi apa pun, unduh salinan offline, atau salin tautan terisolasi untuk tingkat mitra tertentu.",
+      "allPresentations": "Semua Presentasi",
+      "hubShareTitle": "Tautan Berbagi Executive Hub (Direktur Regional & Kantor Pusat Senior)",
+      "copyHubLink": "Salin Tautan Hub",
+      "hubLinkCopied": "Tautan Executive Hub disalin"
     },
     "decks": {
       "creator-family-manager": {

@@ -43,6 +43,7 @@ import {
 } from '@/lib/partnerPresentationsRegistry';
 import {
   buildPresentationDeckUrl,
+  buildPresentationHubUrl,
   getMyAuthorizedPresentationLinks,
 } from '@/lib/partnerPresentationsClient';
 import { regionalDivisionCreatePartnerOffer } from '@/lib/regionalDivisionService';
@@ -88,6 +89,7 @@ export default function DivisionRecruitPartnersTab({
   const [lastLink, setLastLink] = useState('');
   const [showPresentations, setShowPresentations] = useState(false);
   const [authorizedDecks, setAuthorizedDecks] = useState([]);
+  const [hubLink, setHubLink] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -95,6 +97,7 @@ export default function DivisionRecruitPartnersTab({
       .then((res) => {
         if (!active) return;
         setAuthorizedDecks(Array.isArray(res?.links) ? res.links : []);
+        setHubLink(res?.hubLink || null);
       })
       .catch(() => {});
     return () => {
@@ -382,7 +385,46 @@ export default function DivisionRecruitPartnersTab({
           </span>
         </button>
         {showPresentations && (
-          <div className="px-3 pb-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div className="px-3 pb-3 space-y-2">
+            {hubLink?.access_token && (
+              <div
+                data-testid="division-executive-hub-banner"
+                className="rounded-lg border border-indigo-300/80 bg-indigo-50/90 dark:border-indigo-700/70 dark:bg-indigo-950/45 p-2.5 flex flex-wrap items-center justify-between gap-2"
+              >
+                <span className="text-[11px] font-extrabold text-indigo-950 dark:text-indigo-100">
+                  {isAr
+                    ? 'صفحة العروض المجمّعة (للمدير الإقليمي والإدارة العليا)'
+                    : 'Executive All-Presentations Hub'}
+                </span>
+                <div className="flex items-center gap-1 shrink-0">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => handleCopy(buildPresentationHubUrl(hubLink.access_token, isAr ? 'ar' : 'en'))}
+                    className="h-7 px-2 text-[10px] gap-1 bg-indigo-600 hover:bg-indigo-700 text-white"
+                  >
+                    <Copy className="w-3 h-3" />
+                    {isAr ? 'نسخ رابط الكل' : 'Copy Hub'}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      window.open(
+                        buildPresentationHubUrl(hubLink.access_token, isAr ? 'ar' : 'en'),
+                        '_blank',
+                        'noopener,noreferrer'
+                      )
+                    }
+                    className="h-7 px-2 bg-white dark:bg-slate-900"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                  </Button>
+                </div>
+              </div>
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {authorizedDecks.map((item) => {
               const card = getPresentationSummaryCard(item.slug, { locale: isAr ? 'ar' : 'en' });
               const link = buildPresentationDeckUrl(item.access_token, isAr ? 'ar' : 'en');
@@ -418,6 +460,7 @@ export default function DivisionRecruitPartnersTab({
                 </div>
               );
             })}
+            </div>
           </div>
         )}
       </div>

@@ -13612,7 +13612,14 @@
       "colCompetitionEvent": "مسابقه / رویداد",
       "colFixedPodiumBonus": "پاداش تریبون ثابت",
       "autoPerWinner": "خودکار به ازای هر برنده",
-      "under1000": "زیر 1000 دلار"
+      "under1000": "زیر 1000 دلار",
+      "executiveHubTitle": "مرکز ارائه شریک FAMO",
+      "executiveHubBadge": "مرکز اجرایی · مدیران منطقه ای و مدیریت ارشد",
+      "executiveHubSubtitle": "همه 6 ارائه رسمی شریک FAMO در یک مکان (21 زبان). هر ارائه را باز کنید، یک نسخه آفلاین دانلود کنید، یا یک پیوند مجزا را برای یک ردیف شریک خاص کپی کنید.",
+      "allPresentations": "همه ارائه ها",
+      "hubShareTitle": "پیوند اشتراک هاب اجرایی (مدیران منطقه ای و ستاد ارشد)",
+      "copyHubLink": "لینک هاب را کپی کنید",
+      "hubLinkCopied": "پیوند Executive Hub کپی شد"
     },
     "decks": {
       "creator-family-manager": {
