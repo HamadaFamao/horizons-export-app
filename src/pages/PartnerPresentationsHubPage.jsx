@@ -49,7 +49,13 @@ export default function PartnerPresentationsHubPage() {
   const { user, loading: authLoading } = useAuth();
   const { toast } = useToast();
 
-  const isAdmin = String(user?.role || '').toLowerCase() === 'admin';
+  const isAdmin = Boolean(
+    user?.isadmin === true ||
+    user?.isAdminOrManager === true ||
+    user?.canSeeAdminPanel === true ||
+    ['admin', 'super_admin', 'manager'].includes(String(user?.admin_role || '').toLowerCase()) ||
+    ['super_admin', 'manager'].includes(String(user?.staff_role || '').toLowerCase())
+  );
   const activeLang = normalizeLanguage(i18n.resolvedLanguage || i18n.language || 'en');
   const dir =
     typeof i18n.dir === 'function'
@@ -179,13 +185,13 @@ export default function PartnerPresentationsHubPage() {
           <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 dark:bg-amber-950/50 dark:border-amber-800 px-3 py-1 text-xs font-bold text-amber-800 dark:text-amber-200">
             <Lock className="w-3.5 h-3.5" />
             <span>
-              {t('partnerPresentations.ui.restrictedTitle', 'Confidential Private Link Required')}
+              {t('partnerPresentations.ui.restrictedTitle', 'Dedicated Invitation Link Required')}
             </span>
           </div>
           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
             {t(
               'partnerPresentations.ui.restrictedDesc',
-              'Each FAMO partner presentation is strictly confidential and requires its own unique link shared directly by your manager or FAMO HQ.'
+              'Each FAMO partner presentation is tailored to a specific role as part of our administrative organization. Please open the dedicated link shared with you by FAMO Administration or your manager.'
             )}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
@@ -210,7 +216,7 @@ export default function PartnerPresentationsHubPage() {
               className="w-8 h-8 rounded-lg object-contain bg-indigo-50 dark:bg-indigo-950/60 p-1 shrink-0"
             />
             <span className="font-black text-sm sm:text-base text-slate-900 dark:text-white truncate">
-              FAMO Confidential Presentations (HQ Admin)
+              FAMO Dedicated Partner Presentations (Admin Hub)
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -229,7 +235,7 @@ export default function PartnerPresentationsHubPage() {
             Admin-Only Hub · Isolated Private Token Per Deck
           </Badge>
           <h1 className="text-2xl sm:text-4xl font-black leading-tight max-w-3xl">
-            6 Confidential Partner Presentations
+            6 Dedicated Partner Presentations
           </h1>
           <p className="text-sm sm:text-base text-white/85 max-w-3xl leading-relaxed">
             Every deck has its own unguessable <code>/deck/&lt;token&gt;</code> URL. Recipients can open only the exact deck sent to them (in all 21 languages, no login required) and cannot view any other partner tier.

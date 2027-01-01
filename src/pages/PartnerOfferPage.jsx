@@ -910,7 +910,14 @@ export default function PartnerOfferPage() {
   const paypalEnabled = Boolean(gatewayConfigs.paypal?.enabled);
   const vippsEnabled = Boolean(gatewayConfigs.vipps?.enabled);
   const anyOnlineGatewayEnabled = stripeEnabled || stripeVippsEnabled || paypalEnabled || vippsEnabled;
-  const isAdminUser = Boolean(isAdminPreview || String(user?.role || '').toLowerCase() === 'admin');
+  const isAdminUser = Boolean(
+    isAdminPreview ||
+    user?.isadmin === true ||
+    user?.isAdminOrManager === true ||
+    user?.canSeeAdminPanel === true ||
+    ['admin', 'super_admin', 'manager'].includes(String(user?.admin_role || '').toLowerCase()) ||
+    ['super_admin', 'manager'].includes(String(user?.staff_role || '').toLowerCase())
+  );
 
   return (
     <div

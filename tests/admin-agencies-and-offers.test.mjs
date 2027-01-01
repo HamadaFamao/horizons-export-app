@@ -1857,6 +1857,28 @@ test('6 isolated confidential partner presentations: 21-language i18n, unguessab
   assert.ok(mig8.includes('admin_rotate_presentation_token'));
   assert.ok(mig8.includes('admin_toggle_presentation_link'));
   assert.ok(!/CREATE POLICY "Anon can view presentation links"/.test(mig8));
+
+  const mig9 = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20270101090000_fix_presentation_links_admin_check.sql'),
+    'utf8'
+  );
+  assert.ok(!/[\u0600-\u06FF]/.test(mig9), 'Migration 20270101090000 must be English-only');
+  assert.ok(mig9.includes('public.is_admin(v_uid)'));
+  assert.ok(mig9.includes('p.isadmin'));
+  assert.ok(!mig9.includes('FROM public.profiles\n   WHERE id = v_uid'));
+
+  // Frontend admin checks must use user?.isadmin (never non-existent user?.role)
+  for (const rel of [
+    'src/pages/PartnerPresentationsHubPage.jsx',
+    'src/pages/PartnerPresentationPage.jsx',
+    'src/pages/PartnerOfferPage.jsx',
+  ]) {
+    const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    assert.match(src, /user\?\.isadmin === true/, `${rel} must check user?.isadmin === true`);
+    assert.ok(!src.includes("user?.role || '').toLowerCase() === 'admin'"), `${rel} must not check user?.role`);
+  }
+  assert.ok(hubPage.includes('Dedicated Invitation Link Required'));
+  assert.ok(!hubPage.includes('Confidential Private Link Required'));
 });
 
 test('all 21 locale JSON files contain complete translated partnerPresentations trees', () => {

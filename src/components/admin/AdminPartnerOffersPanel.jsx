@@ -570,13 +570,13 @@ export default function AdminPartnerOffersPanel({
           <div>
             <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
               {ar
-                ? 'العروض التقديمية السرية المنفصلة (6 روابط مستقلة — 21 لغة)'
-                : 'Confidential Partner Presentations (6 Isolated Links — 21 Languages)'}
+                ? 'العروض التقديمية المخصصة لكل فئة (6 روابط منفصلة — 21 لغة)'
+                : 'Dedicated Partner Presentations (6 Separate Links — 21 Languages)'}
             </h3>
             <p className="text-[11px] text-slate-600 dark:text-slate-400">
               {ar
-                ? 'كل عرض له رابط سري مستقل لا يسمح برؤية عروض أو عقود أي فئة أخرى. يمكنك تدوير الرابط لإبطال القديم فوراً.'
-                : 'Each deck has its own unguessable private token link. Recipients cannot view any other partner tier. Rotate anytime to invalidate an old link.'}
+                ? 'لكل فئة رابط مباشر ومستقل ضمن التنظيم الإداري، بحيث يطّلع كل شريك على عرضه الخاص فقط. يمكنك تدوير الرابط لإبطال القديم.'
+                : 'Each partner tier has its own separate link for clean administrative organization. Rotate anytime to invalidate a previous link.'}
             </p>
           </div>
           <Button

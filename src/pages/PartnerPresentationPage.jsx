@@ -57,7 +57,13 @@ export default function PartnerPresentationPage() {
   const { user, loading: authLoading } = useAuth();
   const { toast } = useToast();
 
-  const isAdmin = String(user?.role || '').toLowerCase() === 'admin';
+  const isAdmin = Boolean(
+    user?.isadmin === true ||
+    user?.isAdminOrManager === true ||
+    user?.canSeeAdminPanel === true ||
+    ['admin', 'super_admin', 'manager'].includes(String(user?.admin_role || '').toLowerCase()) ||
+    ['super_admin', 'manager'].includes(String(user?.staff_role || '').toLowerCase())
+  );
   const activeLang = normalizeLanguage(i18n.resolvedLanguage || i18n.language || 'en');
   const dir =
     typeof i18n.dir === 'function'
