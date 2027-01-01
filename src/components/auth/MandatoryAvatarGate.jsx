@@ -16,6 +16,8 @@ const EXEMPT_PATH_PREFIXES = [
   '/terms',
   '/data-deletion',
   '/contact',
+  '/deck',
+  '/presentations',
 ];
 
 const MAX_AVATAR_BYTES = 10 * 1024 * 1024;

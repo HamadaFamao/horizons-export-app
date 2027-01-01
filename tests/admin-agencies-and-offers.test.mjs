@@ -1883,6 +1883,28 @@ test('6 isolated confidential partner presentations: 21-language i18n, unguessab
   assert.match(presPage, /lastAppliedParamLangRef/);
   assert.match(presPage, /\[paramLang, i18n\]/);
   assert.ok(!presPage.includes('hidden md:inline-flex items-center rounded-full border border-violet-200'));
+
+  // Social preview / Open Graph metadata & standalone layout contracts
+  const vercelCfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
+  assert.ok(
+    vercelCfg.routes.some(
+      (r) => r.src === '/deck/([a-fA-F0-9]{16,64})/?' && r.dest === '/api/social-preview?deckToken=$1'
+    ),
+    'vercel.json must route /deck/<token> to /api/social-preview'
+  );
+  const socialSrv = fs.readFileSync(path.join(ROOT, 'server/socialPreview.mjs'), 'utf8');
+  assert.match(socialSrv, /export function deckTokenFromRequest/);
+  assert.match(socialSrv, /export async function resolveDeckPreview/);
+  assert.match(socialSrv, /public: false/);
+  const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.ok(!idxHtml.includes('<meta property="og:url" content="https://getfamo.com" />'));
+  const avatarGate = fs.readFileSync(path.join(ROOT, 'src/components/auth/MandatoryAvatarGate.jsx'), 'utf8');
+  assert.match(avatarGate, /'\/deck'/);
+  assert.match(avatarGate, /'\/presentations'/);
+  assert.equal(
+    internalSharePath('https://www.getfamo.com/deck/0123456789abcdef0123456789abcdef', 'https://getfamo.com'),
+    '/deck/0123456789abcdef0123456789abcdef'
+  );
 });
 
 test('all 21 locale JSON files contain complete translated partnerPresentations trees', () => {

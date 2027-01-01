@@ -85,6 +85,10 @@
       "dest": "/api/social-preview?businessKey=$1"
     },
     {
+      "src": "/deck/([a-fA-F0-9]{16,64})/?",
+      "dest": "/api/social-preview?deckToken=$1"
+    },
+    {
       "src": "/privacy/?",
       "dest": "/privacy/index.html"
     },

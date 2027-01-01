@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import {
   businessKeyFromRequest,
+  deckTokenFromRequest,
   postIdFromRequest,
   resolveBusinessPreview,
+  resolveDeckPreview,
   resolvePostPreview,
   renderPreviewHtml,
 } from '../server/socialPreview.mjs';
@@ -19,10 +21,13 @@ export default async function handler(req, res) {
   if (!['GET', 'HEAD'].includes(req.method)) {
     res.setHeader('Allow', 'GET, HEAD'); res.statusCode = 405; res.end(); return;
   }
-  const bizKey = businessKeyFromRequest(req.url);
-  const preview = bizKey
-    ? await resolveBusinessPreview(bizKey, process.env)
-    : await resolvePostPreview(postIdFromRequest(req.url), process.env);
+  const deckReq = deckTokenFromRequest(req.url);
+  const bizKey = deckReq ? null : businessKeyFromRequest(req.url);
+  const preview = deckReq
+    ? await resolveDeckPreview(deckReq.token, process.env, deckReq.lang)
+    : bizKey
+      ? await resolveBusinessPreview(bizKey, process.env)
+      : await resolvePostPreview(postIdFromRequest(req.url), process.env);
   res.statusCode = 200;
   res.end(req.method === 'HEAD' ? undefined : renderPreviewHtml(shell, preview));
 }

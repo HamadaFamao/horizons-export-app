@@ -7,6 +7,33 @@ export const FALLBACK_IMAGE = Object.freeze({
 });
 const POST_ID = /^[1-9][0-9]{0,17}$/;
 const BUSINESS_KEY = /^[a-zA-Z0-9_-]{2,120}$/;
+const DECK_TOKEN = /^[a-fA-F0-9]{16,64}$/;
+const DECK_PREVIEW_META = Object.freeze({
+  'creator-family-manager': {
+    en: { title: 'Creator Family Manager — FAMO', description: 'Official FAMO partner presentation for Creator Family & Host Management Agencies.' },
+    ar: { title: 'مدير عائلة المبدعين — FAMO', description: 'العرض التقديمي الرسمي لشراكة إدارة المبدعين والعائلات في منصة فامو.' },
+  },
+  'content-creators': {
+    en: { title: 'Content Creators & Live Hosts — FAMO', description: 'Official FAMO guide to earning via Live Broadcasts, Voice Rooms, Post Gifts, View Rewards, and Brand Ads.' },
+    ar: { title: 'صنّاع المحتوى والمبدعون والمذيعون — FAMO', description: 'الدليل الرسمي لمسارات الربح للمبدعين والمذيعين في منصة فامو.' },
+  },
+  'advertising-agency': {
+    en: { title: 'Certified Advertising Agencies — FAMO', description: 'Official FAMO commercial partner presentation for Certified Advertising Agencies.' },
+    ar: { title: 'وكلاء الإعلان المعتمدون — FAMO', description: 'العرض التقديمي التجاري الرسمي لوكالات الإعلان المعتمدة في منصة فامو.' },
+  },
+  'digital-creator': {
+    en: { title: 'Digital Creators & Designers — FAMO', description: 'Sell designs, templates, and digital products in your FAMO Digital Store and keep 80%–90% per sale.' },
+    ar: { title: 'المبدع الرقمي والمصمم — FAMO', description: 'بع تصاميمك وقوالبك ومنتجاتك الرقمية على فامو واحتفظ بـ 80% إلى 90% من كل عملية بيع.' },
+  },
+  'recharge-agent': {
+    en: { title: 'Official Recharge Agents — FAMO', description: 'Official FAMO liquidity partner presentation: wholesale Coin bonuses and payout manifest compensation.' },
+    ar: { title: 'وكلاء الشحن المعتمدون — FAMO', description: 'العرض التقديمي الرسمي لوكلاء الشحن المعتمدين ومكافآت الجملة في منصة فامو.' },
+  },
+  'regional-director': {
+    en: { title: 'Regional Division Director — FAMO', description: 'Official FAMO strategic expansion presentation for Regional Sub-Administration Directors.' },
+    ar: { title: 'المدير الإقليمي الفرعي — FAMO', description: 'العرض التقديمي الاستراتيجي الرسمي للإدارات الإقليمية الفرعية في منصة فامو.' },
+  },
+});
 const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const short = (value, max) => typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '';
 
@@ -24,6 +51,63 @@ export function businessKeyFromRequest(url) {
   if (route) return BUSINESS_KEY.test(route[1]) ? route[1] : null;
   const key = parsed.pathname === '/api/social-preview' ? parsed.searchParams.get('businessKey') : null;
   return BUSINESS_KEY.test(key || '') ? key : null;
+}
+
+export function deckTokenFromRequest(url) {
+  const parsed = new URL(url, ORIGIN);
+  const rawLang = String(parsed.searchParams.get('lang') || '').trim().toLowerCase();
+  const lang = /^[a-z]{2}(-[a-z]{2})?$/.test(rawLang) ? rawLang : null;
+  const route = parsed.pathname.match(/^\/deck\/([a-fA-F0-9]{16,64})\/?$/);
+  if (route) return { token: route[1].toLowerCase(), lang };
+  if (parsed.pathname === '/api/social-preview') {
+    const token = parsed.searchParams.get('deckToken');
+    if (DECK_TOKEN.test(token || '')) return { token: token.toLowerCase(), lang };
+  }
+  return null;
+}
+
+export async function resolveDeckPreview(token, config, lang = null, fetcher = fetch) {
+  const cleanToken = String(token || '').trim().toLowerCase();
+  const langQs = lang && /^[a-z]{2}(-[a-z]{2})?$/.test(lang) ? `?lang=${lang}` : '';
+  const canonical = DECK_TOKEN.test(cleanToken)
+    ? `${ORIGIN}/deck/${cleanToken}${langQs}`
+    : `${ORIGIN}/`;
+  const generic = {
+    title: 'FAMO Partner Presentation',
+    description: 'Open this dedicated invitation link to view your FAMO partner presentation.',
+    canonical,
+    image: FALLBACK_IMAGE,
+    public: false,
+  };
+  if (!DECK_TOKEN.test(cleanToken)) return generic;
+  try {
+    const { url, key } = anonymousConfig(config);
+    const headers = { apikey: key, 'Content-Type': 'application/json' };
+    if (!key.startsWith('sb_publishable_')) headers.Authorization = `Bearer ${key}`;
+    const response = await fetcher(`${url}/rest/v1/rpc/get_partner_presentation_by_token`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ p_token: cleanToken }),
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!response.ok) return generic;
+    const data = await response.json();
+    const slug = data?.success === true ? data.slug : null;
+    const entry = slug ? DECK_PREVIEW_META[slug] : null;
+    if (!entry) return generic;
+    const chosen = String(lang || '').toLowerCase().startsWith('ar') ? entry.ar : entry.en;
+    return {
+      title: chosen.title,
+      description: chosen.description,
+      canonical,
+      image: FALLBACK_IMAGE,
+      public: false, // Keep private/unlisted from search engines via noindex, noarchive
+    };
+  } catch {
+    return generic;
+  }
 }
 
 export function anonymousConfig(env) {

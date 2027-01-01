@@ -518,11 +518,16 @@ function AppContent() {
     }
   }, [user?.id, location.pathname, location.search, navigate]);
 
+  const isStandalonePresentationRoute =
+    location.pathname.startsWith('/deck/') || location.pathname.startsWith('/presentations');
+
   return (
     <div className="flex min-h-[100dvh] flex-col relative overflow-visible">
-      <Suspense fallback={null}>
-        <PwaInstallButton />
-      </Suspense>
+      {!isStandalonePresentationRoute && (
+        <Suspense fallback={null}>
+          <PwaInstallButton />
+        </Suspense>
+      )}
       {hasMinimizedRoom && (
         <Suspense fallback={null}>
           <MiniRoomBar />
@@ -533,6 +538,11 @@ function AppContent() {
         <PersistentFamilyMeetingHost />
         <Suspense fallback={<RouteLoadingFallback />}>
           <Routes>
+            {/* Standalone Partner Presentation Routes (no WebsiteLayout / bottom nav) */}
+            <Route path="/deck/:token" element={<PartnerPresentationPage />} />
+            <Route path="/presentations" element={<PartnerPresentationsHubPage />} />
+            <Route path="/presentations/:slug" element={<PartnerPresentationPage />} />
+
             {/* Website Layout */}
             <Route element={<WebsiteLayout />}>
               {/* Public Routes */}
@@ -622,9 +632,6 @@ function AppContent() {
               <Route path="/privacy" element={<PrivacyPolicy />} />
               <Route path="/data-deletion" element={<DataDeletionPage />} />
               <Route path="/partner-offer/:token" element={<PartnerOfferPage />} />
-              <Route path="/deck/:token" element={<PartnerPresentationPage />} />
-              <Route path="/presentations" element={<PartnerPresentationsHubPage />} />
-              <Route path="/presentations/:slug" element={<PartnerPresentationPage />} />
               <Route path="/ad-agency/offers/:agencyCode" element={<AdAgencyOffersPage />} />
               <Route
                 path="/ad-agency/apply/:agencyCode"

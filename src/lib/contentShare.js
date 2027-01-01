@@ -30,7 +30,7 @@ export function externalSharePayload(content, origin) {
 export function internalSharePath(value, origin) {
   try {
     const url=new URL(value);
-    if (url.origin!==origin && url.origin!=='https://getfamo.com') return null;
+    if (url.origin!==origin && url.origin!=='https://getfamo.com' && url.origin!=='https://www.getfamo.com') return null;
     if (url.username||url.password) return null;
     if (url.pathname.startsWith('/deck/')) {
       const token = url.pathname.slice('/deck/'.length).replace(/\/+$/, '');
