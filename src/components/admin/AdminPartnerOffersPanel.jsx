@@ -358,9 +358,24 @@ export default function AdminPartnerOffersPanel({
         onEntityProvisioned(res);
       }
     } catch (err) {
+      const code = String(err?.message || '').trim();
+      const friendlyMessages = {
+        agency_name_already_exists: ar
+          ? 'يوجد بالفعل وكالة نشطة بنفس هذا الاسم. غيّر الاسم أو عطّل خيار التفعيل التلقائي للتعامل معها يدوياً.'
+          : 'An active agency already exists with this name. Rename it or disable auto-provisioning to handle manually.',
+        owner_already_in_family: ar
+          ? 'مقدّم الطلب منضم بالفعل إلى عائلة/وكالة أخرى حالياً. يجب خروجه منها أولاً أو تعطيل التفعيل التلقائي.'
+          : 'This applicant is currently a member of another active family/agency. They must leave first or disable auto-provisioning.',
+        rejection_reason_required: ar
+          ? 'يرجى كتابة سبب الرفض أو التعديلات المطلوبة.'
+          : 'Rejection reason is required.',
+        already_approved: ar
+          ? 'تم اعتماد هذا الطلب مسبقاً.'
+          : 'This application has already been approved.',
+      };
       toast({
         title: ar ? 'فشل تنفيذ القرار' : 'Review action failed',
-        description: err?.message,
+        description: friendlyMessages[code] || err?.message,
         variant: 'destructive',
       });
     } finally {

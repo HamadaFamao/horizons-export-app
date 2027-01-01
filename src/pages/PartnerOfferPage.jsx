@@ -327,14 +327,21 @@ export default function PartnerOfferPage() {
     );
   }
 
-  const { offer, live_config: liveConfig, payout_tiers: payoutTiers, is_admin_preview: isAdminPreview } = payload;
+  const {
+    offer,
+    live_config: liveConfig,
+    payout_tiers: payoutTiers,
+    is_admin_preview: isAdminPreview,
+    is_recruiter_preview: isRecruiterPreview,
+    source_division: sourceDivision,
+  } = payload;
   const spec = getPartnerPolicySpec(offer.partner_type, {
     locale: docLang,
     liveConfig,
     payoutTiers,
     customTerms: offer.custom_terms,
   });
-  const canEditForm = ['sent', 'viewed', 'rejected'].includes(offer.status);
+  const canEditForm = ['sent', 'viewed', 'rejected'].includes(offer.status) && !isRecruiterPreview;
 
   const statusLabels = {
     sent: ar ? 'جديد' : 'New',
@@ -358,6 +365,11 @@ export default function PartnerOfferPage() {
             {isAdminPreview && (
               <Badge variant="outline" className="border-violet-300 bg-violet-50 text-violet-800 dark:border-violet-800 dark:bg-violet-950/50 dark:text-violet-200">
                 {ar ? 'معاينة الإدارة' : 'Admin Preview'}
+              </Badge>
+            )}
+            {isRecruiterPreview && (
+              <Badge variant="outline" className="border-indigo-300 bg-indigo-50 text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200">
+                {ar ? 'معاينة الإدارة الإقليمية' : 'Recruiter Preview'}
               </Badge>
             )}
           </div>
@@ -384,6 +396,30 @@ export default function PartnerOfferPage() {
             </Button>
           </div>
         </div>
+
+        {/* Source Regional Division Banner */}
+        {sourceDivision?.name && (
+          <div className="print:hidden rounded-xl border border-indigo-200 bg-indigo-50/80 dark:border-indigo-800 dark:bg-indigo-950/40 px-4 py-3 flex items-start gap-2.5 text-sm">
+            <Globe className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
+            <p className="text-indigo-900 dark:text-indigo-200 leading-relaxed">
+              {ar
+                ? `دعوة مرشَّحة من الإدارة الإقليمية "${sourceDivision.name}" (${sourceDivision.region_code}) — عند اعتماد الطلب من الإدارة العليا سيُلتحق حسابك/وكالتك تلقائياً بهذه الإدارة.`
+                : `Invited by Regional Division "${sourceDivision.name}" (${sourceDivision.region_code}) — upon HQ Admin approval your partnership will automatically link to this division.`}
+            </p>
+          </div>
+        )}
+
+        {/* Recruiter Preview Notice */}
+        {isRecruiterPreview && (
+          <div className="print:hidden rounded-xl border border-sky-200 bg-sky-50/80 dark:border-sky-800 dark:bg-sky-950/40 px-4 py-3 flex items-start gap-2.5 text-sm">
+            <AlertCircle className="w-5 h-5 text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" />
+            <p className="text-sky-900 dark:text-sky-200 leading-relaxed">
+              {ar
+                ? 'أنت تعاين هذا الرابط بصفتك الإدارة الإقليمية المُرشِّحة. شارك الرابط مع المرشّح ليقوم بتعبئة البيانات ورفع المستندات وإرسال الطلب من حسابه الخاص على فامو.'
+                : 'Share this link with your prospective partner so they can complete and submit the application from their own FAMO account.'}
+            </p>
+          </div>
+        )}
 
         {/* Status Callout Banner */}
         {offer.status === 'submitted' && (

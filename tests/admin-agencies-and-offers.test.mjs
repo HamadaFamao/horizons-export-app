@@ -1332,3 +1332,33 @@ test('regional division portal mobile-first redesign: separate modals, closed ag
   assert.match(mod, /viewMode/);
   assert.match(mod, /setViewMode\('history'\)/);
 });
+
+test('partner offer RPCs qualify extensions.gen_random_bytes and support recruiter preview', () => {
+  const mig = fs.readFileSync(
+    path.join(
+      ROOT,
+      'supabase/migrations/20270101020000_fix_partner_offer_gen_random_bytes_and_recruiter_preview.sql'
+    ),
+    'utf8'
+  );
+  assert.ok(!/[\u0600-\u06FF]/.test(mig), 'Migration 20270101020000 must stay English-only');
+  assert.match(mig, /ALTER TABLE public\.partner_onboarding_offers[\s\S]*?encode\(extensions\.gen_random_bytes\(18\), 'hex'\)/);
+  assert.match(mig, /FUNCTION public\.regional_division_create_partner_offer[\s\S]*?search_path TO 'public', 'famo_private', 'extensions', 'pg_temp'/);
+  assert.match(mig, /FUNCTION public\.admin_create_partner_offer[\s\S]*?search_path TO 'public', 'extensions', 'pg_temp'/);
+  const unqualified = mig.match(/(?<!extensions\.)gen_random_bytes\(/g) || [];
+  assert.equal(unqualified.length, 0, 'Every gen_random_bytes call in migration must be qualified with extensions.');
+  assert.match(mig, /v_is_recruiter_preview/);
+  assert.match(mig, /'source_division', v_source_division/);
+
+  const page = fs.readFileSync(path.join(ROOT, 'src/pages/PartnerOfferPage.jsx'), 'utf8');
+  assert.match(page, /is_recruiter_preview: isRecruiterPreview/);
+  assert.match(page, /source_division: sourceDivision/);
+  assert.match(page, /!isRecruiterPreview/);
+  assert.match(page, /Recruiter Preview/);
+
+  const adminOffers = fs.readFileSync(path.join(ROOT, 'src/components/admin/AdminPartnerOffersPanel.jsx'), 'utf8');
+  assert.match(adminOffers, /agency_name_already_exists/);
+  assert.match(adminOffers, /owner_already_in_family/);
+  assert.match(adminOffers, /rejection_reason_required/);
+  assert.match(adminOffers, /already_approved/);
+});
