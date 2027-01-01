@@ -9,7 +9,10 @@ const WebsiteLayout = () => {
   const isFamilyFullScreen =
     location.pathname === '/profile' &&
     (space === 'family-chat' || space === 'family-meeting');
-  const isChatRoute = location.pathname.startsWith('/messages/') || isFamilyFullScreen;
+  const isChatRoute =
+    location.pathname.startsWith('/messages/') ||
+    location.pathname.startsWith('/support') ||
+    isFamilyFullScreen;
   const isCrushRoute = location.pathname.startsWith('/crush');
   const isGamesRoute = location.pathname.startsWith('/games');
 

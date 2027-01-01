@@ -14,6 +14,7 @@ import {
   FileText,
   Scale,
   HelpCircle,
+  Headphones,
   Loader2,
   Eye,
   EyeOff,
@@ -680,6 +681,27 @@ const SettingsPage = () => {
                     {t('s2.settings.termsOfService')}
                   </span>
                   <ForwardChevron className="w-4 h-4 settings-page__muted" />
+                </Link>
+
+                <Link
+                  to="/support"
+                  data-testid="settings-open-support-center"
+                  className="flex items-center justify-between gap-3 py-3 px-3 my-1 rounded-xl bg-gradient-to-r from-indigo-50 to-sky-50 border border-indigo-200/80 hover:border-indigo-400 dark:from-indigo-950/50 dark:to-sky-950/30 dark:border-indigo-800 transition-colors"
+                >
+                  <span className="flex items-center gap-3 min-w-0">
+                    <span className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                      <Headphones className="w-4 h-4" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block font-bold text-sm text-indigo-950 dark:text-indigo-100 truncate">
+                        {isRTL ? 'مركز الدعم الذكي والتذاكر' : 'FAMO AI Support Center'}
+                      </span>
+                      <span className="block text-[11px] text-indigo-700/80 dark:text-indigo-300 truncate">
+                        {isRTL ? 'مساعد AI فوري 24/7 + فتح تذاكر الدعم' : '24/7 AI Assistant + Support Tickets'}
+                      </span>
+                    </span>
+                  </span>
+                  <ForwardChevron className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
                 </Link>
 
                 <Link

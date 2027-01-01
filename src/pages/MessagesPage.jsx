@@ -18,6 +18,7 @@ import {
   BellOff,
   Check,
   Globe,
+  Headphones,
   Inbox,
   Loader2,
   MessageCircle,
@@ -265,6 +266,16 @@ export default function MessagesPage() {
                     {t('s2.messagesPage.heading')}
                   </h1>
                 </div>
+                <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  data-testid="messages-header-support-btn"
+                  onClick={() => navigate('/support')}
+                  title={isAr ? 'مركز الدعم الذكي' : 'AI Support Center'}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300 transition"
+                >
+                  <Headphones className="h-4 w-4" />
+                </button>
                 <button
                   type="button"
                   data-testid="messages-settings-btn"
@@ -287,6 +298,7 @@ export default function MessagesPage() {
                     </span>
                   ) : null}
                 </button>
+                </div>
               </div>
 
               {/* Inbox / Requests Tabs */}
@@ -624,6 +636,34 @@ export default function MessagesPage() {
                 {dmPrivacy === 'friends' && (
                   <Check className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400 mt-0.5" />
                 )}
+              </button>
+            </div>
+
+            {/* 3. FAMO AI Support Center shortcut */}
+            <div className="pt-2 border-t border-slate-200 dark:border-slate-700">
+              <button
+                type="button"
+                data-testid="messages-settings-open-support"
+                onClick={() => {
+                  setSettingsOpen(false);
+                  navigate('/support');
+                }}
+                className="w-full rounded-2xl border border-indigo-300 bg-gradient-to-r from-indigo-50 to-sky-50 hover:from-indigo-100 hover:to-sky-100 dark:border-indigo-700 dark:from-indigo-950/60 dark:to-sky-950/40 p-3 flex items-center justify-between gap-3 text-start transition"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                    <Headphones className="w-4 h-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-indigo-950 dark:text-indigo-100 truncate">
+                      {isAr ? 'مركز الدعم الذكي والتذاكر' : 'FAMO AI Support Center'}
+                    </p>
+                    <p className="text-[11px] text-indigo-700/80 dark:text-indigo-300 truncate">
+                      {isAr ? 'تحدث مع المساعد الذكي أو افتح تذكرة دعم' : 'Chat with AI assistant or open a support ticket'}
+                    </p>
+                  </div>
+                </div>
+                <ArrowLeft className={`w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 ${isRtl ? '' : 'rotate-180'}`} />
               </button>
             </div>
           </div>

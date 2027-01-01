@@ -34,6 +34,7 @@ import {
   Music2,
   Film,
   Clock,
+  Headphones,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
@@ -57,6 +58,7 @@ const AdminLayout = () => {
   const [bannedAgenciesCount, setBannedAgenciesCount] = useState(0);
   const [pendingAgencyAppsCount, setPendingAgencyAppsCount] = useState(0);
   const [pendingWithdrawalsCount, setPendingWithdrawalsCount] = useState(0);
+  const [openSupportCount, setOpenSupportCount] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const formatStaffRole = (role) => {
@@ -180,6 +182,14 @@ const AdminLayout = () => {
       icon: Megaphone,
       iconEmoji: '📢',
       permission: 'can_manage_ads_verification',
+    },
+    {
+      id: 'support',
+      label: t('s4.admin.layout.nav.support', { defaultValue: 'Support Desk' }),
+      href: 'support',
+      icon: Headphones,
+      iconEmoji: '🎧',
+      permission: 'can_manage_support',
     },
     {
       id: 'staff',
@@ -457,6 +467,26 @@ const AdminLayout = () => {
     };
   }, []);
 
+  useEffect(() => {
+    const fetchOpenSupport = async () => {
+      const { data } = await supabase.rpc('admin_support_get_open_count');
+      setOpenSupportCount(Number(data || 0));
+    };
+    void fetchOpenSupport();
+    const channel = supabase
+      .channel('support-open-count')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'support_conversations' }, () =>
+        void fetchOpenSupport()
+      )
+      .subscribe();
+    const onRefresh = () => void fetchOpenSupport();
+    window.addEventListener('famo-admin-support-badge-refresh', onRefresh);
+    return () => {
+      window.removeEventListener('famo-admin-support-badge-refresh', onRefresh);
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
   const handleNavClick = (e, path) => {
     if (isDirty) {
       e.preventDefault();
@@ -489,7 +519,7 @@ const AdminLayout = () => {
 
   const agenciesAlertCount = pendingAgencyAppsCount + bannedAgenciesCount;
   const totalMobileAlertsCount =
-    agenciesAlertCount + pendingReportsCount + pendingWithdrawalsCount;
+    agenciesAlertCount + pendingReportsCount + pendingWithdrawalsCount + openSupportCount;
 
   const handleStay = () => {
     setShowConfirm(false);
@@ -610,6 +640,11 @@ const AdminLayout = () => {
                           {pendingWithdrawalsCount}
                         </span>
                       )}
+                      {item.href === 'support' && openSupportCount > 0 && (
+                        <span className="ms-auto bg-red-600 text-white text-xs font-bold px-2 py-0.5 rounded-full animate-pulse">
+                          {openSupportCount}
+                        </span>
+                      )}
                     </NavLink>
                   </li>
                 ))}
@@ -687,6 +722,11 @@ const AdminLayout = () => {
                   {item.href === 'withdrawals' && pendingWithdrawalsCount > 0 && (
                     <span className="ms-auto bg-red-600 text-white text-xs font-bold px-2 py-0.5 rounded-full">
                       {pendingWithdrawalsCount}
+                    </span>
+                  )}
+                  {item.href === 'support' && openSupportCount > 0 && (
+                    <span className="ms-auto bg-red-600 text-white text-xs font-bold px-2 py-0.5 rounded-full animate-pulse">
+                      {openSupportCount}
                     </span>
                   )}
                 </NavLink>

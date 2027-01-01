@@ -111,6 +111,7 @@ const NewPostPage = lazy(() => import('@/pages/NewPostPage'));
 
 const TermsOfService = lazy(() => import('@/pages/TermsOfService'));
 const ContactUs = lazy(() => import('@/pages/ContactUs'));
+const SupportCenterPage = lazy(() => import('@/pages/SupportCenterPage'));
 const PrivacyPolicy = lazy(() => import('@/pages/PrivacyPolicy'));
 const DataDeletionPage = lazy(() => import('@/pages/DataDeletionPage'));
 const AlphaPilotLabPage = lazy(() => import('@/pages/AlphaPilotLabPage'));
@@ -152,6 +153,7 @@ const MigrationHistoryPage = lazy(() => import('@/pages/admin/MigrationHistoryPa
 const IdentityManagerPage = lazy(() => import('@/pages/admin/IdentityManagerPage'));
 const AdminGiftsPage = lazy(() => import('@/pages/AdminGiftsPage'));
 const AdminStaff = lazy(() => import('@/pages/admin/AdminStaff'));
+const AdminSupportDesk = lazy(() => import('@/pages/admin/AdminSupportDesk'));
 const AdminCoins = lazy(() => import('@/pages/admin/AdminCoins'));
 const AdminPlans = lazy(() => import('@/pages/admin/AdminPlans'));
 const AdminPremiumIds = lazy(() => import('@/pages/admin/AdminPremiumIds'));
@@ -804,6 +806,14 @@ function AppContent() {
                 }
               />
               <Route
+                path="/support"
+                element={
+                  <ProtectedRoute>
+                    <SupportCenterPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
                 path="/wallet-activity"
                 element={
                   <ProtectedRoute>
@@ -997,6 +1007,7 @@ function AppContent() {
               <Route path="tools/profile-id" element={<AdminSectionGuard permission="can_manage_tools"><ProfileIdTool /></AdminSectionGuard>} />
               <Route path="withdrawals" element={<AdminSectionGuard permission="can_manage_withdrawals"><AdminWithdrawals /></AdminSectionGuard>} />
               <Route path="staff" element={<AdminSectionGuard permission="can_manage_staff"><AdminStaff /></AdminSectionGuard>} />
+              <Route path="support" element={<AdminSectionGuard permission="can_manage_support"><AdminSupportDesk /></AdminSectionGuard>} />
               <Route path="competitions" element={<AdminCompetitionsGuarded />} />
               <Route
                 path="seasonal-events"

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Heart, Mail, MessageCircle, Send } from 'lucide-react';
+import { ArrowLeft, Headphones, Heart, Mail, MessageCircle, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -107,13 +107,26 @@ const ContactUs = () => {
                     </div>
                   </div>
 
-                  <div className="mt-8 p-6 bg-gradient-to-r from-rose-100 to-pink-100 rounded-2xl">
+                  <div className="mt-8 p-6 bg-gradient-to-r from-rose-100 to-pink-100 rounded-2xl space-y-3">
                     <h3 className="font-semibold mb-2">
                       {t('s4.legal.contact.quickResponseTitle')}
                     </h3>
                     <p className="text-sm text-gray-700">
                       {t('s4.legal.contact.quickResponseDesc')}
                     </p>
+                    <Button
+                      type="button"
+                      onClick={() => navigate('/support')}
+                      data-testid="contact-open-support-center"
+                      className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold gap-2 rounded-xl"
+                    >
+                      <Headphones className="w-4 h-4" />
+                      <span>
+                        {String(i18n.language || '').startsWith('ar')
+                          ? 'فتح مركز الدعم الذكي والتذاكر'
+                          : 'Open AI Support Center & Tickets'}
+                      </span>
+                    </Button>
                   </div>
                 </div>
               </motion.div>
