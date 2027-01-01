@@ -13,6 +13,12 @@ import {
   applyCountryDialCodeToPhone,
   getDialCodeForCountry,
 } from '../src/lib/countryDialCodes.js';
+import {
+  PRESENTATION_LIST,
+  PRESENTATION_SLUGS,
+  buildStandalonePresentationHtml,
+  getPresentationSpec,
+} from '../src/lib/partnerPresentationsRegistry.js';
 
 const ROOT = path.resolve(process.cwd());
 
@@ -1702,4 +1708,125 @@ test('optional refundable partner security deposits: net fee gross-up, all 5 par
   assert.match(mgmt, /getMyPartnerSecurityDeposits/);
   const recharge = fs.readFileSync(path.join(ROOT, 'src/pages/RechargeAgentPanel.jsx'), 'utf8');
   assert.match(recharge, /getMyPartnerSecurityDeposits/);
+});
+
+test('final partner policy sync: live camera selfie, deposit clause, upgrade notice & awaiting_deposit UI', () => {
+  for (const typeKey of PARTNER_OFFER_TYPE_LIST) {
+    const arSpec = getPartnerPolicySpec(typeKey, { locale: 'ar', liveConfig: SAMPLE_CONFIG, payoutTiers: SAMPLE_TIERS });
+    const enSpec = getPartnerPolicySpec(typeKey, { locale: 'en', liveConfig: SAMPLE_CONFIG, payoutTiers: SAMPLE_TIERS });
+
+    // Live FAMO camera selfie requirement accurately stated
+    const arSelfie = arSpec.requiredDocuments.find((d) => d.key === 'id_selfie');
+    const enSelfie = enSpec.requiredDocuments.find((d) => d.key === 'id_selfie');
+    assert.ok(arSelfie?.label.includes('كاميرا فامو'), `${typeKey} AR selfie must mention FAMO live camera`);
+    assert.ok(enSelfie?.label.includes('FAMO Live Camera'), `${typeKey} EN selfie must mention FAMO Live Camera`);
+
+    // Optional refundable security deposit clause on ALL 5 partner types
+    assert.ok(
+      arSpec.termsAndConditions.some((t) => t.includes('التأمين المالي المسترد')),
+      `${typeKey} AR terms must include security deposit clause`
+    );
+    assert.ok(
+      enSpec.termsAndConditions.some((t) => t.includes('Optional Refundable Security Deposit')),
+      `${typeKey} EN terms must include security deposit clause`
+    );
+  }
+
+  // Latest synced platform features
+  const arFam = getPartnerPolicySpec(PARTNER_OFFER_TYPES.CREATOR_MANAGEMENT, { locale: 'ar', liveConfig: SAMPLE_CONFIG, payoutTiers: SAMPLE_TIERS });
+  assert.ok(arFam.responsibilities.some((r) => r.includes('48 ساعة')));
+  const enAd = getPartnerPolicySpec(PARTNER_OFFER_TYPES.AD_AGENCY, { locale: 'en', liveConfig: SAMPLE_CONFIG });
+  assert.ok(enAd.responsibilities.some((r) => r.includes('/ad-agency/offers')));
+  assert.ok(enAd.responsibilities.some((r) => r.includes('Live Broadcasts')));
+  const enRech = getPartnerPolicySpec(PARTNER_OFFER_TYPES.RECHARGE_AGENT, { locale: 'en', liveConfig: SAMPLE_CONFIG });
+  assert.ok(enRech.termsAndConditions.some((t) => t.includes('1,000 Coins/$1 + 5%')));
+  const enDiv = getPartnerPolicySpec(PARTNER_OFFER_TYPES.REGIONAL_DIVISION, { locale: 'en', liveConfig: SAMPLE_CONFIG });
+  assert.ok(enDiv.responsibilities.some((r) => r.includes('12 assistants')));
+  assert.ok(enDiv.responsibilities.some((r) => r.includes('5–60 min')));
+
+  // Default invite message locale is canonical English
+  const defaultMsg = buildOfferInviteMessage({
+    partnerType: PARTNER_OFFER_TYPES.AD_AGENCY,
+    inviteUrl: 'https://getfamo.com/partner-offer/0123456789abcdef',
+    liveConfig: SAMPLE_CONFIG,
+  });
+  assert.ok(defaultMsg.includes('FAMO Administration is pleased to send you'));
+
+  // PartnerPolicyDocument upgrade mode skips KYC checklist
+  const policyDoc = fs.readFileSync(path.join(ROOT, 'src/components/partner/PartnerPolicyDocument.jsx'), 'utf8');
+  assert.match(policyDoc, /offerMode = 'new'/);
+  assert.match(policyDoc, /No ID or Live Selfie Re-Upload Required/);
+  const offerPage = fs.readFileSync(path.join(ROOT, 'src/pages/PartnerOfferPage.jsx'), 'utf8');
+  assert.match(offerPage, /offerMode=\{offer\.offer_mode\}/);
+
+  // AdminPartnerOffersPanel & DivisionRecruitPartnersTab support awaiting_deposit + presentation links
+  const adminPanel = fs.readFileSync(path.join(ROOT, 'src/components/admin/AdminPartnerOffersPanel.jsx'), 'utf8');
+  assert.match(adminPanel, /awaiting_deposit/);
+  assert.match(adminPanel, /PRESENTATION_LIST/);
+  assert.match(adminPanel, /\/presentations/);
+  const recruitTab = fs.readFileSync(path.join(ROOT, 'src/components/partner/DivisionRecruitPartnersTab.jsx'), 'utf8');
+  assert.match(recruitTab, /awaiting_deposit/);
+  assert.match(recruitTab, /PRESENTATION_LIST/);
+});
+
+test('6 standalone public partner presentations: bilingual specs, offline HTML, public routes & RLS migration', () => {
+  assert.equal(PRESENTATION_LIST.length, 6);
+  for (const slug of PRESENTATION_LIST) {
+    for (const locale of ['en', 'ar']) {
+      const spec = getPresentationSpec(slug, { locale, liveConfig: SAMPLE_CONFIG, payoutTiers: SAMPLE_TIERS });
+      assert.equal(spec.slug, slug);
+      assert.ok(spec.title && spec.subtitle && spec.heroTagline);
+      assert.equal(spec.heroStats.length, 4, `${slug} ${locale} heroStats`);
+      assert.ok(spec.valuePillars.length >= 4, `${slug} ${locale} valuePillars`);
+      assert.ok(spec.earningPrograms.length >= 3, `${slug} ${locale} earningPrograms`);
+      assert.ok(spec.rateTables.length >= 1, `${slug} ${locale} rateTables`);
+      assert.ok(spec.platformTools.length >= 4, `${slug} ${locale} platformTools`);
+      assert.equal(spec.onboardingSteps.length, 4, `${slug} ${locale} onboardingSteps`);
+      assert.ok(spec.termsHighlights.length >= 3, `${slug} ${locale} termsHighlights`);
+      assert.ok(spec.safeguards.length >= 2, `${slug} ${locale} safeguards`);
+
+      const html = buildStandalonePresentationHtml(spec, {
+        locale,
+        shareUrl: `https://getfamo.com/presentations/${slug}?lang=${locale}`,
+      });
+      assert.ok(html.startsWith('<!DOCTYPE html>'));
+      assert.ok(html.includes(`dir="${locale === 'ar' ? 'rtl' : 'ltr'}"`));
+      assert.ok(html.includes('name="viewport"'));
+      assert.ok(!/<link[^>]+rel="stylesheet"/i.test(html), 'Downloaded HTML must be 100% self-contained without external stylesheets');
+      assert.ok(html.includes(spec.title.replace(/&/g, '&amp;')));
+    }
+  }
+
+  // Digital creator deck accurately states 80%-90% keep rate
+  const dcEn = getPresentationSpec(PRESENTATION_SLUGS.DIGITAL_CREATOR, { locale: 'en', liveConfig: SAMPLE_CONFIG });
+  assert.ok(JSON.stringify(dcEn).includes('80%–90%'));
+  assert.ok(JSON.stringify(dcEn).includes('90%'));
+
+  // Public unguarded routes in App.jsx
+  const appJsx = fs.readFileSync(path.join(ROOT, 'src/App.jsx'), 'utf8');
+  assert.match(appJsx, /<Route path="\/presentations" element=\{<PartnerPresentationsHubPage \/>\} \/>/);
+  assert.match(appJsx, /<Route path="\/presentations\/:slug" element=\{<PartnerPresentationPage \/>\} \/>/);
+
+  // internalSharePath recognizes presentation links & preserves ?lang=
+  assert.equal(
+    internalSharePath('https://getfamo.com/presentations', 'https://getfamo.com'),
+    '/presentations'
+  );
+  assert.equal(
+    internalSharePath('https://getfamo.com/presentations/digital-creator?lang=ar', 'https://getfamo.com'),
+    '/presentations/digital-creator?lang=ar'
+  );
+  assert.equal(
+    internalSharePath('https://evil.example/presentations/digital-creator', 'https://getfamo.com'),
+    null
+  );
+
+  // Public payout tiers RLS migration is English-only
+  const mig = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20270101070000_public_payout_tiers_read.sql'),
+    'utf8'
+  );
+  assert.ok(!/[\u0600-\u06FF]/.test(mig), 'Migration 20270101070000 must be English-only');
+  assert.ok(mig.includes('TO anon'));
+  assert.ok(mig.includes('agency_payout_tiers'));
 });

@@ -1466,6 +1466,7 @@ export default function PartnerOfferPage() {
           offerTitle={offer.offer_title}
           recipientName={offer.recipient_name}
           expiresAt={offer.expires_at}
+          offerMode={offer.offer_mode}
         />
 
         {/* Onboarding OR Upgrade/Merge Form */}

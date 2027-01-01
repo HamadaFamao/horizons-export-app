@@ -38,6 +38,11 @@ import { useToast } from '@/components/ui/use-toast';
 import { VerifiedCheckBadge } from '@/components/business/BusinessBadges';
 import { supabase } from '@/lib/supabaseClient';
 import { lookupPartnerUpgradeProfile } from '@/lib/agencyPoliciesRegistry';
+import {
+  PRESENTATION_LIST,
+  PRESENTATION_SLUGS,
+  getPresentationSummaryCard,
+} from '@/lib/partnerPresentationsRegistry';
 import { regionalDivisionCreatePartnerOffer } from '@/lib/regionalDivisionService';
 
 const PARTNER_OPTIONS = [
@@ -51,6 +56,7 @@ const STATUS_BADGE = {
   sent: 'border-sky-300 bg-sky-50 text-sky-800 dark:border-sky-700 dark:bg-sky-950/50 dark:text-sky-200',
   viewed: 'border-indigo-300 bg-indigo-50 text-indigo-800 dark:border-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-200',
   submitted: 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200',
+  awaiting_deposit: 'border-violet-300 bg-violet-50 text-violet-800 dark:border-violet-700 dark:bg-violet-950/50 dark:text-violet-200',
   approved: 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-200',
   rejected: 'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-700 dark:bg-rose-950/50 dark:text-rose-200',
   expired: 'border-slate-300 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
@@ -78,6 +84,7 @@ export default function DivisionRecruitPartnersTab({
   const [note, setNote] = useState('');
   const [creating, setCreating] = useState(false);
   const [lastLink, setLastLink] = useState('');
+  const [showPresentations, setShowPresentations] = useState(false);
   const [lookupLoading, setLookupLoading] = useState(false);
   const [foundCandidate, setFoundCandidate] = useState(null);
   const [existingEntities, setExistingEntities] = useState(null);
@@ -221,6 +228,7 @@ export default function DivisionRecruitPartnersTab({
       sent: isAr ? 'مُرسل' : 'Sent',
       viewed: isAr ? 'تم الفتح' : 'Viewed',
       submitted: isAr ? 'بانتظار الإدارة' : 'Pending HQ',
+      awaiting_deposit: isAr ? 'بانتظار التأمين' : 'Awaiting Deposit',
       approved: isAr ? 'معتمد ومربوط' : 'Approved',
       rejected: isAr ? 'مطلوب تعديل' : 'Revision',
       expired: isAr ? 'منتهي' : 'Expired',
@@ -337,6 +345,64 @@ export default function DivisionRecruitPartnersTab({
               <Plus className="w-4 h-4" />
               {isAr ? 'دعوة شريك جديد (#ID)' : 'Invite Partner (#ID)'}
             </Button>
+          </div>
+        )}
+      </div>
+
+      {/* Compact Collapsible Public Presentations Bar */}
+      <div className="rounded-xl border border-sky-200/80 bg-sky-50/60 dark:border-sky-800/70 dark:bg-sky-950/25 overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowPresentations((v) => !v)}
+          className="w-full px-3 py-2 flex items-center justify-between gap-2 text-xs font-bold text-sky-900 dark:text-sky-100"
+        >
+          <span>
+            {isAr
+              ? 'العروض التقديمية العامة للاستقطاب (بدون تسجيل دخول)'
+              : 'Public Recruitment Presentations (No Login Required)'}
+          </span>
+          <span className="text-[11px] font-semibold text-sky-700 dark:text-sky-300">
+            {showPresentations ? (isAr ? 'إخفاء' : 'Hide') : isAr ? 'عرض الروابط' : 'Show Links'}
+          </span>
+        </button>
+        {showPresentations && (
+          <div className="px-3 pb-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {PRESENTATION_LIST.filter((s) => s !== PRESENTATION_SLUGS.REGIONAL_DIRECTOR).map((slug) => {
+              const card = getPresentationSummaryCard(slug, { locale: isAr ? 'ar' : 'en' });
+              const origin = typeof window !== 'undefined' ? window.location.origin : 'https://getfamo.com';
+              const link = `${origin}/presentations/${slug}?lang=${isAr ? 'ar' : 'en'}`;
+              return (
+                <div
+                  key={slug}
+                  className="rounded-lg border border-sky-200/70 bg-white dark:border-slate-800 dark:bg-slate-950 p-2.5 flex items-center justify-between gap-2"
+                >
+                  <span className="text-[11px] font-bold text-slate-800 dark:text-slate-100 truncate">
+                    {card.title}
+                  </span>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleCopy(link)}
+                      className="h-7 px-2 text-[10px] gap-1"
+                    >
+                      <Copy className="w-3 h-3" />
+                      {isAr ? 'نسخ' : 'Copy'}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => window.open(link, '_blank', 'noopener,noreferrer')}
+                      className="h-7 px-2"
+                    >
+                      <ExternalLink className="w-3 h-3" />
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>

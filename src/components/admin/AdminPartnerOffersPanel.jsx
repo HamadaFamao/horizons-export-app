@@ -54,11 +54,16 @@ import {
   isArabicLocale,
   lookupPartnerUpgradeProfile,
 } from '@/lib/agencyPoliciesRegistry';
+import {
+  PRESENTATION_LIST,
+  getPresentationSummaryCard,
+} from '@/lib/partnerPresentationsRegistry';
 
 const STATUS_BADGE = {
   sent: 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/50 dark:text-sky-200 dark:border-sky-800',
   viewed: 'bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-200 dark:border-indigo-800',
   submitted: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-200 dark:border-amber-800',
+  awaiting_deposit: 'bg-violet-50 text-violet-800 border-violet-300 dark:bg-violet-950/50 dark:text-violet-200 dark:border-violet-700',
   approved: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-200 dark:border-emerald-800',
   rejected: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-200 dark:border-rose-800',
   expired: 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
@@ -407,6 +412,7 @@ export default function AdminPartnerOffersPanel({
     () => ({
       all: visibleOffers.length,
       open: visibleOffers.filter((o) => ['sent', 'viewed'].includes(o.status)).length,
+      awaiting_deposit: visibleOffers.filter((o) => o.status === 'awaiting_deposit').length,
       approved: visibleOffers.filter((o) => o.status === 'approved').length,
       rejected: visibleOffers.filter((o) => o.status === 'rejected').length,
     }),
@@ -419,6 +425,7 @@ export default function AdminPartnerOffersPanel({
           sent: 'تم الإرسال',
           viewed: 'تمت المشاهدة',
           submitted: 'مُقدَّم للمراجعة',
+          awaiting_deposit: 'بانتظار التأمين',
           approved: 'معتمد',
           rejected: 'مطلوب تعديل',
           expired: 'منتهي',
@@ -428,6 +435,7 @@ export default function AdminPartnerOffersPanel({
           sent: 'Sent',
           viewed: 'Viewed',
           submitted: 'Submitted',
+          awaiting_deposit: 'Awaiting Deposit',
           approved: 'Approved',
           rejected: 'Rejected',
           expired: 'Expired',
@@ -548,6 +556,90 @@ export default function AdminPartnerOffersPanel({
         </div>
       </section>
 
+      {/* Section A2: Public Standalone Partner Presentations (No Login Required) */}
+      <section className="rounded-xl border border-indigo-200/80 bg-gradient-to-br from-indigo-50/60 via-white to-sky-50/50 dark:border-indigo-900/70 dark:from-indigo-950/30 dark:via-slate-900 dark:to-sky-950/20 p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
+              {ar
+                ? 'العروض التقديمية العامة الجاهزة (6 عروض — بدون تسجيل دخول)'
+                : 'Public Partner Presentations (6 Decks — No Login Required)'}
+            </h3>
+            <p className="text-[11px] text-slate-600 dark:text-slate-400">
+              {ar
+                ? 'روابط مباشرة متناسقة مع الهاتف والكمبيوتر مع إمكانية التحميل كملف مستقل يعمل بدون إنترنت.'
+                : 'Direct mobile-first links with offline standalone file download & PDF print support.'}
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => window.open(`/presentations?lang=${ar ? 'ar' : 'en'}`, '_blank', 'noopener,noreferrer')}
+            className="gap-1.5 text-xs border-indigo-300 text-indigo-700 dark:border-indigo-700 dark:text-indigo-200"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            {ar ? 'معرض العروض' : 'Open Hub'}
+          </Button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
+          {PRESENTATION_LIST.map((slug) => {
+            const card = getPresentationSummaryCard(slug, { locale, liveConfig, payoutTiers });
+            const baseOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://getfamo.com';
+            const enUrl = `${baseOrigin}/presentations/${slug}?lang=en`;
+            const arUrl = `${baseOrigin}/presentations/${slug}?lang=ar`;
+            return (
+              <div
+                key={slug}
+                className="rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 p-3 flex flex-col gap-2"
+              >
+                <div className="min-w-0">
+                  <div className="text-xs font-extrabold text-slate-900 dark:text-slate-100 truncate">
+                    {card.title}
+                  </div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                    {card.headlineStats.map((s) => `${s.value} ${s.label}`).join(' · ')}
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => window.open(ar ? arUrl : enUrl, '_blank', 'noopener,noreferrer')}
+                    className="h-7 px-2 text-[11px] gap-1"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                    {ar ? 'فتح' : 'Open'}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => handleCopy(enUrl)}
+                    className="h-7 px-2 text-[11px] gap-1"
+                  >
+                    <Copy className="w-3 h-3" />
+                    EN
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => handleCopy(arUrl)}
+                    className="h-7 px-2 text-[11px] gap-1"
+                  >
+                    <Copy className="w-3 h-3" />
+                    AR
+                  </Button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
       {/* Section B: Sent Offers & Submitted Applications Queue */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -555,6 +647,7 @@ export default function AdminPartnerOffersPanel({
             {[
               { id: 'all', label: `${ar ? 'الكل' : 'All'} (${counts.all})` },
               { id: 'open', label: `${ar ? 'مرسل / مشاهد' : 'Sent / Viewed'} (${counts.open})` },
+              { id: 'awaiting_deposit', label: `${ar ? 'بانتظار التأمين' : 'Awaiting Deposit'} (${counts.awaiting_deposit})` },
               { id: 'approved', label: `${ar ? 'معتمد' : 'Approved'} (${counts.approved})` },
               { id: 'rejected', label: `${ar ? 'مطلوب تعديل' : 'Rejected'} (${counts.rejected})` },
             ].map((pill) => (

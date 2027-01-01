@@ -183,16 +183,24 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
   const commonDocs = ar
     ? [
         { key: 'id_front', label: 'صورة الهوية الوطنية أو جواز السفر (الوجه الأمامي)', required: true },
-        { key: 'id_selfie', label: 'صورة الوجه الخلفي للهوية أو سيلفي مع الهوية', required: true },
+        { key: 'id_selfie', label: 'صورة سيلفي مباشرة مع الهوية (عبر كاميرا فامو المباشرة)', required: true },
         { key: 'business_proof', label: 'السجل التجاري / ترخيص النشاط (إن وجد)', required: false },
         { key: 'supporting', label: 'مستند إضافي / سابقة أعمال / إثبات الحساب البنكي', required: false },
       ]
     : [
         { key: 'id_front', label: 'National ID or Passport (Front Side)', required: true },
-        { key: 'id_selfie', label: 'ID Back Side or Selfie Holding ID', required: true },
+        { key: 'id_selfie', label: 'Live Selfie Holding ID (captured via FAMO Live Camera)', required: true },
         { key: 'business_proof', label: 'Commercial Registration / Business License (if available)', required: false },
         { key: 'supporting', label: 'Additional Proof / Portfolio / Bank Account Evidence', required: false },
       ];
+
+  const commonSecurityDepositTerm = ar
+    ? 'مبلغ التأمين المالي المسترد (اختياري): قد تطلب الإدارة العليا مبلغ تأمين مسترد بعد المراجعة والموافقة المبدئية. يُحفظ صافي مبلغ التأمين في حساب احتياطي بنكي مخصص ومقيّد لا يُصرف ولا يُستخدم من قِبل فامو، وتُعرض رسوم بوابات الدفع بشفافية حتى يصل صافي التأمين كاملاً (أو بدون رسوم عبر التحويل البنكي). يُفعَّل الحساب تلقائياً فور سداد التأمين إلكترونياً (أو بعد اعتماد إيصال التحويل البنكي)، وتملك الإدارة صلاحية الإعفاء من التأمين وتفعيل الشراكة يدوياً، كما يُسترد صافي التأمين بالكامل عند إنهاء الشراكة دون مخالفات.'
+    : 'Optional Refundable Security Deposit: After preliminary approval, HQ Administration may optionally request a refundable security deposit. The net deposit is held in a dedicated restricted bank reserve (never spent or used by FAMO). Online gateway fees are itemized transparently so the exact net deposit arrives in full (or 0% gateway fee via Bank Transfer). Partnerships activate automatically once online payment clears (or upon HQ verification of the bank receipt). HQ may also waive the deposit and activate manually. The net deposit is refunded upon clean partnership closure without violations.';
+
+  const commonUpgradeMergeTerm = ar
+    ? 'الترقية والدمج (بدون إعادة توثيق): يمكن للشريك المعتمد لاحقاً طلب ترقية أو دمج نشاط إضافي (مثل إضافة وكالة إعلانات أو عائلة أو وكالة شحن) داخل نفس الكيان الموثّق دون إعادة رفع الهوية أو السيلفي، وتقديم بيانات التشغيل الجديدة فقط.'
+    : 'Partner Upgrade & Merge (No KYC Re-Upload): Verified partners may later add or merge additional capabilities (such as Ad Agency, Creator Family, or Recharge Agent) in-place under their existing verified identity without re-uploading ID or selfie documents — only the new operational details are required.';
 
   const commonCompliance = ar
     ? [
@@ -259,14 +267,14 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
         ? [
             'استقطاب مضيفين ومنشئين حقيقيين وتأهيلهم لاستخدام الغرف الصوتية والبث المباشر باحترافية.',
             'متابعة التزام الأعضاء بسياسات المحتوى والسن القانوني وجودة الجلسات ومواعيد الدورات الشهرية.',
-            'تقديم الدعم الفني والتوجيهي لأعضاء العائلة ومساعدتهم في حل الاستفسارات اليومية.',
-            'التنسيق المباشر مع إدارة فامو بشأن الترقيات أو نقل الأعضاء أو الشكاوى.',
+            'إدارة المشرفين واستوديو اجتماعات العائلة (دردشة مدمجة، قبول طلبات الصعود، مرفقات، و60 دقيقة تسجيل أسبوعي مجاني محفوظ 48 ساعة).',
+            'مراجعة سجل حركات الجواهر ومصدرها وإنجازات العائلة وقائمة الأكثر أرباحاً في كل دورة، والتنسيق المباشر مع إدارة فامو.',
           ]
         : [
             'Recruit authentic hosts and creators and coach them to run engaging Voice Rooms and Live Broadcasts.',
             'Monitor member compliance with community standards, legal age requirements, session quality, and monthly cycle deadlines.',
-            'Provide first-line support and mentorship to family members on daily platform operations.',
-            'Coordinate directly with FAMO Administration on escalations, transfers, and disputes.',
+            'Manage Family Moderators and run Family Studio Meetings (inline chat, raise-hand/stage approval, attachments, minimize bar, and 60 free weekly recording minutes saved for 48 hours).',
+            'Track the detailed Gems & Source Ledger, Family Achievements, and cycle top-earners leaderboard while coordinating directly with FAMO HQ.',
           ],
       termsAndConditions: ar
         ? [
@@ -274,8 +282,12 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
             'تُتاح طلبات سحب الأرباح في الأسبوع الأول من كل شهر (من يوم 1 إلى يوم 7) عند فتح الدورة من لوحة الإدارة، بحد أقصى طلب سحب واحد لكل مستخدم في كل دورة.',
             'يُحدّد الحد الأدنى للسحب حسب وسيلة السحب المختارة وحسب فئة الجواهر الثابتة (وليس بمبلغ 100$ موحّد).',
             'يختار المستخدم بنفسه فئة الجواهر الثابتة المطلوب سحبها ويحتفظ بباقي الجواهر في محفظته دون أي إلزام بسحب كامل الرصيد في نفس الدورة.',
+            'تُضاف عمولة مدير العائلة تلقائياً إلى محفظة الجواهر الخاصة به مع سجل تفصيلي للرصيد السابق وحركات الإضافة والخصم والمصدر، ويستخدم نموذج السحب الموحد نفسه لمنع الازدواج.',
             'يمكن للأعضاء تنفيذ السحب الذاتي عبر وسائل السحب المعتمدة (مثل وكيل الشحن الرسمي، PayPal، المحافظ المحلية، أو التحويل البنكي).',
             `تستمر عمولة الإحالات بنسبة ${effectiveRefPct}% لمدة ${c.creatorReferralWindowDays} يوماً لكل مستخدم جديد مُسند عبر كود الوكالة.`,
+            'يمكن للمبدعين والمصممين أعضاء العائلة التعاون مع وكالات الإعلان المعتمدة دون مغادرة العائلة.',
+            commonUpgradeMergeTerm,
+            commonSecurityDepositTerm,
             'تخضع كل عملية تسجيل أو انضمام أو إحالة للتحقق الآلي لمنع الحسابات المكررة.',
           ]
         : [
@@ -283,8 +295,12 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
             'Withdrawal requests open during the first week of each month (days 1 to 7) when opened by Administration, limited to 1 withdrawal request per user per cycle.',
             'Minimum withdrawal amounts follow the selected payout method and fixed gem tier (no flat $100 minimum).',
             'Users choose which fixed gem tier to withdraw and keep all remaining gems in their wallet—there is no obligation to cash out the full balance in one cycle.',
+            'Family Leader commissions post automatically to the leader’s unified Gems wallet with a detailed source & timestamp ledger (opening balance, commissions, direct gifts, and deductions) using one unified withdrawal form.',
             'Members complete direct self-withdrawal via approved channels (such as Official Recharge Agent, PayPal, local wallets, or bank transfer).',
             `Referral commission (${effectiveRefPct}%) applies for ${c.creatorReferralWindowDays} days per attributed new user.`,
+            'Creators and designers inside a Creator Family may also collaborate with Certified Advertising Agencies without leaving their family.',
+            commonUpgradeMergeTerm,
+            commonSecurityDepositTerm,
             'All sign-ups, memberships, and referrals pass automated anti-duplicate verification.',
           ],
       prohibitedActions: commonCompliance,
@@ -409,33 +425,37 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
       ],
       responsibilities: ar
         ? [
-            'توقيع تفويضات واضحة وموافقة صريحة من المعلنين والمصممين والمشاهير قبل إطلاق أي حملة باسمهم.',
-            'إدارة ميزانيات بطاقات الترويج المفوضة بشفافية كاملة مع تقارير أداء دقيقة للعميل.',
-            'الالتزام بسياسة الإفصاح الإعلاني ومعايير المحتوى التجاري المسموح به في فامو.',
-            'التأكد من صحة الروابط والمحتوى المروّج وخلوّه من الخداع أو الادعاءات المضللة.',
+            'توقيع تفويضات واضحة وموافقة صريحة من المعلنين والمصممين والمشاهير قبل إطلاق أي حملة باسمهم (المنشورات، المساحات، الغرف الصوتية، والبث المباشر).',
+            'بناء ونشر باقات خدمات الوكالة عبر صفحة العروض العامة (/ad-agency/offers) واستقبال طلبات العملاء المنظمة والموافقة عليها.',
+            'إدارة فريق المصممين والمبدعين الرقميين (يمكنهم التعاون مع الوكالة دون مغادرة عائلاتهم) واعتماد ملفات المتاجر الرقمية للصنّاع الصاعدين.',
+            'إدارة دعوات وتعاون المشاهير لإعلانات الفيديو (للمؤهلين: 10,000+ متابع، 100 ساعة بث، و100 ساعة مشاهدات فيديو) مع احترام حق كل مذيع في قبول أو رفض أي عرض.',
           ]
         : [
-            'Obtain explicit delegation approval from advertisers, designers, and creators before launching campaigns.',
-            'Manage delegated Promo Card budgets transparently with accurate performance reporting.',
-            'Comply with ad disclosure labels and FAMO commercial content standards.',
-            'Verify destination URLs and creative assets are honest and free of misleading claims.',
+            'Obtain explicit delegation approval from advertisers, designers, and creators across Posts, Business Spaces, Voice Rooms, and Live Broadcasts.',
+            'Build and publish custom service packages on the public Agency Offers Page (/ad-agency/offers) and manage incoming Client Requests cleanly.',
+            'Manage multi-role agency teams (designers & creators collaborate without leaving their Creator Family) and review Rising Creator digital store approval requests.',
+            'Coordinate voluntary Celebrity Video-Ad collaborations (eligible creators: 10,000+ followers, 100h live, 100h video views) while respecting every host’s right to accept or decline any brief.',
           ],
       termsAndConditions: ar
         ? [
             `نسبة ${effectiveAdPct}% هي عمولة إضافية تدفعها منصة فامو نفسها من أسعار الترويج والنشر عبر نظام التفويض وبطاقات الترويج — وليست سقف دخل الوكالة.`,
             `عند استقطاب عميل إعلاني جديد يحصل الشريك على عمولة إضافية بنسبة ${c.adAgencyNewClientReferralPct}% تدفعها المنصة لمدة ${c.adAgencyNewClientWindowDays} يوماً.`,
             'أسعار التصميم وبيع المنتجات الرقمية والمساحات الإعلانية الجاهزة يحددها المصمم عضو الوكالة بحرية، وتحدد الوكالة نسبتها الخاصة أثناء التفويض للمصمم حسب كل حملة أو إعلان.',
-            'تتمتع الوكالة بحرية كاملة في تحديد سعر الإعلان المفوّض للمشاهير والمؤثرين والمذيعين حسب الاتفاق المباشر مع مقدم المحتوى أو المذيع.',
+            'تتمتع الوكالة بحرية كاملة في تحديد سعر الإعلان المفوّض للمشاهير والمؤثرين والمذيعين حسب الاتفاق المباشر مع مقدم المحتوى أو المذيع، ويمكن للمذيع تعديل حده الأدنى في أي وقت مع إشعار الوكالة.',
             'يحق للمعلن إلغاء التفويض أو استرداد الرصيد غير المنفق من بطاقة الترويج في أي وقت.',
             'لا يجوز تشغيل إعلانات تتعلق بالمحتوى المحظور أو الاحتيال المالي أو المنتجات غير المرخصة.',
+            commonUpgradeMergeTerm,
+            commonSecurityDepositTerm,
           ]
         : [
             `The ${effectiveAdPct}% rate is an extra commission paid directly by FAMO itself on promotion & publishing spend via delegations and Promo Cards—not a cap on total agency revenue.`,
             `New-advertiser referrals earn an additional ${c.adAgencyNewClientReferralPct}% paid by FAMO for ${c.adAgencyNewClientWindowDays} days.`,
             'Designers affiliated with the agency freely set prices for creative design, digital products, and ready-made ad spaces; the agency sets its own commission/split rate during delegation per campaign or ad.',
-            'The agency has full freedom to set and negotiate delegated ad campaign prices for celebrities, influencers, and broadcasters directly with the content creator or host.',
+            'The agency has full freedom to set and negotiate delegated ad campaign prices for celebrities, influencers, and broadcasters directly with the content creator or host, and creators may adjust their minimum price/duration anytime (notifying the agency).',
             'Advertisers may revoke delegation or refund unspent Promo Card balances at any time.',
             'Campaigns promoting prohibited content, financial scams, or unlicensed products are strictly banned.',
+            commonUpgradeMergeTerm,
+            commonSecurityDepositTerm,
           ],
       prohibitedActions: commonCompliance,
       requiredDocuments: commonDocs,
@@ -500,15 +520,15 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
       ],
       responsibilities: ar
         ? [
-            'تعيين مسؤولين مؤهلين لكل مسار (مسؤول مبدعين ومسؤول إعلانات) لضمان جودة الخدمة.',
-            'إدارة العقود والتفويضات بشفافية تامة دون تضارب مصالح بين المعلنين والمضيفين.',
-            'الحفاظ على معايير الجودة والالتزام الكامل بجميع سياسات المبدعين والإعلانات في فامو.',
+            'تعيين مسؤولين مؤهلين لكل مسار (مسؤول مبدعين ومسؤول إعلانات) وإدارة كل نشاط عبر تبويبه المستقل داخل لوحة الوكالة الشاملة.',
+            'إدارة العقود والتفويضات وباقات العروض العامة (/ad-agency/offers) وتعاون المشاهير بشفافية تامة دون تضارب مصالح بين المعلنين والمضيفين.',
+            'الحفاظ على معايير الجودة والالتزام الكامل بجميع سياسات المبدعين والإعلانات والشحن في فامو.',
             'تقديم تقارير أداء شهرية ومساعدة العلامات التجارية على بناء حملات عالية العائد.',
           ]
         : [
-            'Assign dedicated leads for both creator coaching and advertising operations.',
-            'Manage sponsorships and delegations transparently without conflicts of interest.',
-            'Maintain strict adherence to both Creator Management and Advertising policies.',
+            'Assign dedicated leads for each track and manage Creator Family, Advertising Agency, and (if merged) Recharge Agency inside separate top-level workspace tabs.',
+            'Manage sponsorships, delegations, public Agency Offer Packages (/ad-agency/offers), and celebrity briefs transparently without conflicts of interest.',
+            'Maintain strict adherence to Creator Management, Advertising, and Recharge policies.',
             'Deliver monthly performance reports and help brands execute high-ROI campaigns.',
           ],
       termsAndConditions: ar
@@ -517,12 +537,16 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
             `في صفقات رعاية المشاهير المؤمّنة بالضمان (Escrow، بحد أدنى ${c.sponsorshipMinBudgetCoins.toLocaleString('en-US')} عملة): تُخصم أولاً رسوم المنصة (${c.sponsorshipPlatformFeePct}%) مقابل الوساطة وحماية المبلغ، ثم يُقسَّم الصافي (${netPoolPct}%) بين الوكالة والمذيع/المبدع حسب الاتفاق بينهما بسقف أقصى ${c.sponsorshipMaxAgencySplitPct}% للوكالة لحماية حقوق المذيعين. مثال لصفقة بقيمة ${exampleGross.toLocaleString('en-US')} عملة ($${(exampleGross / c.coinsPerUsd).toFixed(0)}): رسوم المنصة ${exampleFee.toLocaleString('en-US')} عملة، والصافي ${exampleNet.toLocaleString('en-US')} عملة — وعند اتفاق 20% للوكالة تحصل الوكالة على ${exampleAgency20.toLocaleString('en-US')} عملة والمذيع على ${exampleCreator80.toLocaleString('en-US')} عملة.`,
             'يمكن للإدارة مراجعة النسب المخصصة كل ربع سنة حسب حجم النشاط وجودة الامتثال.',
             'في حالة مخالفة أحد المسارين يمكن تقييده مؤقتاً أو سحب الصلاحية مع إشعار مسبق.',
+            commonUpgradeMergeTerm,
+            commonSecurityDepositTerm,
           ]
         : [
             'All Creator Management and Advertising Agency terms apply concurrently (direct self-withdrawal days 1–7, 1 request per cycle, fixed gem tiers keeping remaining gems, method-driven minimum, plus full pricing freedom for design/digital products/ready-made spaces and influencer ads).',
             `For Escrow-protected influencer sponsorship deals (minimum ${c.sponsorshipMinBudgetCoins.toLocaleString('en-US')} Coins): FAMO deducts a ${c.sponsorshipPlatformFeePct}% escrow fee first, then the remaining ${netPoolPct}% net pool is split between the agency and creator/broadcaster by mutual agreement (agency share capped at ${c.sponsorshipMaxAgencySplitPct}% of net to protect creators). Example for a ${exampleGross.toLocaleString('en-US')}-Coin ($${(exampleGross / c.coinsPerUsd).toFixed(0)}) deal: ${exampleFee.toLocaleString('en-US')} Coins platform fee, ${exampleNet.toLocaleString('en-US')} Coins net pool — at a 20% agreed split, the agency earns ${exampleAgency20.toLocaleString('en-US')} Coins and the creator receives ${exampleCreator80.toLocaleString('en-US')} Coins.`,
             'Custom rate overrides are reviewed quarterly based on volume and compliance score.',
             'Violations on one track may lead to temporary restriction of that track with prior notice.',
+            commonUpgradeMergeTerm,
+            commonSecurityDepositTerm,
           ],
       prohibitedActions: commonCompliance,
       requiredDocuments: commonDocs,
@@ -576,29 +600,35 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
       ],
       responsibilities: ar
         ? [
-            'توفير وسائل دفع محلية واضحة وموثوقة مع تحديث حالة التوفر (متاح الآن / بعيد قريباً / غير متصل).',
-            'تنفيذ طلبات الشحن والرد على العملاء بسرعة واحترافية دون تأخير غير مبرر.',
-            'الالتزام الكامل بأسعار التحويل والعملات الرسمية دون استغلال المستخدمين.',
+            'توفير وسائل دفع محلية واضحة وموثوقة مع تحديث حالة التوفر بخطوة تأكيد (متاح الآن / بعيد قريباً / غير متصل).',
+            'تنفيذ طلبات الشحن والرد على العملاء بسرعة، واستقبال كشوف السحب الشهرية المجمّعة ورفع إيصالات الدفع للمراجعة.',
+            'الالتزام الكامل بأسعار التحويل والعملات الرسمية ومراجعة سجل المحفظة التفصيلي (شحن مباشر، تعويض سحب أرباح، عمولات، وتحويلات عملاء).',
             'الاحتفاظ بإيصالات التحويل المالية للرد على أي استفسار أو نزاع داخل المنصة.',
           ]
         : [
-            'Offer reliable local payment methods and keep live availability status accurate (Active / Away / Offline).',
-            'Fulfill Coin orders and respond to users promptly and professionally.',
-            'Respect official pricing and transparency without exploiting customers.',
+            'Offer reliable local payment methods and maintain live availability with 2-step confirmation (Active / Away / Offline).',
+            'Fulfill Coin orders promptly, process consolidated monthly creator payout manifests, and upload verified payment receipts.',
+            'Respect official pricing and track the detailed Activity Ledger (direct top-ups, payout compensations, commissions, client transfers, and escrow releases).',
             'Retain payment receipts to quickly resolve any verification or dispute inquiries.',
           ],
       termsAndConditions: ar
         ? [
             'لا تُمنح صلاحية وكيل الشحن الرسمي إلا بعد اجتياز التحقق من الهوية (KYC) ومراجعة الإدارة.',
             'تخضع جميع الطلبات لتأكيد الإيصال وحجز الرصيد عبر نظام الضمان (Escrow).',
+            'عند صرف أرباح المستخدمين عبر كشف السحب المجمّع، يُعوَّض وكيل الشحن تلقائياً بالعملات حسب أسعار الجملة (1,000 عملة/دولار + 5% للدفعات أقل من $1,000، ومن 10% إلى 25% مطابقة لشرائح الجملة من $1,000 فأكثر) مع عرض قيمة التعويض في كل خطوة.',
             'يحق للإدارة إيقاف أو سحب شارة الوكيل فوراً عند ثبوت تأخير متكرر أو شكاوى احتيال.',
             'الرصيد المشترى بالجملة غير قابل للاسترداد النقدي بعد استخدام جزء منه، إلا في حالات استثنائية مثل إغلاق الوكالة أو إيقافها وتُسوّى وفق مراجعة الإدارة.',
+            commonUpgradeMergeTerm,
+            commonSecurityDepositTerm,
           ]
         : [
             'Official Recharge Agent status requires passing identity verification (KYC) and admin approval.',
             'Orders are safeguarded via Escrow coin holds pending verified payment receipt.',
+            'When fulfilling consolidated monthly creator payout manifests, Recharge Agents receive automatic wholesale Coin compensation (1,000 Coins/$1 + 5% bonus below $1,000, scaling 10%–25% for $1,000+ matching bulk tiers), displayed transparently at every step.',
             'Administration may immediately suspend or revoke agent status for repeated delays or fraud complaints.',
             'Wholesale balances are non-refundable once partially disbursed, except in exceptional cases such as agency closure or suspension subject to Administration review.',
+            commonUpgradeMergeTerm,
+            commonSecurityDepositTerm,
           ],
       prohibitedActions: [
         ...commonCompliance,
@@ -726,37 +756,41 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
     ],
     responsibilities: ar
       ? [
-          'قيادة خطة التوسع المحلي واستقطاب وكالات مبدعين ووكلاء إعلانات ووكلاء شحن موثوقين في النطاق الجغرافي المحدد.',
+          'قيادة خطة التوسع المحلي وإرسال دعوات استقطاب أو ترقية/دمج مباشرة (#ID) لوكالات المبدعين ووكلاء الإعلانات ووكلاء الشحن داخل النطاق الجغرافي.',
+          'بناء فريق إشراف إقليمي (حتى 12 مساعداً بصلاحيات يحددها المدير الإقليمي بنفسه) ومراقبة مؤشرات أداء العائلات والوكالات التابعة.',
+          'مراجعة إيصالات الدفع لطلبات السحب المنفذة عبر وكلاء الشحن التابعين للإدارة قبل الاعتماد النهائي من الإدارة العليا.',
+          'تطبيق الحظر المؤقت الوقائي (5 إلى 60 دقيقة) على المستخدمين أو الغرف أو البث التابع للإدارة فقط مع إشعار تلقائي للإدارة العليا للمراجعة.',
           'تحفيز العائلات والوكالات والمبدعين على المشاركة الفعّالة في المسابقات اليومية والأسبوعية والشهرية والموسمية لتحقيق مراكز متقدمة ومكافآت مستمرة.',
-          'بناء فريق إشراف إقليمي محترف وتقديم تقارير دورية للإدارة العليا في فامو.',
-          'مراقبة جودة الخدمات وسمعة العلامة التجارية وحل النزاعات الأولية في المنطقة.',
-          'التأكد من امتثال جميع الشركاء المحليين لقوانين الدولة وسياسات المنصة.',
         ]
       : [
-          'Lead local expansion by onboarding verified creator agencies, ad agencies, and recharge agents in the assigned region.',
-          'Coach and motivate affiliated families, agencies, and creators to compete actively in daily, weekly, monthly, and seasonal championships.',
-          'Build a professional regional supervision team and deliver periodic reports to FAMO HQ.',
-          'Safeguard service quality, brand reputation, and handle first-tier regional escalations.',
-          'Ensure all local partners comply with applicable country regulations and platform policies.',
+          'Lead local expansion by sending direct recruitment and Upgrade/Merge (#ID) invites for creator agencies, ad agencies, and recharge agents in the assigned region.',
+          'Build a regional staff team (up to 12 assistants with director-managed permissions) and track KPIs across supervised families and agencies.',
+          'Pre-review payment proof receipts submitted by affiliated recharge agents before HQ Administration finalization.',
+          'Exercise temporary regional moderation (5–60 min suspensions) for users, Voice Rooms, or Live Streams strictly inside the division, triggering an instant HQ Admin alert for final review.',
+          'Coach affiliated families, agencies, and creators to compete actively in daily, weekly, monthly, and seasonal championships.',
         ],
     termsAndConditions: ar
       ? [
           'النطاق الجغرافي والحصريات (إن وجدت) تُحدد كتابياً في الشروط المخصصة لكل عرض.',
+          'محفظة أرباح الإدارة الإقليمية مفصولة تماماً عن المحفظة الشخصية للمدير وعن رصيد الجواهر الشخصي.',
           `تُحتسب العمولات الإشرافية آلياً (${effectiveDivFamPct}% وكالات/إعلانات و${effectiveDivRechPct}% شحن) وقابلة للمراجعة الإدارية عند أي عمليات استرداد.`,
           `جميع مكافآت المسابقات والفعاليات (${minCompPct}% – ${maxCompPct}% + مكافآت الصدارة) تدفعها منصة فامو مباشرة كمكافأة إضافية للإدارة الإقليمية دون أي خصم من جائزة الفائز، وتُضاف تلقائياً إلى سجل أرباح البوابة الإقليمية.`,
           'آلية استحقاق المراكز الـ 3 الأولى: لا يُشترط أن تكون المراكز الثلاثة كلها من نفس الإدارة؛ بل تستحق الإدارة المكافأة عن كل فائز فردي تابع لها يحقق أي مركز من المراكز الـ 3 الأولى (الأول أو الثاني أو الثالث). وإذا حقق فائزان أو ثلاثة من نفس الإدارة المراكز الأولى، تُصرف مكافأة مستقلة عن كل فائز.',
           `مكافأة الصدارة الثابتة تُصرف كاملة فوق النسبة المئوية (وليست مضروبة فيها): مثال لبطولة شهرية بجائزة فائز قدرها ${exMonthlyPrize.toLocaleString('en-US')} عملة — تحصل الإدارة على ${cb.monthly_pct}% (${exMonthlyPctBonus.toLocaleString('en-US')} عملة) بالإضافة إلى مكافأة الصدارة الثابتة كاملة (${cb.monthly_podium_bonus_coins.toLocaleString('en-US')} عملة) بإجمالي ${exMonthlyTotal.toLocaleString('en-US')} عملة، دون أي خصم من جائزة الفائز.`,
-          'صلاحية صرف وبيع العملات المباشر (0% رسوم تحويل): يحق للمدير الإقليمي تحويل أو بيع رصيد العملات المكتسبة مباشرة من بوابة الإدارة الإقليمية إما إلى محفظة مخزون أي وكيل شحن معتمد أو مباشرة إلى محفظة أي مستخدم عبر رقم المعرّف (#ID)، لتسهيل تسييل العوائد دون إلزام المدير بإنفاق العملات داخل التطبيق.',
+          'صلاحية صرف وبيع العملات المباشر (0% رسوم تحويل) + السحب النقدي الشهري: يحق للمدير الإقليمي تحويل أو بيع عملات الإدارة بأسعار الجملة لوكلاء الشحن المعتمدين (ويُعرض وكلاء إدارته أولاً) أو بسعر المستخدم النهائي لمحفظة أي مستخدم عبر (#ID)، أو تقديم طلب سحب نقدي شهري من محفظة الإدارة.',
+          commonSecurityDepositTerm,
           'لا تمنح الإدارة الإقليمية حق تمثيل فامو قانونياً أو توقيع عقود خارجية دون تفويض خطي مسبق.',
           'تحتفظ الإدارة العليا بصلاحية تقييم الأداء ربع السنوي وإعادة هيكلة النطاق الجغرافي عند ضعف النتائج.',
         ]
       : [
           'Territory scope and any exclusivity are defined explicitly in the offer’s custom terms.',
+          'The Regional Division earnings wallet is strictly separated from the Director’s personal Coin wallet and personal Gems balance.',
           `Override commissions (${effectiveDivFamPct}% agencies/ads, ${effectiveDivRechPct}% recharge) are tracked automatically and subject to reversal on refunds.`,
           `All competition & event win bonuses (${minCompPct}% – ${maxCompPct}% + podium Coins) are paid directly by FAMO as an extra incentive with zero deduction from the winner’s prize, and appear automatically in the Regional Division Portal ledger.`,
           'Top-3 podium eligibility (per individual winner): all 3 ranks do NOT need to belong to the same division. The division earns a bonus for each affiliated family, agency, or creator who finishes in ANY Top-3 rank (#1, #2, or #3) — and if 2 or 3 winners belong to the same division, a separate bonus is paid for each winner.',
           `Full fixed podium bonus on top of percentage (NOT multiplied): e.g., for a Monthly Championship winner prize of ${exMonthlyPrize.toLocaleString('en-US')} Coins, the division earns ${cb.monthly_pct}% (${exMonthlyPctBonus.toLocaleString('en-US')} Coins) PLUS the full fixed podium bonus (${cb.monthly_podium_bonus_coins.toLocaleString('en-US')} Coins) = ${exMonthlyTotal.toLocaleString('en-US')} Coins total, with zero deduction from the winner’s prize.`,
-          'Direct Coin transfer & liquidation right (0% platform transfer fee): Regional Directors can directly transfer or sell their earned Coins from the Regional Division Portal straight into any Certified Recharge Agent’s wholesale inventory wallet OR directly into any user’s wallet by #profile_id, so Directors can liquidate earnings freely without having to spend them in-app.',
+          'Direct Coin transfer & liquidation right (0% fee) + Monthly Cashout: Regional Directors may transfer/sell division Coins at wholesale pricing to Certified Recharge Agents (division agents prioritized first), at standard user pricing to any user wallet by #profile_id, or submit a monthly cashout request from the division wallet.',
+          commonSecurityDepositTerm,
           'Regional divisions may not bind FAMO legally or sign external contracts without prior written authorization.',
           'HQ conducts quarterly performance reviews and may adjust territory assignments if targets are missed.',
         ],
@@ -770,13 +804,13 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
         ...(ar
           ? [
               { key: 'id_front', label: 'صورة الهوية أو جواز السفر للمدير الإقليمي (أمامي)', required: true },
-              { key: 'id_selfie', label: 'صورة سيلفي مع الهوية أو الوجه الخلفي للهوية', required: true },
+              { key: 'id_selfie', label: 'صورة سيلفي مباشرة مع الهوية (عبر كاميرا فامو المباشرة)', required: true },
               { key: 'business_proof', label: 'سجل تجاري / كيان قانوني في الدولة المستهدفة', required: false },
               { key: 'supporting', label: 'خطة التوسع أو سابقة الأعمال في إدارة الفرق والوكالات', required: false },
             ]
           : [
               { key: 'id_front', label: 'Regional Director ID or Passport (Front Side)', required: true },
-              { key: 'id_selfie', label: 'ID Back Side or Selfie Holding ID', required: true },
+              { key: 'id_selfie', label: 'Live Selfie Holding ID (captured via FAMO Live Camera)', required: true },
               { key: 'business_proof', label: 'Company Registration / Legal Entity in Target Region', required: false },
               { key: 'supporting', label: 'Expansion Plan / Track Record Managing Agencies', required: false },
             ]),
@@ -788,7 +822,7 @@ export function buildOfferInviteMessage({
   partnerType,
   offerTitle,
   inviteUrl,
-  locale = 'ar',
+  locale = 'en',
   liveConfig = {},
   customTerms = {},
   recipientName = '',

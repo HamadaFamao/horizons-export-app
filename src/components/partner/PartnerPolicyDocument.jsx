@@ -79,6 +79,7 @@ export default function PartnerPolicyDocument({
   offerTitle = null,
   recipientName = null,
   expiresAt = null,
+  offerMode = 'new',
 }) {
   const { t, i18n } = useTranslation();
   const ar = isArabicLocale(locale);
@@ -363,26 +364,37 @@ export default function PartnerPolicyDocument({
           <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 break-words">
             {t('partnerOffer.docRequiredDocsHeading', 'Required Verification Documents')}
           </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 min-w-0">
-            {spec.requiredDocuments.map((doc) => (
-              <div
-                key={doc.key}
-                className="min-w-0 flex items-center justify-between gap-2 rounded-lg border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs bg-slate-50/60 dark:bg-slate-950/40"
-              >
-                <span className="min-w-0 flex-1 text-slate-800 dark:text-slate-200 font-medium break-words">{doc.label}</span>
-                <Badge
-                  variant="outline"
-                  className={
-                    doc.required
-                      ? 'border-indigo-300 bg-indigo-50 text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200 shrink-0'
-                      : 'border-slate-200 text-slate-500 dark:border-slate-700 dark:text-slate-400 shrink-0'
-                  }
+          {String(offerMode || 'new') === 'upgrade' ? (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 dark:border-emerald-800 dark:bg-emerald-950/35 px-4 py-3 flex items-start gap-2.5 text-xs text-emerald-900 dark:text-emerald-200">
+              <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+              <span className="font-semibold leading-relaxed">
+                {ar
+                  ? 'الهوية موثقة مسبقاً — لا حاجة لإعادة رفع صورة الهوية أو السيلفي المباشر لطلب الترقية / الدمج.'
+                  : 'Identity Already Verified — No ID or Live Selfie Re-Upload Required for Upgrade / Merge.'}
+              </span>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 min-w-0">
+              {spec.requiredDocuments.map((doc) => (
+                <div
+                  key={doc.key}
+                  className="min-w-0 flex items-center justify-between gap-2 rounded-lg border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs bg-slate-50/60 dark:bg-slate-950/40"
                 >
-                  {doc.required ? (ar ? 'إلزامي' : 'Required') : ar ? 'اختياري' : 'Optional'}
-                </Badge>
-              </div>
-            ))}
-          </div>
+                  <span className="min-w-0 flex-1 text-slate-800 dark:text-slate-200 font-medium break-words">{doc.label}</span>
+                  <Badge
+                    variant="outline"
+                    className={
+                      doc.required
+                        ? 'border-indigo-300 bg-indigo-50 text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200 shrink-0'
+                        : 'border-slate-200 text-slate-500 dark:border-slate-700 dark:text-slate-400 shrink-0'
+                    }
+                  >
+                    {doc.required ? (ar ? 'إلزامي' : 'Required') : ar ? 'اختياري' : 'Optional'}
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
 
         <footer className="min-w-0 pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 break-words">

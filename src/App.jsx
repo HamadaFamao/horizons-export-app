@@ -81,6 +81,8 @@ const AgencyMonthlyWithdrawal = lazy(() => import('@/pages/agency/AgencyMonthlyW
 const AgencyWithdrawal = lazy(() => import('@/pages/agency/AgencyWithdrawal'));
 const RegionalDivisionPortal = lazy(() => import('@/pages/partner/RegionalDivisionPortal'));
 const PartnerOfferPage = lazy(() => import('@/pages/PartnerOfferPage'));
+const PartnerPresentationsHubPage = lazy(() => import('@/pages/PartnerPresentationsHubPage'));
+const PartnerPresentationPage = lazy(() => import('@/pages/PartnerPresentationPage'));
 const AdAgencyApplyPage = lazy(() => import('@/pages/AdAgencyApplyPage'));
 const AdAgencyOffersPage = lazy(() => import('@/pages/AdAgencyOffersPage'));
 const GlobalSearchPage = lazy(() => import('@/pages/GlobalSearchPage'));
@@ -620,6 +622,8 @@ function AppContent() {
               <Route path="/privacy" element={<PrivacyPolicy />} />
               <Route path="/data-deletion" element={<DataDeletionPage />} />
               <Route path="/partner-offer/:token" element={<PartnerOfferPage />} />
+              <Route path="/presentations" element={<PartnerPresentationsHubPage />} />
+              <Route path="/presentations/:slug" element={<PartnerPresentationPage />} />
               <Route path="/ad-agency/offers/:agencyCode" element={<AdAgencyOffersPage />} />
               <Route
                 path="/ad-agency/apply/:agencyCode"

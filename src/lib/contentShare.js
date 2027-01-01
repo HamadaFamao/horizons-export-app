@@ -32,6 +32,20 @@ export function internalSharePath(value, origin) {
     const url=new URL(value);
     if (url.origin!==origin && url.origin!=='https://getfamo.com') return null;
     if (url.username||url.password) return null;
+    if (url.pathname === '/presentations' || url.pathname === '/presentations/') {
+      const lang = url.searchParams.get('lang');
+      const qs = lang === 'ar' || lang === 'en' ? `?lang=${lang}` : '';
+      return `/presentations${qs}`;
+    }
+    if (url.pathname.startsWith('/presentations/')) {
+      const slug = url.pathname.slice('/presentations/'.length).replace(/\/+$/, '');
+      if (/^[a-z0-9-]{2,64}$/.test(slug)) {
+        const lang = url.searchParams.get('lang');
+        const qs = lang === 'ar' || lang === 'en' ? `?lang=${lang}` : '';
+        return `/presentations/${encodeURIComponent(slug)}${qs}`;
+      }
+      return null;
+    }
     if (url.pathname.startsWith('/ad-agency/apply/')) {
       const code = url.pathname.slice('/ad-agency/apply/'.length).replace(/\/+$/, '');
       if (/^[a-zA-Z0-9_-]{2,40}$/.test(code)) {
