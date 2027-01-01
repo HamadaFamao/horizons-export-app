@@ -64,9 +64,7 @@ export default function DivisionRecruitPartnersTab({
   const { toast } = useToast();
   const [createOpen, setCreateOpen] = useState(false);
   const [partnerType, setPartnerType] = useState('creator_management');
-  const [mode, setMode] = useState('open');
   const [recipientProfileId, setRecipientProfileId] = useState('');
-  const [offerLang, setOfferLang] = useState('en');
   const [note, setNote] = useState('');
   const [creating, setCreating] = useState(false);
   const [lastLink, setLastLink] = useState('');
@@ -133,10 +131,11 @@ export default function DivisionRecruitPartnersTab({
   const handleCreate = async (e) => {
     e.preventDefault();
     if (!canRecruit || creating) return;
-    if (mode === 'direct' && !String(recipientProfileId || '').replace(/[^0-9]/g, '')) {
+    const cleanProfileId = String(recipientProfileId || '').replace(/[^0-9]/g, '');
+    if (!cleanProfileId) {
       toast({
         variant: 'destructive',
-        title: isAr ? 'أدخل رقم المعرّف (#ID)' : 'Recipient #ID is required',
+        title: isAr ? 'أدخل رقم معرّف المستخدم (#ID)' : 'Recipient #ID is required',
       });
       return;
     }
@@ -145,24 +144,18 @@ export default function DivisionRecruitPartnersTab({
     try {
       const res = await regionalDivisionCreatePartnerOffer({
         partner_type: partnerType,
-        recipient_profile_id:
-          mode === 'direct' ? String(recipientProfileId).replace(/[^0-9]/g, '') : null,
-        offer_language: offerLang,
+        recipient_profile_id: cleanProfileId,
+        offer_language: 'en',
         expires_days: 30,
-        send_dm: mode === 'direct',
+        send_dm: true,
         note: note.trim() || null,
       });
       setLastLink(res?.invite_url || '');
       toast({
-        title: isAr ? 'تم إنشاء رابط الاستقطاب بنجاح' : 'Recruitment link created',
-        description:
-          mode === 'direct'
-            ? isAr
-              ? 'تم إرسال الرابط مباشرة للمرشح.'
-              : 'Link sent directly to candidate.'
-            : isAr
-              ? 'شارك الرابط مع المرشح؛ عند اعتماده سيُلتحق بإدارتك.'
-              : 'Share link; partner auto-links to your division on HQ approval.',
+        title: isAr ? 'تم إرسال الدعوة المباشرة بنجاح' : 'Direct invitation sent',
+        description: isAr
+          ? 'تم إرسال رابط الدعوة والسياسات مباشرة للمستخدم في رسائله وإشعاراته.'
+          : 'Invitation sent directly to the user via System Inbox, DM, and notification.',
       });
       setRecipientProfileId('');
       setFoundCandidate(null);
@@ -194,7 +187,7 @@ export default function DivisionRecruitPartnersTab({
               {isAr ? 'استقطاب الوكالات ووكلاء الشحن' : 'Partner Recruitment'}
             </div>
             <div className="text-[11px] text-violet-700/80 dark:text-violet-300 truncate">
-              {isAr ? `${offers.length} روابط مسجّلة` : `${offers.length} links created`}
+              {isAr ? `${offers.length} دعوات مسجّلة` : `${offers.length} invitations sent`}
             </div>
           </div>
         </div>
@@ -207,7 +200,7 @@ export default function DivisionRecruitPartnersTab({
             className="h-9 bg-violet-600 hover:bg-violet-700 text-white font-bold gap-1.5 rounded-xl shadow-sm"
           >
             <Plus className="w-4 h-4" />
-            {isAr ? 'رابط استقطاب جديد' : 'New Recruitment Link'}
+            {isAr ? 'دعوة شريك مباشر (#ID)' : 'Invite Partner (#ID)'}
           </Button>
         )}
       </div>
@@ -377,12 +370,12 @@ export default function DivisionRecruitPartnersTab({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
               <UserPlus className="w-5 h-5 text-violet-600" />
-              {isAr ? 'إنشاء رابط استقطاب جديد' : 'Create Recruitment Link'}
+              {isAr ? 'إرسال دعوة شراكة مباشرة (#ID)' : 'Send Direct Partner Invitation (#ID)'}
             </DialogTitle>
             <DialogDescription className="text-xs">
               {isAr
-                ? `يُرسل الطلب للإدارة العليا للمراجعة، وفور الاعتماد يُربط تلقائياً بإدارة "${divisionName}".`
-                : `Applications go to HQ Admin for approval and auto-link to "${divisionName}".`}
+                ? `تُرسل الدعوة مباشرة إلى حساب المستخدم المحدّد، وبعد تعبئة البيانات وتصوير السيلفي بكاميرا فامو يصل الطلب للإدارة العليا وفور الاعتماد يُربط بإدارة "${divisionName}".`
+                : `Sent directly to the targeted FAMO user account. Applications go to HQ Admin for approval and auto-link to "${divisionName}".`}
             </DialogDescription>
           </DialogHeader>
 
@@ -404,87 +397,57 @@ export default function DivisionRecruitPartnersTab({
               </select>
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">
-                  {isAr ? 'طريقة الإرسال' : 'Invite Mode'}
-                </Label>
-                <select
-                  value={mode}
-                  onChange={(e) => setMode(e.target.value)}
-                  className="w-full h-10 rounded-md border border-slate-200 bg-white px-2.5 text-xs dark:border-slate-700 dark:bg-slate-950"
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">
+                {isAr ? 'رقم معرّف المرشح (#ID) *' : 'Candidate Profile #ID *'}
+              </Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  dir="ltr"
+                  inputMode="numeric"
+                  required
+                  value={recipientProfileId}
+                  onChange={(e) => {
+                    setRecipientProfileId(e.target.value.replace(/[^0-9]/g, ''));
+                    setFoundCandidate(null);
+                    setLookupError('');
+                  }}
+                  placeholder="200155"
+                  className="h-10 text-xs dark:border-slate-700 dark:bg-slate-950"
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={lookupLoading}
+                  onClick={handleLookupCandidate}
+                  className="h-10 gap-1 shrink-0"
                 >
-                  <option value="open">{isAr ? 'رابط مفتوح' : 'Open Link'}</option>
-                  <option value="direct">{isAr ? 'دعوة مباشرة (#ID)' : 'Direct (#ID)'}</option>
-                </select>
+                  {lookupLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
+                  {isAr ? 'بحث' : 'Lookup'}
+                </Button>
               </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">
-                  {isAr ? 'لغة الوثيقة' : 'Language'}
-                </Label>
-                <select
-                  value={offerLang}
-                  onChange={(e) => setOfferLang(e.target.value)}
-                  className="w-full h-10 rounded-md border border-slate-200 bg-white px-2.5 text-xs dark:border-slate-700 dark:bg-slate-950"
-                >
-                  <option value="en">English</option>
-                  <option value="ar">العربية</option>
-                </select>
-              </div>
-            </div>
-
-            {mode === 'direct' && (
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">
-                  {isAr ? 'رقم معرّف المرشح (#ID)' : 'Candidate Profile #ID'}
-                </Label>
-                <div className="flex items-center gap-2">
-                  <Input
-                    dir="ltr"
-                    inputMode="numeric"
-                    value={recipientProfileId}
-                    onChange={(e) => {
-                      setRecipientProfileId(e.target.value.replace(/[^0-9]/g, ''));
-                      setFoundCandidate(null);
-                      setLookupError('');
-                    }}
-                    placeholder="200155"
-                    className="h-10 text-xs dark:border-slate-700 dark:bg-slate-950"
-                  />
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={lookupLoading}
-                    onClick={handleLookupCandidate}
-                    className="h-10 gap-1 shrink-0"
-                  >
-                    {lookupLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
-                    {isAr ? 'بحث' : 'Lookup'}
-                  </Button>
-                </div>
-                {lookupError && <p className="text-[11px] text-rose-600">{lookupError}</p>}
-                {foundCandidate && (
-                  <div className="mt-1 inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-1.5 text-xs dark:border-emerald-800 dark:bg-emerald-950/40">
-                    <Avatar className="w-8 h-8 border border-emerald-300 shrink-0">
-                      <AvatarImage src={foundCandidate.avatar_url || ''} alt={foundCandidate.name || ''} />
-                      <AvatarFallback className="text-[10px]">
-                        {(foundCandidate.name || 'U').slice(0, 1).toUpperCase()}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="min-w-0">
-                      <div className="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1">
-                        <span className="truncate">{foundCandidate.name}</span>
-                        <VerifiedCheckBadge verified={Boolean(foundCandidate.verified)} size="sm" />
-                      </div>
-                      <div className="font-mono text-[11px] text-slate-500" dir="ltr">
-                        #{foundCandidate.profile_id}
-                      </div>
+              {lookupError && <p className="text-[11px] text-rose-600">{lookupError}</p>}
+              {foundCandidate && (
+                <div className="mt-1 inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-1.5 text-xs dark:border-emerald-800 dark:bg-emerald-950/40">
+                  <Avatar className="w-8 h-8 border border-emerald-300 shrink-0">
+                    <AvatarImage src={foundCandidate.avatar_url || ''} alt={foundCandidate.name || ''} />
+                    <AvatarFallback className="text-[10px]">
+                      {(foundCandidate.name || 'U').slice(0, 1).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0">
+                    <div className="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1">
+                      <span className="truncate">{foundCandidate.name}</span>
+                      <VerifiedCheckBadge verified={Boolean(foundCandidate.verified)} size="sm" />
+                    </div>
+                    <div className="font-mono text-[11px] text-slate-500" dir="ltr">
+                      #{foundCandidate.profile_id}
                     </div>
                   </div>
-                )}
-              </div>
-            )}
+                </div>
+              )}
+            </div>
 
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold">
@@ -508,20 +471,8 @@ export default function DivisionRecruitPartnersTab({
                 {isAr ? 'إلغاء' : 'Cancel'}
               </Button>
               <Button type="submit" disabled={creating} className="bg-violet-600 hover:bg-violet-700 text-white font-bold gap-1.5">
-                {creating ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : mode === 'direct' ? (
-                  <Send className="w-4 h-4" />
-                ) : (
-                  <Plus className="w-4 h-4" />
-                )}
-                {mode === 'direct'
-                  ? isAr
-                    ? 'إنشاء وإرسال الدعوة'
-                    : 'Send Invite'
-                  : isAr
-                    ? 'إنشاء الرابط'
-                    : 'Generate Link'}
+                {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                {isAr ? 'إنشاء وإرسال الدعوة' : 'Send Invite'}
               </Button>
             </DialogFooter>
           </form>

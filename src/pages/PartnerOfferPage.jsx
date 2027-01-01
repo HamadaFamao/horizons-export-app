@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   AlertCircle,
+  Camera,
   CheckCircle2,
   Clock,
   ExternalLink,
@@ -11,26 +12,35 @@ import {
   Loader2,
   Lock,
   Printer,
+  RefreshCw,
   Send,
+  ShieldCheck,
   Trash2,
   Upload,
+  UserCheck,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/components/ui/use-toast';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
+import { VerifiedCheckBadge } from '@/components/business/BusinessBadges';
 import CountrySelect from '@/components/CountrySelect';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
 import PartnerPolicyDocument from '@/components/partner/PartnerPolicyDocument';
+import {
+  applyCountryDialCodeToPhone,
+  getDialCodeForCountry,
+} from '@/lib/countryDialCodes';
 import {
   PARTNER_OFFER_TYPES,
   createSignedOfferDocumentUrl,
   getPartnerOfferByToken,
   getPartnerPolicySpec,
-  isArabicLocale,
   submitPartnerOfferApplication,
   uploadPartnerOfferDocument,
 } from '@/lib/agencyPoliciesRegistry';
@@ -49,13 +59,12 @@ export default function PartnerOfferPage() {
   const { token } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user, session, loading: authLoading } = useAuth();
   const { toast } = useToast();
 
-  const initialLang = isArabicLocale(i18n.resolvedLanguage || i18n.language) ? 'ar' : 'en';
-  const [docLang, setDocLang] = useState(initialLang);
-  const ar = docLang === 'ar';
+  const activeLang = i18n.resolvedLanguage || i18n.language || 'en';
+  const dir = typeof i18n.dir === 'function' ? i18n.dir(activeLang) : 'ltr';
 
   const [loading, setLoading] = useState(true);
   const [errorCode, setErrorCode] = useState('');
@@ -66,7 +75,7 @@ export default function PartnerOfferPage() {
     entity_name: '',
     country_code: 'SA',
     city: '',
-    phone: '',
+    phone: '+966 ',
     email: '',
     portfolio_url: '',
     experience_years: '',
@@ -82,39 +91,90 @@ export default function PartnerOfferPage() {
   const [uploadingKey, setUploadingKey] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  // Strict live FAMO camera state for selfie holding ID (no gallery upload allowed)
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
+  const [cameraActive, setCameraActive] = useState(false);
+  const [cameraError, setCameraError] = useState('');
+  const [uploadingSelfie, setUploadingSelfie] = useState(false);
+  const [selfiePreviewUrl, setSelfiePreviewUrl] = useState('');
+
   const authUserId = session?.user?.id || user?.id || null;
 
-  const hydrateFromOffer = useCallback((data) => {
-    const offer = data?.offer || {};
-    const existing = offer.applicant_data && typeof offer.applicant_data === 'object' ? offer.applicant_data : {};
-    setForm((prev) => ({
-      ...prev,
-      full_name: existing.full_name || data?.recipient_profile?.name || user?.name || '',
-      entity_name: existing.entity_name || '',
-      country_code: existing.country_code || 'SA',
-      city: existing.city || '',
-      phone: existing.phone || '',
-      email: existing.email || session?.user?.email || '',
-      portfolio_url: existing.portfolio_url || '',
-      experience_years: existing.experience_years || '',
-      network_size: existing.network_size || '',
-      payout_method: existing.payout_method || '',
-      payment_methods_supported: existing.payment_methods_supported || '',
-      region_code: existing.region_code || offer.custom_terms?.region_code || '',
-      specialty_tag:
-        existing.specialty_tag ||
-        offer.custom_terms?.specialty_tag ||
-        (offer.partner_type === PARTNER_OFFER_TYPES.AD_AGENCY || offer.partner_type === PARTNER_OFFER_TYPES.HYBRID
-          ? 'creators_ads'
-          : 'general'),
-      notes: existing.notes || '',
-      terms_accepted: Boolean(existing.terms_accepted),
-    }));
-    setDocuments(Array.isArray(offer.document_paths) ? offer.document_paths : []);
-    if (offer.offer_language === 'ar' || offer.offer_language === 'en') {
-      setDocLang(offer.offer_language);
+  const stopCamera = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => {
+        try {
+          track.stop();
+        } catch {
+          // ignore track stop error
+        }
+      });
+      streamRef.current = null;
     }
-  }, [session?.user?.email, user?.name]);
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setCameraActive(false);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      stopCamera();
+      if (selfiePreviewUrl && selfiePreviewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(selfiePreviewUrl);
+      }
+    };
+  }, [stopCamera, selfiePreviewUrl]);
+
+  const hydrateFromOffer = useCallback(
+    (data) => {
+      const offer = data?.offer || {};
+      const existing =
+        offer.applicant_data && typeof offer.applicant_data === 'object' ? offer.applicant_data : {};
+      const initialCountry = existing.country_code || 'SA';
+      const initialDial = getDialCodeForCountry(initialCountry);
+      setForm((prev) => ({
+        ...prev,
+        full_name: existing.full_name || data?.recipient_profile?.name || user?.name || '',
+        entity_name: existing.entity_name || '',
+        country_code: initialCountry,
+        city: existing.city || '',
+        phone: existing.phone || (initialDial ? `${initialDial} ` : ''),
+        email: existing.email || session?.user?.email || '',
+        portfolio_url: existing.portfolio_url || '',
+        experience_years: existing.experience_years || '',
+        network_size: existing.network_size || '',
+        payout_method: existing.payout_method || '',
+        payment_methods_supported: existing.payment_methods_supported || '',
+        region_code: existing.region_code || offer.custom_terms?.region_code || '',
+        specialty_tag:
+          existing.specialty_tag ||
+          offer.custom_terms?.specialty_tag ||
+          (offer.partner_type === PARTNER_OFFER_TYPES.AD_AGENCY ||
+          offer.partner_type === PARTNER_OFFER_TYPES.HYBRID
+            ? 'creators_ads'
+            : 'general'),
+        notes: existing.notes || '',
+        terms_accepted: Boolean(existing.terms_accepted),
+      }));
+      const existingDocs = Array.isArray(offer.document_paths) ? offer.document_paths : [];
+      setDocuments(existingDocs);
+      const liveSelfie = existingDocs.find(
+        (d) =>
+          String(d?.doc_type || '').toLowerCase() === 'id_selfie' &&
+          String(d?.captured_via || '').toLowerCase() === 'famo_live_camera'
+      );
+      if (liveSelfie?.path) {
+        createSignedOfferDocumentUrl(liveSelfie.path)
+          .then((signed) => {
+            if (signed) setSelfiePreviewUrl(signed);
+          })
+          .catch(() => {});
+      }
+    },
+    [session?.user?.email, user?.name]
+  );
 
   const loadOffer = useCallback(async () => {
     if (!authUserId || !token) return;
@@ -140,7 +200,17 @@ export default function PartnerOfferPage() {
     loadOffer();
   }, [authLoading, authUserId, loadOffer]);
 
+  const handleCountryChange = (nextCode) => {
+    const cleanCode = nextCode || 'SA';
+    setForm((prev) => ({
+      ...prev,
+      country_code: cleanCode,
+      phone: applyCountryDialCodeToPhone(prev.phone, cleanCode, prev.country_code),
+    }));
+  };
+
   const handleFileUpload = async (docType, event) => {
+    if (docType === 'id_selfie') return; // Strictly live camera only
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file || !payload?.offer?.id || !authUserId) return;
@@ -154,12 +224,12 @@ export default function PartnerOfferPage() {
       });
       setDocuments((prev) => [...prev, uploaded]);
       toast({
-        title: ar ? 'تم رفع المستند بنجاح' : 'Document uploaded',
+        title: t('partnerOffer.toastUploadOk', 'Document uploaded'),
         description: uploaded.file_name,
       });
     } catch (err) {
       toast({
-        title: ar ? 'فشل رفع المستند' : 'Upload failed',
+        title: t('partnerOffer.toastUploadFail', 'Upload failed'),
         description: err?.message || 'Error uploading file',
         variant: 'destructive',
       });
@@ -168,8 +238,117 @@ export default function PartnerOfferPage() {
     }
   };
 
+  const startLiveCamera = async () => {
+    setCameraError('');
+    stopCamera();
+    if (!navigator?.mediaDevices?.getUserMedia) {
+      setCameraError(
+        t(
+          'partnerOffer.cameraUnsupportedError',
+          'This browser does not support live camera capture. Please use a modern browser with camera access.'
+        )
+      );
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: 'user',
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setCameraActive(true);
+      setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.play().catch(() => {});
+        }
+      }, 60);
+    } catch (err) {
+      console.warn('[PartnerOffer Camera] Permission/device error:', err);
+      setCameraError(
+        t(
+          'partnerOffer.cameraPermissionError',
+          'Could not start the FAMO camera. Please allow camera permission and retry.'
+        )
+      );
+    }
+  };
+
+  const captureSelfieFrame = () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight || !payload?.offer?.id || !authUserId) {
+      return;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(
+      async (blob) => {
+        if (!blob) return;
+        stopCamera();
+        const localUrl = URL.createObjectURL(blob);
+        setSelfiePreviewUrl((prev) => {
+          if (prev && prev.startsWith('blob:')) URL.revokeObjectURL(prev);
+          return localUrl;
+        });
+        setUploadingSelfie(true);
+        try {
+          const selfieFile = new File([blob], `famo_live_selfie_${Date.now()}.jpg`, {
+            type: 'image/jpeg',
+          });
+          const uploaded = await uploadPartnerOfferDocument({
+            offerId: payload.offer.id,
+            userId: authUserId,
+            file: selfieFile,
+            docType: 'id_selfie',
+          });
+          const liveDoc = {
+            ...uploaded,
+            captured_via: 'famo_live_camera',
+            facing_mode: 'user',
+            captured_at: new Date().toISOString(),
+          };
+          setDocuments((prev) => [
+            ...prev.filter((d) => String(d?.doc_type || '').toLowerCase() !== 'id_selfie'),
+            liveDoc,
+          ]);
+          toast({
+            title: t('partnerOffer.cameraCapturedBadge', 'Captured via FAMO Live Camera'),
+          });
+        } catch (err) {
+          toast({
+            title: t('partnerOffer.toastUploadFail', 'Upload failed'),
+            description: err?.message || 'Error uploading selfie',
+            variant: 'destructive',
+          });
+        } finally {
+          setUploadingSelfie(false);
+        }
+      },
+      'image/jpeg',
+      0.92
+    );
+  };
+
   const handleRemoveDoc = (idx) => {
-    setDocuments((prev) => prev.filter((_, i) => i !== idx));
+    setDocuments((prev) => {
+      const target = prev[idx];
+      if (String(target?.doc_type || '').toLowerCase() === 'id_selfie') {
+        setSelfiePreviewUrl((old) => {
+          if (old && old.startsWith('blob:')) URL.revokeObjectURL(old);
+          return '';
+        });
+      }
+      return prev.filter((_, i) => i !== idx);
+    });
   };
 
   const handlePreviewDoc = async (doc) => {
@@ -178,46 +357,83 @@ export default function PartnerOfferPage() {
       if (url) window.open(url, '_blank', 'noopener,noreferrer');
     } catch (err) {
       toast({
-        title: ar ? 'تعذر فتح الملف' : 'Could not open file',
+        title: t('partnerOffer.toastOpenFail', 'Could not open file'),
         description: err?.message,
         variant: 'destructive',
       });
     }
   };
 
+  const resolvedAccountProfileId =
+    payload?.recipient_profile?.profile_id ||
+    payload?.offer?.recipient_profile_id ||
+    user?.profile_id ||
+    null;
+
+  const resolvedAccountName =
+    payload?.recipient_profile?.name || payload?.offer?.recipient_name || user?.name || '';
+
+  const resolvedAccountAvatar =
+    payload?.recipient_profile?.avatar_url || user?.avatar_url || '';
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!token || submitting) return;
 
     if (form.full_name.trim().length < 2) {
-      toast({ title: ar ? 'الاسم الكامل مطلوب' : 'Full legal name is required', variant: 'destructive' });
-      return;
-    }
-    if (form.entity_name.trim().length < 2) {
       toast({
-        title: ar ? 'اسم الوكالة / الإدارة المقترح مطلوب' : 'Proposed Agency / Division name is required',
+        title: t('partnerOffer.toastFullNameReq', 'Full legal name is required'),
         variant: 'destructive',
       });
       return;
     }
-    if (form.phone.trim().length < 5) {
-      toast({ title: ar ? 'رقم الهاتف / الواتساب مطلوب' : 'Phone / WhatsApp is required', variant: 'destructive' });
+    if (form.entity_name.trim().length < 2) {
+      toast({
+        title: t('partnerOffer.toastEntityNameReq', 'Proposed Agency / Division name is required'),
+        variant: 'destructive',
+      });
       return;
     }
-    const hasFront = documents.some((d) => String(d.doc_type || '').toLowerCase() === 'id_front');
-    const hasSelfie = documents.some((d) => String(d.doc_type || '').toLowerCase() === 'id_selfie');
-    if (!hasFront || !hasSelfie) {
+    const dialOnly = getDialCodeForCountry(form.country_code);
+    const strippedPhone = form.phone.trim();
+    if (strippedPhone.length < 5 || (dialOnly && strippedPhone === dialOnly)) {
       toast({
-        title: ar
-          ? 'يرجى رفع صورة الوجه الأمامي للهوية وصورة الوجه الخلفي أو سيلفي مع الهوية (كلاهما إلزامي)'
-          : 'Please upload BOTH ID Front AND ID Back / Selfie with ID (both required).',
+        title: t('partnerOffer.toastPhoneReq', 'Phone / WhatsApp is required'),
+        variant: 'destructive',
+      });
+      return;
+    }
+    const hasFront = documents.some(
+      (d) => String(d.doc_type || '').toLowerCase() === 'id_front'
+    );
+    if (!hasFront) {
+      toast({
+        title: t(
+          'partnerOffer.toastIdFrontReq',
+          'Please upload the front side of your ID/Passport.'
+        ),
+        variant: 'destructive',
+      });
+      return;
+    }
+    const hasLiveSelfie = documents.some(
+      (d) =>
+        String(d.doc_type || '').toLowerCase() === 'id_selfie' &&
+        String(d.captured_via || '').toLowerCase() === 'famo_live_camera'
+    );
+    if (!hasLiveSelfie) {
+      toast({
+        title: t(
+          'partnerOffer.toastSelfieReq',
+          'Please capture a live selfie holding your ID using the FAMO camera.'
+        ),
         variant: 'destructive',
       });
       return;
     }
     if (!form.terms_accepted) {
       toast({
-        title: ar ? 'يجب الموافقة على الشروط والسياسات للمتابعة' : 'Please accept the policy terms to submit.',
+        title: t('partnerOffer.toastTermsReq', 'Please accept the policy terms to submit.'),
         variant: 'destructive',
       });
       return;
@@ -229,10 +445,11 @@ export default function PartnerOfferPage() {
         token,
         applicantData: {
           ...form,
+          applicant_profile_id: resolvedAccountProfileId,
           full_name: form.full_name.trim(),
           entity_name: form.entity_name.trim(),
           city: form.city.trim(),
-          phone: form.phone.trim(),
+          phone: strippedPhone,
           email: form.email.trim(),
           portfolio_url: form.portfolio_url.trim(),
           payout_method: form.payout_method.trim(),
@@ -245,15 +462,16 @@ export default function PartnerOfferPage() {
       });
       setPayload((prev) => (prev ? { ...prev, offer: res.offer } : prev));
       toast({
-        title: ar ? 'تم إرسال طلبك بنجاح!' : 'Application submitted successfully!',
-        description: ar
-          ? 'سيتم مراجعة البيانات والمستندات من قِبل الإدارة والرد عليك قريباً.'
-          : 'Administration will review your details and documents shortly.',
+        title: t('partnerOffer.toastSubmitOkTitle', 'Application submitted successfully!'),
+        description: t(
+          'partnerOffer.toastSubmitOkDesc',
+          'HQ Administration will review your details and documents shortly.'
+        ),
       });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       toast({
-        title: ar ? 'تعذر إرسال الطلب' : 'Submission failed',
+        title: t('partnerOffer.toastSubmitFail', 'Submission failed'),
         description: err?.message,
         variant: 'destructive',
       });
@@ -272,7 +490,7 @@ export default function PartnerOfferPage() {
 
   if (!authUserId) {
     return (
-      <div dir={ar ? 'rtl' : 'ltr'} className="min-h-[80vh] flex items-center justify-center p-4">
+      <div dir={dir} className="min-h-[80vh] flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg p-6 md:p-8 text-center space-y-4">
           <img
             src="/branding/famo-mark-approved-transparent.png"
@@ -281,21 +499,22 @@ export default function PartnerOfferPage() {
           />
           <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 px-3 py-1 rounded-full">
             <Lock className="w-3.5 h-3.5" />
-            {ar ? 'دعوة شراكة خاصة' : 'Private Partner Invitation'}
+            {t('partnerOffer.privateInviteBadge', 'Private Partner Invitation')}
           </div>
           <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-            {ar ? 'سجّل الدخول لعرض السياسات وتعبئة الطلب' : 'Sign in to review policy & submit application'}
+            {t('partnerOffer.signInTitle', 'Sign in to review policy & submit application')}
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            {ar
-              ? 'هذا العرض مرتبط بحسابك على منصة فامو لحماية مستندات التوثيق والبيانات.'
-              : 'This offer requires signing in to your FAMO account to protect your verification documents.'}
+            {t(
+              'partnerOffer.signInDesc',
+              'This offer requires signing in to your FAMO account to protect your verification documents.'
+            )}
           </p>
           <Button
             className="w-full bg-indigo-600 hover:bg-indigo-700 text-white"
             onClick={() => navigate('/auth', { state: { from: location } })}
           >
-            {ar ? 'تسجيل الدخول / إنشاء حساب' : 'Sign In / Continue'}
+            {t('partnerOffer.signInBtn', 'Sign In / Continue')}
           </Button>
         </div>
       </div>
@@ -305,22 +524,21 @@ export default function PartnerOfferPage() {
   if (errorCode || !payload?.offer) {
     const errorMsg =
       errorCode === 'offer_not_for_this_account'
-        ? ar
-          ? 'هذا الرابط مخصص لحساب آخر على فامو. تأكد من تسجيل الدخول بالحساب المستلم للرسالة.'
-          : 'This offer link is bound to a different FAMO account. Please sign in with the invited account.'
-        : ar
-          ? 'لم يتم العثور على هذا العرض أو أن الرابط غير صالح.'
-          : 'Offer not found or link is invalid.';
+        ? t(
+            'partnerOffer.loadErrorWrongAccount',
+            'This offer link is bound to a different FAMO account. Please sign in with the invited account.'
+          )
+        : t('partnerOffer.loadErrorInvalid', 'Offer not found or link is invalid.');
     return (
-      <div dir={ar ? 'rtl' : 'ltr'} className="min-h-[80vh] flex items-center justify-center p-4">
+      <div dir={dir} className="min-h-[80vh] flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-8 text-center space-y-4">
           <AlertCircle className="w-10 h-10 text-amber-600 mx-auto" />
           <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-            {ar ? 'تعذر فتح عرض الشراكة' : 'Unable to open partner offer'}
+            {t('partnerOffer.loadErrorTitle', 'Unable to open partner offer')}
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400">{errorMsg}</p>
           <Button asChild variant="outline">
-            <Link to="/">{ar ? 'العودة للرئيسية' : 'Back to Home'}</Link>
+            <Link to="/">{t('partnerOffer.backHome', 'Back to Home')}</Link>
           </Button>
         </div>
       </div>
@@ -336,54 +554,61 @@ export default function PartnerOfferPage() {
     source_division: sourceDivision,
   } = payload;
   const spec = getPartnerPolicySpec(offer.partner_type, {
-    locale: docLang,
+    locale: activeLang,
     liveConfig,
     payoutTiers,
     customTerms: offer.custom_terms,
   });
   const canEditForm = ['sent', 'viewed', 'rejected'].includes(offer.status) && !isRecruiterPreview;
+  const uploadableSlots = spec.requiredDocuments.filter((slot) => slot.key !== 'id_selfie');
+  const liveSelfieDoc = documents.find(
+    (d) =>
+      String(d?.doc_type || '').toLowerCase() === 'id_selfie' &&
+      String(d?.captured_via || '').toLowerCase() === 'famo_live_camera'
+  );
+  const activeDialCode = getDialCodeForCountry(form.country_code);
 
   const statusLabels = {
-    sent: ar ? 'جديد' : 'New',
-    viewed: ar ? 'تمت المشاهدة' : 'Viewed',
-    submitted: ar ? 'قيد مراجعة الإدارة' : 'Under Review',
-    approved: ar ? 'معتمد ومفعّل' : 'Approved',
-    rejected: ar ? 'مطلوب تعديلات' : 'Revision Requested',
-    expired: ar ? 'منتهي الصلاحية' : 'Expired',
-    cancelled: ar ? 'ملغى' : 'Cancelled',
+    sent: t('partnerOffer.status_sent', 'New'),
+    viewed: t('partnerOffer.status_viewed', 'Viewed'),
+    submitted: t('partnerOffer.status_submitted', 'Under Review'),
+    approved: t('partnerOffer.status_approved', 'Approved'),
+    rejected: t('partnerOffer.status_rejected', 'Revision Requested'),
+    expired: t('partnerOffer.status_expired', 'Expired'),
+    cancelled: t('partnerOffer.status_cancelled', 'Cancelled'),
   };
 
   return (
-    <div dir={ar ? 'rtl' : 'ltr'} className="min-h-screen w-full overflow-x-hidden bg-slate-50 dark:bg-slate-950 py-4 sm:py-6 px-2.5 sm:px-4 md:px-6 print:bg-white print:p-0">
+    <div
+      dir={dir}
+      className="min-h-screen w-full overflow-x-hidden bg-slate-50 dark:bg-slate-950 py-4 sm:py-6 px-2.5 sm:px-4 md:px-6 print:bg-white print:p-0"
+    >
       <div className="w-full max-w-4xl min-w-0 mx-auto space-y-5 sm:space-y-6">
-        {/* Top Action Toolbar (hidden when printing) */}
+        {/* Top Action Toolbar (21-language switcher) */}
         <div className="print:hidden flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 shadow-sm">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="outline" className={OFFER_STATUS_STYLE[offer.status] || ''}>
               {statusLabels[offer.status] || offer.status}
             </Badge>
             {isAdminPreview && (
-              <Badge variant="outline" className="border-violet-300 bg-violet-50 text-violet-800 dark:border-violet-800 dark:bg-violet-950/50 dark:text-violet-200">
-                {ar ? 'معاينة الإدارة' : 'Admin Preview'}
+              <Badge
+                variant="outline"
+                className="border-violet-300 bg-violet-50 text-violet-800 dark:border-violet-800 dark:bg-violet-950/50 dark:text-violet-200"
+              >
+                {t('partnerOffer.adminPreviewBadge', 'Admin Preview')}
               </Badge>
             )}
             {isRecruiterPreview && (
-              <Badge variant="outline" className="border-indigo-300 bg-indigo-50 text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200">
-                {ar ? 'معاينة الإدارة الإقليمية' : 'Recruiter Preview'}
+              <Badge
+                variant="outline"
+                className="border-indigo-300 bg-indigo-50 text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200"
+              >
+                {t('partnerOffer.recruiterPreviewBadge', 'Recruiter Preview')}
               </Badge>
             )}
           </div>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setDocLang(ar ? 'en' : 'ar')}
-              className="gap-1.5"
-            >
-              <Globe className="w-3.5 h-3.5" />
-              {ar ? 'English' : 'العربية'}
-            </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <LanguageSwitcher variant="full" align="end" />
             <Button
               type="button"
               variant="outline"
@@ -392,7 +617,7 @@ export default function PartnerOfferPage() {
               className="gap-1.5"
             >
               <Printer className="w-3.5 h-3.5" />
-              {ar ? 'طباعة / حفظ PDF' : 'Print / Save PDF'}
+              {t('partnerOffer.printPdf', 'Print / Save PDF')}
             </Button>
           </div>
         </div>
@@ -402,9 +627,11 @@ export default function PartnerOfferPage() {
           <div className="print:hidden rounded-xl border border-indigo-200 bg-indigo-50/80 dark:border-indigo-800 dark:bg-indigo-950/40 px-4 py-3 flex items-start gap-2.5 text-sm">
             <Globe className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
             <p className="text-indigo-900 dark:text-indigo-200 leading-relaxed">
-              {ar
-                ? `دعوة مرشَّحة من الإدارة الإقليمية "${sourceDivision.name}" (${sourceDivision.region_code}) — عند اعتماد الطلب من الإدارة العليا سيُلتحق حسابك/وكالتك تلقائياً بهذه الإدارة.`
-                : `Invited by Regional Division "${sourceDivision.name}" (${sourceDivision.region_code}) — upon HQ Admin approval your partnership will automatically link to this division.`}
+              {t('partnerOffer.invitedByDivision', {
+                name: sourceDivision.name,
+                code: sourceDivision.region_code,
+                defaultValue: `Invited by Regional Division "${sourceDivision.name}" (${sourceDivision.region_code}) — upon HQ Admin approval your partnership will automatically link to this division.`,
+              })}
             </p>
           </div>
         )}
@@ -414,9 +641,10 @@ export default function PartnerOfferPage() {
           <div className="print:hidden rounded-xl border border-sky-200 bg-sky-50/80 dark:border-sky-800 dark:bg-sky-950/40 px-4 py-3 flex items-start gap-2.5 text-sm">
             <AlertCircle className="w-5 h-5 text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" />
             <p className="text-sky-900 dark:text-sky-200 leading-relaxed">
-              {ar
-                ? 'أنت تعاين هذا الرابط بصفتك الإدارة الإقليمية المُرشِّحة. شارك الرابط مع المرشّح ليقوم بتعبئة البيانات ورفع المستندات وإرسال الطلب من حسابه الخاص على فامو.'
-                : 'Share this link with your prospective partner so they can complete and submit the application from their own FAMO account.'}
+              {t(
+                'partnerOffer.recruiterPreviewNotice',
+                'Share this link with your prospective partner so they can complete and submit the application from their own FAMO account.'
+              )}
             </p>
           </div>
         )}
@@ -427,12 +655,13 @@ export default function PartnerOfferPage() {
             <Clock className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
             <div className="space-y-1 text-sm">
               <p className="font-bold text-amber-900 dark:text-amber-200">
-                {ar ? 'تم استلام طلبك بنجاح وهو الآن قيد المراجعة' : 'Application received and under review'}
+                {t('partnerOffer.submittedTitle', 'Application received and under review')}
               </p>
               <p className="text-amber-800 dark:text-amber-300">
-                {ar
-                  ? 'ستصلك رسالة وإشعار فوري بمجرد اعتماد المستندات وتفعيل حساب الشراكة.'
-                  : 'You will receive a notification and message as soon as your documents are verified and your account is activated.'}
+                {t(
+                  'partnerOffer.submittedDesc',
+                  'You will receive a notification and message as soon as your documents are verified and your account is activated.'
+                )}
               </p>
             </div>
           </div>
@@ -444,7 +673,10 @@ export default function PartnerOfferPage() {
               <CheckCircle2 className="w-6 h-6 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
               <div className="space-y-1 text-sm">
                 <p className="font-bold text-emerald-900 dark:text-emerald-200">
-                  {ar ? 'مبروك! تم اعتماد وتفعيل شراكتك رسمياً في فامو' : 'Congratulations! Your FAMO partnership is approved & active'}
+                  {t(
+                    'partnerOffer.approvedTitle',
+                    'Congratulations! Your FAMO partnership is approved & active'
+                  )}
                 </p>
                 {offer.admin_note && (
                   <p className="text-emerald-800 dark:text-emerald-300">{offer.admin_note}</p>
@@ -454,17 +686,23 @@ export default function PartnerOfferPage() {
             <div className="flex gap-2">
               {offer.partner_type === PARTNER_OFFER_TYPES.RECHARGE_AGENT && (
                 <Button asChild size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white">
-                  <Link to="/recharge-agent">{ar ? 'فتح لوحة وكيل الشحن' : 'Open Recharge Panel'}</Link>
+                  <Link to="/recharge-agent">
+                    {t('partnerOffer.openRechargePanel', 'Open Recharge Panel')}
+                  </Link>
                 </Button>
               )}
               {offer.partner_type === PARTNER_OFFER_TYPES.REGIONAL_DIVISION && (
                 <Button asChild size="sm" className="bg-sky-600 hover:bg-sky-700 text-white">
-                  <Link to="/partner/division">{ar ? 'فتح البوابة الإقليمية' : 'Open Division Portal'}</Link>
+                  <Link to="/partner/division">
+                    {t('partnerOffer.openDivisionPortal', 'Open Division Portal')}
+                  </Link>
                 </Button>
               )}
               {['creator_management', 'ad_agency', 'hybrid'].includes(offer.partner_type) && (
                 <Button asChild size="sm" className="bg-indigo-600 hover:bg-indigo-700 text-white">
-                  <Link to="/agency-earnings">{ar ? 'فتح لوحة الوكالة' : 'Open Agency Dashboard'}</Link>
+                  <Link to="/agency-earnings">
+                    {t('partnerOffer.openAgencyDashboard', 'Open Agency Dashboard')}
+                  </Link>
                 </Button>
               )}
             </div>
@@ -476,7 +714,7 @@ export default function PartnerOfferPage() {
             <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
             <div className="space-y-1 text-sm">
               <p className="font-bold text-rose-900 dark:text-rose-200">
-                {ar ? 'مطلوب تحديث البيانات أو المستندات وإعادة الإرسال' : 'Updates requested before approval'}
+                {t('partnerOffer.rejectedTitle', 'Updates requested before approval')}
               </p>
               {offer.admin_note && (
                 <p className="text-rose-800 dark:text-rose-300">{offer.admin_note}</p>
@@ -488,7 +726,7 @@ export default function PartnerOfferPage() {
         {/* Official Policy Brochure (printable!) */}
         <PartnerPolicyDocument
           partnerType={offer.partner_type}
-          locale={docLang}
+          locale={activeLang}
           liveConfig={liveConfig}
           payoutTiers={payoutTiers}
           customTerms={offer.custom_terms}
@@ -498,26 +736,67 @@ export default function PartnerOfferPage() {
         />
 
         {/* Onboarding Application Form (hidden in print) */}
-        <section className="print:hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 md:p-8 space-y-6">
+        <section className="print:hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 md:p-8 space-y-6">
           <div>
             <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-              {ar ? 'نموذج بيانات الشريك ومستندات التوثيق' : 'Partner Application & Verification Form'}
+              {t('partnerOffer.formTitle', 'Partner Application & Verification Form')}
             </h2>
             <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
               {canEditForm
-                ? ar
-                  ? 'يرجى تعبئة البيانات بدقة وإرفاق مستندات التوثيق ثم الضغط على إرسال للمراجعة.'
-                  : 'Please complete the fields accurately, upload verification documents, and submit for admin review.'
-                : ar
-                  ? 'تم إغلاق التعديل على هذا النموذج بناءً على حالته الحالية.'
-                  : 'Editing is locked based on the current application status.'}
+                ? t(
+                    'partnerOffer.formSubtitleEditable',
+                    'Please complete the fields accurately, upload your ID, capture a live selfie holding your ID with the FAMO camera, and submit for admin review.'
+                  )
+                : t(
+                    'partnerOffer.formSubtitleLocked',
+                    'Editing is locked based on the current application status.'
+                  )}
             </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
+            {/* Read-only Verified FAMO Account #ID */}
+            <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 dark:border-indigo-900/70 dark:bg-indigo-950/30 p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <Avatar className="w-11 h-11 border-2 border-indigo-300 dark:border-indigo-700 shrink-0">
+                  <AvatarImage src={resolvedAccountAvatar} alt={resolvedAccountName} />
+                  <AvatarFallback className="text-xs font-bold bg-indigo-600 text-white">
+                    {(resolvedAccountName || 'U').slice(0, 1).toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="min-w-0">
+                  <div className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 flex items-center gap-1">
+                    <UserCheck className="w-3.5 h-3.5" />
+                    {t('partnerOffer.accountIdLabel', 'FAMO Account #ID (Verified)')}
+                  </div>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="font-bold text-sm text-slate-900 dark:text-slate-100 truncate">
+                      {resolvedAccountName || '—'}
+                    </span>
+                    <VerifiedCheckBadge
+                      verified={Boolean(payload?.recipient_profile?.verified || user?.verified)}
+                      size="sm"
+                    />
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {t(
+                      'partnerOffer.accountIdHint',
+                      'This application is bound directly to your signed-in FAMO account.'
+                    )}
+                  </p>
+                </div>
+              </div>
+              <div
+                dir="ltr"
+                className="font-mono text-base font-extrabold text-indigo-800 dark:text-indigo-200 bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 rounded-lg px-3.5 py-1.5"
+              >
+                {resolvedAccountProfileId ? `#${resolvedAccountProfileId}` : '—'}
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label>{ar ? 'الاسم القانوني الكامل (كما في الهوية) *' : 'Full Legal Name (as on ID) *'}</Label>
+                <Label>{t('partnerOffer.fullNameLabel', 'Full Legal Name (as on ID) *')}</Label>
                 <Input
                   value={form.full_name}
                   onChange={(e) => setForm((p) => ({ ...p, full_name: e.target.value }))}
@@ -528,16 +807,10 @@ export default function PartnerOfferPage() {
               <div className="space-y-1.5">
                 <Label>
                   {offer.partner_type === PARTNER_OFFER_TYPES.REGIONAL_DIVISION
-                    ? ar
-                      ? 'اسم الإدارة الإقليمية المقترح *'
-                      : 'Proposed Regional Division Name *'
+                    ? t('partnerOffer.entityNameDivision', 'Proposed Regional Division Name *')
                     : offer.partner_type === PARTNER_OFFER_TYPES.RECHARGE_AGENT
-                      ? ar
-                        ? 'الاسم التجاري لوكيل الشحن *'
-                        : 'Recharge Agent Brand Name *'
-                      : ar
-                        ? 'اسم الوكالة / العائلة المقترح *'
-                        : 'Proposed Agency / Family Name *'}
+                      ? t('partnerOffer.entityNameRecharge', 'Recharge Agent Brand Name *')
+                      : t('partnerOffer.entityNameAgency', 'Proposed Agency / Family Name *')}
                 </Label>
                 <Input
                   value={form.entity_name}
@@ -548,14 +821,14 @@ export default function PartnerOfferPage() {
               </div>
               <div>
                 <CountrySelect
-                  label={ar ? 'الدولة *' : 'Country *'}
+                  label={t('partnerOffer.countryLabel', 'Country *')}
                   value={form.country_code}
-                  onChange={(c) => setForm((p) => ({ ...p, country_code: c || 'SA' }))}
+                  onChange={handleCountryChange}
                   disabled={!canEditForm || submitting}
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>{ar ? 'المدينة' : 'City'}</Label>
+                <Label>{t('partnerOffer.cityLabel', 'City')}</Label>
                 <Input
                   value={form.city}
                   onChange={(e) => setForm((p) => ({ ...p, city: e.target.value }))}
@@ -563,18 +836,35 @@ export default function PartnerOfferPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>{ar ? 'رقم الهاتف / واتساب للتواصل *' : 'Phone / WhatsApp *'}</Label>
+                <div className="flex items-center justify-between gap-2">
+                  <Label>{t('partnerOffer.phoneLabel', 'Phone / WhatsApp *')}</Label>
+                  {activeDialCode && (
+                    <span
+                      dir="ltr"
+                      className="text-[11px] font-mono font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 rounded px-1.5 py-0.5"
+                    >
+                      {activeDialCode}
+                    </span>
+                  )}
+                </div>
                 <Input
                   dir="ltr"
+                  inputMode="tel"
                   value={form.phone}
                   onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
-                  placeholder="+966 5X XXX XXXX"
+                  placeholder={activeDialCode ? `${activeDialCode} 5X XXX XXXX` : '+XXX XXXXXXXXX'}
                   disabled={!canEditForm || submitting}
                   required
                 />
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {t(
+                    'partnerOffer.phoneDialAutoHint',
+                    'Country code auto-fills when you select a country'
+                  )}
+                </p>
               </div>
               <div className="space-y-1.5">
-                <Label>{ar ? 'البريد الإلكتروني' : 'Contact Email'}</Label>
+                <Label>{t('partnerOffer.emailLabel', 'Contact Email')}</Label>
                 <Input
                   dir="ltr"
                   type="email"
@@ -584,7 +874,7 @@ export default function PartnerOfferPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>{ar ? 'رابط حساب أو موقع أو سابقة أعمال' : 'Website / Social / Portfolio URL'}</Label>
+                <Label>{t('partnerOffer.portfolioLabel', 'Website / Social / Portfolio URL')}</Label>
                 <Input
                   dir="ltr"
                   value={form.portfolio_url}
@@ -594,7 +884,7 @@ export default function PartnerOfferPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>{ar ? 'سنوات الخبرة في المجال' : 'Years of Experience'}</Label>
+                <Label>{t('partnerOffer.experienceLabel', 'Years of Experience')}</Label>
                 <Input
                   value={form.experience_years}
                   onChange={(e) => setForm((p) => ({ ...p, experience_years: e.target.value }))}
@@ -603,9 +893,10 @@ export default function PartnerOfferPage() {
               </div>
               <div className="space-y-1.5">
                 <Label>
-                  {ar
-                    ? 'حجم الفريق / المضيفين / العملاء المتوقع'
-                    : 'Estimated Team / Hosts / Client Network Size'}
+                  {t(
+                    'partnerOffer.networkSizeLabel',
+                    'Estimated Team / Hosts / Client Network Size'
+                  )}
                 </Label>
                 <Input
                   value={form.network_size}
@@ -614,11 +905,16 @@ export default function PartnerOfferPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>{ar ? 'طريقة استلام العمولات / التسوية المفضلة' : 'Preferred Settlement / Payout Method'}</Label>
+                <Label>
+                  {t('partnerOffer.payoutMethodLabel', 'Preferred Settlement / Payout Method')}
+                </Label>
                 <Input
                   value={form.payout_method}
                   onChange={(e) => setForm((p) => ({ ...p, payout_method: e.target.value }))}
-                  placeholder={ar ? 'تحويل بنكي / PayPal / USDT ...' : 'Bank Transfer / PayPal / etc.'}
+                  placeholder={t(
+                    'partnerOffer.payoutMethodPlaceholder',
+                    'Bank Transfer / PayPal / etc.'
+                  )}
                   disabled={!canEditForm || submitting}
                 />
               </div>
@@ -626,11 +922,21 @@ export default function PartnerOfferPage() {
 
             {offer.partner_type === PARTNER_OFFER_TYPES.RECHARGE_AGENT && (
               <div className="space-y-1.5">
-                <Label>{ar ? 'وسائل الدفع المحلية التي يمكنك قبولها' : 'Local Payment Methods You Support'}</Label>
+                <Label>
+                  {t(
+                    'partnerOffer.paymentMethodsLabel',
+                    'Local Payment Methods You Support'
+                  )}
+                </Label>
                 <Input
                   value={form.payment_methods_supported}
-                  onChange={(e) => setForm((p) => ({ ...p, payment_methods_supported: e.target.value }))}
-                  placeholder={ar ? 'مثال: مدى، STC Pay، فودافون كاش، تحويل بنكي' : 'e.g., Bank Transfer, Local Wallets, Cash'}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, payment_methods_supported: e.target.value }))
+                  }
+                  placeholder={t(
+                    'partnerOffer.paymentMethodsPlaceholder',
+                    'e.g., Bank Transfer, Local Wallets, Cash'
+                  )}
                   disabled={!canEditForm || submitting}
                 />
               </div>
@@ -638,7 +944,7 @@ export default function PartnerOfferPage() {
 
             {offer.partner_type === PARTNER_OFFER_TYPES.REGIONAL_DIVISION && (
               <div className="space-y-1.5">
-                <Label>{ar ? 'رمز الإقليم / المنطقة المستهدفة' : 'Target Region Code'}</Label>
+                <Label>{t('partnerOffer.regionCodeLabel', 'Target Region Code')}</Label>
                 <Input
                   dir="ltr"
                   value={form.region_code}
@@ -650,7 +956,7 @@ export default function PartnerOfferPage() {
             )}
 
             <div className="space-y-1.5">
-              <Label>{ar ? 'ملاحظات إضافية أو خطة العمل' : 'Additional Notes / Operating Plan'}</Label>
+              <Label>{t('partnerOffer.notesLabel', 'Additional Notes / Operating Plan')}</Label>
               <Textarea
                 rows={3}
                 value={form.notes}
@@ -659,22 +965,27 @@ export default function PartnerOfferPage() {
               />
             </div>
 
-            {/* Verification Document Uploader */}
-            <div className="space-y-3 rounded-xl border border-slate-200 dark:border-slate-800 p-4 bg-slate-50/50 dark:bg-slate-950/40">
+            {/* Verification Documents Section */}
+            <div className="space-y-4 rounded-xl border border-slate-200 dark:border-slate-800 p-4 bg-slate-50/50 dark:bg-slate-950/40">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                  {ar ? 'مستندات التوثيق (JPG / PNG / WebP / PDF — حتى 10MB)' : 'Verification Documents (JPG / PNG / WebP / PDF — max 10MB)'}
+                  {t(
+                    'partnerOffer.docsTitle',
+                    'Verification Documents (JPG / PNG / WebP / PDF — max 10MB)'
+                  )}
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {ar
-                    ? 'إلزامي: صورة الوجه الأمامي للهوية + صورة الوجه الخلفي للهوية أو سيلفي مع الهوية.'
-                    : 'Required: Front side of ID/Passport AND Back side or Selfie holding ID.'}
+                  {t(
+                    'partnerOffer.docsHint',
+                    'Required: Front side of ID/Passport (upload) AND a live selfie holding your ID captured directly through the FAMO camera.'
+                  )}
                 </p>
               </div>
 
+              {/* Uploadable document slots (id_front, business_proof, supporting) */}
               {canEditForm && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {spec.requiredDocuments.map((slot) => (
+                  {uploadableSlots.map((slot) => (
                     <label
                       key={slot.key}
                       className={`flex items-center justify-between gap-2 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 cursor-pointer hover:border-indigo-400 transition ${
@@ -687,7 +998,7 @@ export default function PartnerOfferPage() {
                           {slot.required ? ' *' : ''}
                         </div>
                         <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                          {ar ? 'اضغط لاختيار ملف' : 'Click to upload'}
+                          {t('partnerOffer.clickToUpload', 'Click to upload')}
                         </div>
                       </div>
                       {uploadingKey === slot.key ? (
@@ -706,8 +1017,137 @@ export default function PartnerOfferPage() {
                 </div>
               )}
 
+              {/* Dedicated FAMO Live Camera Selfie Card (ZERO gallery upload allowed) */}
+              <div className="rounded-xl border border-indigo-200 dark:border-indigo-800/80 bg-white dark:bg-slate-900 p-4 space-y-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="space-y-0.5 min-w-0">
+                    <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                      <Camera className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                      {t(
+                        'partnerOffer.selfieCameraTitle',
+                        'Live Selfie Holding ID (FAMO Camera Only) *'
+                      )}
+                    </h4>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                      {t(
+                        'partnerOffer.selfieCameraHint',
+                        'For identity protection, gallery uploads are disabled. Take a clear live photo holding your ID beside your face using the FAMO camera.'
+                      )}
+                    </p>
+                  </div>
+                  <Badge
+                    variant="outline"
+                    className="text-[10px] border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200 shrink-0"
+                  >
+                    <Lock className="w-3 h-3 me-1" />
+                    {t(
+                      'partnerOffer.galleryDisabledHint',
+                      'Live camera capture required — gallery upload disabled'
+                    )}
+                  </Badge>
+                </div>
+
+                {cameraError && (
+                  <div className="rounded-lg border border-rose-200 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/40 px-3 py-2 text-xs text-rose-700 dark:text-rose-200">
+                    {cameraError}
+                  </div>
+                )}
+
+                {cameraActive && (
+                  <div className="space-y-3">
+                    <div className="relative rounded-xl overflow-hidden bg-black aspect-video max-w-md mx-auto border border-indigo-400/60">
+                      <video
+                        ref={videoRef}
+                        autoPlay
+                        playsInline
+                        muted
+                        className="w-full h-full object-cover scale-x-[-1]"
+                      />
+                      {/* Face + ID alignment guide */}
+                      <div className="pointer-events-none absolute inset-0 flex items-center justify-center gap-4 p-4">
+                        <div className="w-28 h-36 sm:w-32 sm:h-40 rounded-full border-2 border-dashed border-emerald-400/80 shadow-[0_0_0_9999px_rgba(0,0,0,0.28)]" />
+                        <div className="w-24 h-16 sm:w-28 sm:h-20 rounded-lg border-2 border-dashed border-sky-300/90" />
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      <Button
+                        type="button"
+                        onClick={captureSelfieFrame}
+                        disabled={uploadingSelfie}
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
+                      >
+                        <Camera className="w-4 h-4" />
+                        {t('partnerOffer.capturePhoto', 'Capture Photo')}
+                      </Button>
+                      <Button type="button" variant="outline" onClick={stopCamera}>
+                        {t('partnerOffer.cancelCamera', 'Cancel')}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {!cameraActive && uploadingSelfie && (
+                  <div className="flex items-center justify-center gap-2 py-4 text-xs font-semibold text-indigo-600 dark:text-indigo-300">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    {t('partnerOffer.uploadingSelfie', 'Uploading live selfie...')}
+                  </div>
+                )}
+
+                {!cameraActive && !uploadingSelfie && liveSelfieDoc && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50/60 dark:border-emerald-800 dark:bg-emerald-950/30 p-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {selfiePreviewUrl && (
+                        <img
+                          src={selfiePreviewUrl}
+                          alt="Live selfie"
+                          className="w-16 h-12 rounded-lg object-cover border border-emerald-300 dark:border-emerald-700 shrink-0"
+                        />
+                      )}
+                      <div className="min-w-0">
+                        <Badge
+                          variant="outline"
+                          className="border-emerald-300 bg-emerald-100 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-200 text-[10px] gap-1"
+                        >
+                          <ShieldCheck className="w-3 h-3" />
+                          {t(
+                            'partnerOffer.cameraCapturedBadge',
+                            'Captured via FAMO Live Camera'
+                          )}
+                        </Badge>
+                        <div className="text-[11px] text-slate-600 dark:text-slate-300 truncate mt-0.5">
+                          {liveSelfieDoc.file_name}
+                        </div>
+                      </div>
+                    </div>
+                    {canEditForm && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={startLiveCamera}
+                        className="border-indigo-300 text-indigo-700 dark:border-indigo-700 dark:text-indigo-200 gap-1.5"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        {t('partnerOffer.retakePhoto', 'Retake with FAMO Camera')}
+                      </Button>
+                    )}
+                  </div>
+                )}
+
+                {!cameraActive && !uploadingSelfie && !liveSelfieDoc && canEditForm && (
+                  <Button
+                    type="button"
+                    onClick={startLiveCamera}
+                    className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white gap-2"
+                  >
+                    <Camera className="w-4 h-4" />
+                    {t('partnerOffer.openFamoCamera', 'Open FAMO Camera')}
+                  </Button>
+                )}
+              </div>
+
               {documents.length > 0 && (
-                <div className="space-y-2 pt-2">
+                <div className="space-y-2 pt-1">
                   {documents.map((doc, idx) => (
                     <div
                       key={`${doc.path}-${idx}`}
@@ -718,9 +1158,24 @@ export default function PartnerOfferPage() {
                         <span className="truncate font-medium text-slate-800 dark:text-slate-200">
                           {doc.file_name || doc.doc_type}
                         </span>
+                        {String(doc.captured_via || '').toLowerCase() === 'famo_live_camera' && (
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-200 shrink-0"
+                          >
+                            <ShieldCheck className="w-3 h-3 me-1" />
+                            FAMO Camera
+                          </Badge>
+                        )}
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
-                        <Button type="button" variant="ghost" size="sm" className="h-7 px-2" onClick={() => handlePreviewDoc(doc)}>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 px-2"
+                          onClick={() => handlePreviewDoc(doc)}
+                        >
                           <ExternalLink className="w-3.5 h-3.5" />
                         </Button>
                         {canEditForm && (
@@ -745,14 +1200,17 @@ export default function PartnerOfferPage() {
             <label className="flex items-start gap-2.5 cursor-pointer select-none">
               <Checkbox
                 checked={form.terms_accepted}
-                onCheckedChange={(checked) => setForm((p) => ({ ...p, terms_accepted: Boolean(checked) }))}
+                onCheckedChange={(checked) =>
+                  setForm((p) => ({ ...p, terms_accepted: Boolean(checked) }))
+                }
                 disabled={!canEditForm || submitting}
                 className="mt-0.5"
               />
               <span className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                {ar
-                  ? 'أقرّ بأنني قرأت كامل السياسات والشروط ونسب العمولات المذكورة أعلاه وأوافق عليها، كما أقرّ بصحة جميع البيانات والمستندات المرفقة.'
-                  : 'I confirm that I have read and accept all policies, terms, and commission rates above, and certify that all submitted information and documents are accurate.'}
+                {t(
+                  'partnerOffer.termsAccept',
+                  'I confirm that I have read and accept all policies, terms, and commission rates above, and certify that all submitted information and documents are accurate.'
+                )}
               </span>
             </label>
 
@@ -760,17 +1218,17 @@ export default function PartnerOfferPage() {
               <div className="flex justify-end pt-2">
                 <Button
                   type="submit"
-                  disabled={submitting || Boolean(uploadingKey)}
+                  disabled={submitting || Boolean(uploadingKey) || uploadingSelfie}
                   className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2 px-6"
                 >
-                  {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                  {submitting ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Send className="w-4 h-4" />
+                  )}
                   {offer.status === 'rejected'
-                    ? ar
-                      ? 'إعادة إرسال الطلب للمراجعة'
-                      : 'Resubmit Application'
-                    : ar
-                      ? 'إرسال الطلب والمستندات للإدارة'
-                      : 'Submit Application & Documents'}
+                    ? t('partnerOffer.resubmitBtn', 'Resubmit Application')
+                    : t('partnerOffer.submitBtn', 'Submit Application & Documents')}
                 </Button>
               </div>
             )}

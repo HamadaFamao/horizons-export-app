@@ -47,7 +47,12 @@ import AdminUserLookupField from '@/components/admin/AdminUserLookupField';
 import AdminDualTrackPanel from '@/components/admin/AdminDualTrackPanel';
 import AdminRegionalDivisionsPanel from '@/components/admin/AdminRegionalDivisionsPanel';
 import AdminPartnerOffersPanel from '@/components/admin/AdminPartnerOffersPanel';
-import { adminMergeAgencies, isArabicLocale } from '@/lib/agencyPoliciesRegistry';
+import { PartnerTypeBadge } from '@/components/partner/PartnerPolicyDocument';
+import {
+  adminListPartnerOffers,
+  adminMergeAgencies,
+  isArabicLocale,
+} from '@/lib/agencyPoliciesRegistry';
 import { useWithdrawalCycleStatus } from '@/hooks/useWithdrawalCycleStatus';
 import {
   AGENCY_TRACKS,
@@ -157,6 +162,8 @@ export default function AdminAgencies() {
   const [offersRefreshKey, setOffersRefreshKey] = useState(0);
   const [offersOpenSendReq, setOffersOpenSendReq] = useState(0);
   const [submittedOffersCount, setSubmittedOffersCount] = useState(0);
+  const [submittedPartnerOffers, setSubmittedPartnerOffers] = useState([]);
+  const [reviewOfferIdToOpen, setReviewOfferIdToOpen] = useState(null);
 
   // Manage Agency Track & Override
   const [editTrackType, setEditTrackType] = useState(AGENCY_TRACKS.CREATOR_MANAGEMENT);
@@ -339,10 +346,21 @@ export default function AdminAgencies() {
     fetchOpenCycles();
   }, [statusFilter, trackFilter, searchTerm]);
 
+  const fetchSubmittedPartnerOffers = useCallback(async () => {
+    try {
+      const rows = await adminListPartnerOffers({ status: 'submitted', partnerType: 'all' });
+      setSubmittedPartnerOffers(rows);
+      setSubmittedOffersCount(rows.length);
+    } catch (e) {
+      console.error('fetchSubmittedPartnerOffers error:', e);
+    }
+  }, []);
+
   useEffect(() => {
     fetchFamilyRequests();
     fetchRechargeAgents();
-  }, [fetchFamilyRequests, fetchRechargeAgents]);
+    fetchSubmittedPartnerOffers();
+  }, [fetchFamilyRequests, fetchRechargeAgents, fetchSubmittedPartnerOffers]);
 
   useEffect(() => {
     if (page === 0) return;
@@ -1134,14 +1152,17 @@ export default function AdminAgencies() {
   }, [rechargeAgents, agentSearch]);
 
   const refreshActiveTab = () => {
-    if (activeTab === 'requests') fetchFamilyRequests();
-    else if (activeTab === 'recharge_agents') fetchRechargeAgents();
+    if (activeTab === 'requests') {
+      fetchFamilyRequests();
+      fetchSubmittedPartnerOffers();
+    } else if (activeTab === 'recharge_agents') fetchRechargeAgents();
     else if (activeTab === 'dual_track') setDualTrackRefreshKey((k) => k + 1);
     else if (activeTab === 'divisions') {
       fetchAgencies(page);
       fetchRechargeAgents();
     } else if (activeTab === 'offers') {
       setOffersRefreshKey((k) => k + 1);
+      fetchSubmittedPartnerOffers();
     } else {
       fetchAgencies(page);
       fetchOpenCycles();
@@ -1341,7 +1362,14 @@ export default function AdminAgencies() {
           </TabsTrigger>
           <TabsTrigger value="requests" className="gap-1.5">
             <ShieldCheck className="w-4 h-4" />
-            {t('phase6.admin.tab_family_requests', { defaultValue: 'Family Creation Requests' })} ({pendingFamilyReqCount})
+            {t('phase6.admin.tab_family_requests', { defaultValue: 'Family Creation Requests' })}
+            {pendingFamilyReqCount + submittedOffersCount > 0 ? (
+              <span className="ms-1 rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white leading-none">
+                {pendingFamilyReqCount + submittedOffersCount}
+              </span>
+            ) : (
+              <span>(0)</span>
+            )}
           </TabsTrigger>
           <TabsTrigger value="recharge_agents" className="gap-1.5">
             <Store className="w-4 h-4" />
@@ -1358,7 +1386,11 @@ export default function AdminAgencies() {
           <TabsTrigger value="offers" className="gap-1.5">
             <FileText className="w-4 h-4" />
             {isAr ? 'العروض ونماذج التوثيق' : 'Partner Offers & Forms'}
-            {submittedOffersCount > 0 ? ` (${submittedOffersCount})` : ''}
+            {submittedOffersCount > 0 && (
+              <span className="ms-1 rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white leading-none">
+                {submittedOffersCount}
+              </span>
+            )}
           </TabsTrigger>
         </TabsList>
 
@@ -1663,13 +1695,97 @@ export default function AdminAgencies() {
           </div>
         </TabsContent>
 
-        {/* TAB 2: FAMILY CREATION REQUESTS */}
+        {/* TAB 2: FAMILY CREATION REQUESTS + SUBMITTED PARTNER ESTABLISHMENT APPLICATIONS */}
         <TabsContent value="requests" className="space-y-4 mt-4">
+          {submittedPartnerOffers.length > 0 && (
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-amber-600" />
+                  {isAr
+                    ? 'طلبات تأسيس الشركاء والإدارات الإقليمية (بانتظار الاعتماد)'
+                    : 'Partner & Regional Division Establishment Applications (Pending HQ)'}
+                  <span className="rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                    {submittedPartnerOffers.length}
+                  </span>
+                </h2>
+              </div>
+              <div className="space-y-2.5">
+                {submittedPartnerOffers.map((offer) => {
+                  const docsCount = Array.isArray(offer.document_paths) ? offer.document_paths.length : 0;
+                  const applicantName =
+                    offer.recipient_profile?.name ||
+                    offer.recipient_name ||
+                    offer.applicant_data?.full_name ||
+                    '—';
+                  const applicantPid =
+                    offer.applicant_data?.applicant_profile_id ||
+                    offer.recipient_profile?.profile_id ||
+                    offer.recipient_profile_id ||
+                    '—';
+                  return (
+                    <div
+                      key={offer.id}
+                      className="bg-amber-50/70 dark:bg-amber-950/25 rounded-xl border border-amber-300 dark:border-amber-800/80 p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm"
+                    >
+                      <div className="flex items-start gap-3 min-w-0">
+                        <img
+                          src={offer.recipient_profile?.avatar_url || DEFAULT_AVATAR}
+                          alt={applicantName}
+                          className="w-11 h-11 rounded-full object-cover border border-amber-300 dark:border-amber-700 shrink-0"
+                          onError={(e) => {
+                            e.currentTarget.src = DEFAULT_AVATAR;
+                          }}
+                        />
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-bold text-slate-900 dark:text-slate-100">
+                              {offer.applicant_data?.entity_name || '—'}
+                            </span>
+                            <PartnerTypeBadge partnerType={offer.partner_type} locale={i18n.language} short />
+                            {offer.source_division?.name && (
+                              <Badge
+                                variant="outline"
+                                className="text-[10px] border-indigo-300 bg-indigo-50 text-indigo-800 dark:border-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-200"
+                              >
+                                {isAr ? 'مرشّح من:' : 'Recruited by:'} {offer.source_division.name}
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="text-xs text-slate-600 dark:text-slate-300 flex items-center gap-2 flex-wrap">
+                            <span>
+                              {applicantName} (<span dir="ltr">#{applicantPid}</span>)
+                            </span>
+                            <span>• {isAr ? 'المستندات' : 'Docs'}: {docsCount}</span>
+                            {offer.submitted_at && (
+                              <span>• {new Date(offer.submitted_at).toLocaleDateString()}</span>
+                            )}
+                          </p>
+                        </div>
+                      </div>
+                      <Button
+                        size="sm"
+                        className="bg-amber-600 hover:bg-amber-700 text-white gap-1.5 shrink-0"
+                        onClick={() => {
+                          setReviewOfferIdToOpen(offer.id);
+                          handleTabChange('offers');
+                        }}
+                      >
+                        <ShieldCheck className="w-4 h-4" />
+                        {isAr ? 'مراجعة واعتماد' : 'Review & Approve'}
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {loadingRequests ? (
             <div className="py-16 flex justify-center">
               <Loader2 className="w-7 h-7 animate-spin text-indigo-600" />
             </div>
-          ) : familyRequests.length === 0 ? (
+          ) : familyRequests.length === 0 && submittedPartnerOffers.length === 0 ? (
             <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-10 text-center text-sm text-slate-500 dark:text-slate-400">
               {t('phase6.admin.family_req_empty', { defaultValue: 'No family creation requests yet.' })}
             </div>
@@ -1924,10 +2040,16 @@ export default function AdminAgencies() {
           <AdminPartnerOffersPanel
             refreshSignal={offersRefreshKey}
             openSendRequest={offersOpenSendReq}
-            onOffersCountChange={(submitted) => setSubmittedOffersCount(submitted)}
+            initialReviewOfferId={reviewOfferIdToOpen}
+            onInitialReviewHandled={() => setReviewOfferIdToOpen(null)}
+            onOffersCountChange={(submitted) => {
+              setSubmittedOffersCount(submitted);
+              fetchSubmittedPartnerOffers();
+            }}
             onEntityProvisioned={() => {
               fetchAgencies(0);
               fetchRechargeAgents();
+              fetchSubmittedPartnerOffers();
               setDualTrackRefreshKey((k) => k + 1);
             }}
           />

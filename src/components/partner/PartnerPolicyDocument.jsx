@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
   Building2,
@@ -79,7 +80,10 @@ export default function PartnerPolicyDocument({
   recipientName = null,
   expiresAt = null,
 }) {
+  const { t, i18n } = useTranslation();
   const ar = isArabicLocale(locale);
+  const isEn = String(locale || 'en').toLowerCase().startsWith('en');
+  const dir = typeof i18n.dir === 'function' ? i18n.dir(locale) : ar ? 'rtl' : 'ltr';
   const spec = getPartnerPolicySpec(partnerType, {
     locale,
     liveConfig,
@@ -99,7 +103,7 @@ export default function PartnerPolicyDocument({
 
   return (
     <article
-      dir={ar ? 'rtl' : 'ltr'}
+      dir={dir}
       className="w-full max-w-full min-w-0 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden print:shadow-none print:border-slate-300"
     >
       {/* Branded Brochure Header */}
@@ -113,7 +117,7 @@ export default function PartnerPolicyDocument({
             />
             <div>
               <div className="text-[11px] uppercase tracking-wider font-semibold text-white/80">
-                FAMO OFFICIAL PARTNER POLICY
+                {t('partnerOffer.docOfficialHeader', 'FAMO OFFICIAL PARTNER POLICY')}
               </div>
               <div className="text-sm font-medium text-white/90">{spec.badge}</div>
             </div>
@@ -125,7 +129,7 @@ export default function PartnerPolicyDocument({
         </div>
 
         <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold mt-5 leading-tight break-words">
-          {offerTitle || spec.label}
+          {offerTitle || t(`partnerOffer.type_${partnerType}`, spec.label)}
         </h1>
         <p className="text-sm md:text-base text-white/85 mt-2 max-w-3xl leading-relaxed break-words">
           {spec.subtitle}
@@ -135,24 +139,34 @@ export default function PartnerPolicyDocument({
           <div className="mt-5 flex flex-wrap gap-2 text-xs">
             {recipientName && (
               <span className="rounded-lg bg-white/15 px-3 py-1.5 border border-white/20">
-                {ar ? `موجّه إلى: ${recipientName}` : `Prepared for: ${recipientName}`}
+                {t('partnerOffer.docPreparedFor', {
+                  name: recipientName,
+                  defaultValue: `Prepared for: ${recipientName}`,
+                })}
               </span>
             )}
             {customRegion && (
               <span className="rounded-lg bg-white/15 px-3 py-1.5 border border-white/20">
-                {ar ? `النطاق الإقليمي: ${customRegion}` : `Region: ${customRegion}`}
+                {t('partnerOffer.docRegion', {
+                  region: customRegion,
+                  defaultValue: `Region: ${customRegion}`,
+                })}
               </span>
             )}
             {customCountries && (
               <span className="rounded-lg bg-white/15 px-3 py-1.5 border border-white/20" dir="ltr">
-                {ar ? `الدول: ${customCountries}` : `Countries: ${customCountries}`}
+                {t('partnerOffer.docCountries', {
+                  countries: customCountries,
+                  defaultValue: `Countries: ${customCountries}`,
+                })}
               </span>
             )}
             {expiresAt && (
               <span className="rounded-lg bg-white/15 px-3 py-1.5 border border-white/20">
-                {ar
-                  ? `صالح حتى: ${new Date(expiresAt).toLocaleDateString('ar-EG')}`
-                  : `Valid until: ${new Date(expiresAt).toLocaleDateString('en-US')}`}
+                {t('partnerOffer.docValidUntil', {
+                  date: new Date(expiresAt).toLocaleDateString(locale || 'en-US'),
+                  defaultValue: `Valid until: ${new Date(expiresAt).toLocaleDateString('en-US')}`,
+                })}
               </span>
             )}
           </div>
@@ -160,6 +174,14 @@ export default function PartnerPolicyDocument({
       </div>
 
       <div className="min-w-0 p-4 sm:p-6 md:p-8 space-y-6 sm:space-y-7">
+        {!ar && !isEn && (
+          <div className="print:hidden rounded-lg border border-sky-200 bg-sky-50/70 dark:border-sky-800 dark:bg-sky-950/30 px-3.5 py-2 text-xs text-sky-900 dark:text-sky-200">
+            {t(
+              'partnerOffer.docLegalEnglishNote',
+              'Official policy clauses are presented in English for legal consistency. Use the language switcher above to translate the interface and form.'
+            )}
+          </div>
+        )}
         {/* Executive Summary */}
         <section className={`min-w-0 rounded-xl border p-4 md:p-5 ${accent.card}`}>
           <p className="text-sm md:text-[15px] text-slate-800 dark:text-slate-100 leading-relaxed break-words">
@@ -183,7 +205,7 @@ export default function PartnerPolicyDocument({
         {/* Commission Highlights */}
         <section className="min-w-0 space-y-3">
           <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 break-words">
-            {ar ? 'ملخص العمولات والمزايا المالية' : 'Commission & Financial Highlights'}
+            {t('partnerOffer.docCommissionsHeading', 'Commission & Financial Highlights')}
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 min-w-0">
             {spec.commissionHighlights.map((item, idx) => (
@@ -289,7 +311,9 @@ export default function PartnerPolicyDocument({
           <section className="min-w-0 space-y-3 rounded-xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 break-inside-avoid">
             <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2 min-w-0">
               <ShieldCheck className={`w-4 h-4 shrink-0 ${accent.text}`} />
-              <span className="min-w-0 break-words">{ar ? 'مسؤوليات ومهام الشريك' : 'Partner Responsibilities'}</span>
+              <span className="min-w-0 break-words">
+                {t('partnerOffer.docResponsibilitiesHeading', 'Partner Responsibilities')}
+              </span>
             </h3>
             <ul className="space-y-2 text-sm text-slate-700 dark:text-slate-300 min-w-0">
               {spec.responsibilities.map((item, idx) => (
@@ -304,7 +328,9 @@ export default function PartnerPolicyDocument({
           <section className="min-w-0 space-y-3 rounded-xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 break-inside-avoid">
             <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2 min-w-0">
               <FileCheck2 className={`w-4 h-4 shrink-0 ${accent.text}`} />
-              <span className="min-w-0 break-words">{ar ? 'الشروط والأحكام العامة' : 'Terms & Conditions'}</span>
+              <span className="min-w-0 break-words">
+                {t('partnerOffer.docTermsHeading', 'Terms & Conditions')}
+              </span>
             </h3>
             <ul className="space-y-2 text-sm text-slate-700 dark:text-slate-300 min-w-0">
               {spec.termsAndConditions.map((item, idx) => (
@@ -321,7 +347,9 @@ export default function PartnerPolicyDocument({
         <section className="min-w-0 space-y-3 rounded-xl border border-amber-200/80 bg-amber-50/40 dark:border-amber-900/70 dark:bg-amber-950/20 p-4 sm:p-5 break-inside-avoid">
           <h3 className="text-sm sm:text-base font-bold text-amber-900 dark:text-amber-200 flex items-center gap-2 min-w-0">
             <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-            <span className="min-w-0 break-words">{ar ? 'السياسات المحظورة والامتثال' : 'Compliance & Prohibited Actions'}</span>
+            <span className="min-w-0 break-words">
+              {t('partnerOffer.docComplianceHeading', 'Compliance & Prohibited Actions')}
+            </span>
           </h3>
           <ul className="space-y-1.5 text-sm text-amber-950/90 dark:text-amber-100/90 list-disc ps-5 min-w-0">
             {spec.prohibitedActions.map((item, idx) => (
@@ -333,7 +361,7 @@ export default function PartnerPolicyDocument({
         {/* Required Verification Documents */}
         <section className="min-w-0 space-y-2.5 break-inside-avoid">
           <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 break-words">
-            {ar ? 'مستندات التوثيق المطلوبة مع النموذج' : 'Required Verification Documents'}
+            {t('partnerOffer.docRequiredDocsHeading', 'Required Verification Documents')}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 min-w-0">
             {spec.requiredDocuments.map((doc) => (

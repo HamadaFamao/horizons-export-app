@@ -9,6 +9,10 @@ import {
   getPayoutMethodLabel,
   getWithdrawalStatusLabel,
 } from '../src/lib/rechargeAgentCompensation.js';
+import {
+  applyCountryDialCodeToPhone,
+  getDialCodeForCountry,
+} from '../src/lib/countryDialCodes.js';
 
 const ROOT = path.resolve(process.cwd());
 
@@ -1361,4 +1365,77 @@ test('partner offer RPCs qualify extensions.gen_random_bytes and support recruit
   assert.match(adminOffers, /owner_already_in_family/);
   assert.match(adminOffers, /rejection_reason_required/);
   assert.match(adminOffers, /already_approved/);
+});
+
+test('direct-only partner invites, 21-language form, #ID field, auto dial codes, live FAMO camera & HQ Admin surfacing', () => {
+  // 1. Country dial codes helper
+  assert.equal(getDialCodeForCountry('SA'), '+966');
+  assert.equal(getDialCodeForCountry('NO'), '+47');
+  assert.equal(getDialCodeForCountry('EG'), '+20');
+  assert.equal(getDialCodeForCountry('AE'), '+971');
+  assert.equal(getDialCodeForCountry('US'), '+1');
+  assert.equal(applyCountryDialCodeToPhone('', 'EG', 'SA'), '+20 ');
+  assert.equal(applyCountryDialCodeToPhone('+966 551234567', 'EG', 'SA'), '+20 551234567');
+  assert.equal(applyCountryDialCodeToPhone('+47 91234567', 'AE', 'NO'), '+971 91234567');
+  assert.equal(applyCountryDialCodeToPhone('0551234567', 'SA', ''), '+966 551234567');
+
+  // 2. Migration contracts + zero Arabic in SQL
+  const mig = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20270101030000_direct_only_partner_offers_and_live_camera_kyc.sql'),
+    'utf8'
+  );
+  assert.ok(!/[\u0600-\u06FF]/.test(mig), 'Migration 20270101030000 must be English-only');
+  assert.match(mig, /recipient_profile_id_required/);
+  assert.match(mig, /recipient_required/);
+  assert.match(mig, /open_links_disabled/);
+  assert.match(mig, /live_camera_selfie_required/);
+  assert.match(mig, /famo_live_camera/);
+  assert.match(mig, /applicant_profile_id/);
+
+  // 3. All 21 locales contain valid partnerOffer translations
+  const localesDir = path.join(ROOT, 'src/locales');
+  const localeFiles = fs.readdirSync(localesDir).filter((f) => f.endsWith('.json'));
+  assert.equal(localeFiles.length, 21, 'Expected all 21 locale files');
+  for (const file of localeFiles) {
+    const parsed = JSON.parse(fs.readFileSync(path.join(localesDir, file), 'utf8'));
+    assert.ok(parsed.partnerOffer?.formTitle, `${file} missing partnerOffer.formTitle`);
+    assert.ok(parsed.partnerOffer?.openFamoCamera, `${file} missing partnerOffer.openFamoCamera`);
+    assert.ok(parsed.partnerOffer?.accountIdLabel, `${file} missing partnerOffer.accountIdLabel`);
+  }
+
+  // 4. PartnerOfferPage uses 21-language LanguageSwitcher, #ID display, auto dial code, live camera only for id_selfie
+  const page = fs.readFileSync(path.join(ROOT, 'src/pages/PartnerOfferPage.jsx'), 'utf8');
+  assert.match(page, /<LanguageSwitcher/);
+  assert.ok(!page.includes('const [docLang, setDocLang]'), 'Binary docLang toggle must be removed');
+  assert.match(page, /resolvedAccountProfileId/);
+  assert.match(page, /applyCountryDialCodeToPhone/);
+  assert.match(page, /getUserMedia/);
+  assert.match(page, /famo_live_camera/);
+  assert.match(page, /slot\.key !== 'id_selfie'/);
+
+  // 5. Open Link mode removed from both DivisionRecruitPartnersTab & AdminPartnerOffersPanel
+  const recruit = fs.readFileSync(path.join(ROOT, 'src/components/partner/DivisionRecruitPartnersTab.jsx'), 'utf8');
+  assert.ok(!recruit.includes('value="open"'), 'DivisionRecruitPartnersTab must remove open-link mode');
+  assert.ok(!recruit.includes("useState('open')"), 'DivisionRecruitPartnersTab must not default to open mode');
+
+  const adminOffers = fs.readFileSync(path.join(ROOT, 'src/components/admin/AdminPartnerOffersPanel.jsx'), 'utf8');
+  assert.ok(!adminOffers.includes('open_link_mode'), 'AdminPartnerOffersPanel must remove open_link_mode');
+  assert.match(adminOffers, /initialReviewOfferId/);
+  assert.match(adminOffers, /famo_live_camera/);
+
+  // 6. HQ Admin surfacing + Notification routing
+  const adminAgencies = fs.readFileSync(path.join(ROOT, 'src/pages/admin/AdminAgencies.jsx'), 'utf8');
+  assert.match(adminAgencies, /submittedPartnerOffers/);
+  assert.match(adminAgencies, /fetchSubmittedPartnerOffers/);
+  assert.match(adminAgencies, /reviewOfferIdToOpen/);
+  assert.match(adminAgencies, /Review & Approve/);
+
+  const adminLayout = fs.readFileSync(path.join(ROOT, 'src/pages/admin/AdminLayout.jsx'), 'utf8');
+  assert.match(adminLayout, /pendingAgencyAppsCount/);
+  assert.match(adminLayout, /partner_onboarding_offers/);
+
+  const bell = fs.readFileSync(path.join(ROOT, 'src/components/NotificationBell.jsx'), 'utf8');
+  assert.match(bell, /partner_offer_submitted/);
+  assert.match(bell, /\/admin\/agencies\?tab=offers/);
+  assert.match(bell, /partner_offer_reviewed/);
 });

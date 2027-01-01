@@ -78,6 +78,8 @@ const TYPE_ICON = {
 export default function AdminPartnerOffersPanel({
   refreshSignal = 0,
   openSendRequest = 0,
+  initialReviewOfferId = null,
+  onInitialReviewHandled = null,
   onOffersCountChange = null,
   onEntityProvisioned = null,
 }) {
@@ -105,8 +107,7 @@ export default function AdminPartnerOffersPanel({
   const [recipientUser, setRecipientUser] = useState(null);
   const [sendForm, setSendForm] = useState({
     partner_type: PARTNER_OFFER_TYPES.CREATOR_MANAGEMENT,
-    open_link_mode: false,
-    offer_language: ar ? 'ar' : 'en',
+    offer_language: 'en',
     offer_title: '',
     expires_days: '30',
     send_dm: true,
@@ -171,13 +172,23 @@ export default function AdminPartnerOffersPanel({
     }
   }, [openSendRequest]);
 
+  useEffect(() => {
+    if (!initialReviewOfferId || loading || offers.length === 0) return;
+    const match = offers.find((o) => o.id === initialReviewOfferId);
+    if (match) {
+      openReviewModal(match);
+      if (typeof onInitialReviewHandled === 'function') {
+        onInitialReviewHandled();
+      }
+    }
+  }, [initialReviewOfferId, loading, offers, onInitialReviewHandled]);
+
   const openSendModal = (partnerType) => {
     setSendResult(null);
     setRecipientUser(null);
     setSendForm({
       partner_type: partnerType || PARTNER_OFFER_TYPES.CREATOR_MANAGEMENT,
-      open_link_mode: false,
-      offer_language: ar ? 'ar' : 'en',
+      offer_language: 'en',
       offer_title: '',
       expires_days: '30',
       send_dm: true,
@@ -204,9 +215,9 @@ export default function AdminPartnerOffersPanel({
   const handleSendOffer = async (e) => {
     e.preventDefault();
     if (sending) return;
-    if (!sendForm.open_link_mode && !recipientUser?.id && !recipientUser?.profile_id) {
+    if (!recipientUser?.id && !recipientUser?.profile_id) {
       toast({
-        title: ar ? 'اختر المستخدم المستلم أو فعّل خيار الرابط المفتوح' : 'Select a recipient user or enable Open Link mode',
+        title: ar ? 'اختر حساب المستخدم المستلم (#ID)' : 'Select a recipient FAMO user (#ID)',
         variant: 'destructive',
       });
       return;
@@ -248,7 +259,7 @@ export default function AdminPartnerOffersPanel({
       locale: sendForm.offer_language,
       liveConfig,
       customTerms,
-      recipientName: sendForm.open_link_mode ? '' : recipientUser?.name || '',
+      recipientName: recipientUser?.name || '',
       expiresDays,
     }).trim();
 
@@ -256,13 +267,13 @@ export default function AdminPartnerOffersPanel({
     try {
       const res = await adminCreatePartnerOffer({
         partner_type: sendForm.partner_type,
-        recipient_user_id: sendForm.open_link_mode ? null : recipientUser?.id || null,
-        recipient_profile_id: sendForm.open_link_mode ? null : recipientUser?.profile_id || null,
+        recipient_user_id: recipientUser?.id || null,
+        recipient_profile_id: recipientUser?.profile_id || null,
         offer_title: sendForm.offer_title.trim() || null,
         offer_language: sendForm.offer_language,
         custom_terms: customTerms,
         expires_days: expiresDays,
-        send_dm: !sendForm.open_link_mode && Boolean(sendForm.send_dm),
+        send_dm: Boolean(sendForm.send_dm),
         dm_body: previewMsg,
       });
       setSendResult(res);
@@ -372,6 +383,12 @@ export default function AdminPartnerOffersPanel({
         already_approved: ar
           ? 'تم اعتماد هذا الطلب مسبقاً.'
           : 'This application has already been approved.',
+        live_camera_selfie_required: ar
+          ? 'يجب التقاط صورة السيلفي مع الهوية عبر كاميرا فامو المباشرة.'
+          : 'A live selfie captured via the FAMO camera is required.',
+        recipient_required: ar
+          ? 'الدعوة المباشرة لحساب مستخدم (#ID) إلزامية.'
+          : 'A direct FAMO recipient user (#ID) is required.',
       };
       toast({
         title: ar ? 'فشل تنفيذ القرار' : 'Review action failed',
@@ -824,44 +841,25 @@ export default function AdminPartnerOffersPanel({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 px-3 py-2">
-                <div>
-                  <div className="text-xs font-semibold">
-                    {ar ? 'إنشاء رابط مفتوح (بدون تحديد حساب مسبق)' : 'Create Open Link (no pre-bound user)'}
-                  </div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {ar
-                      ? 'مناسب لإرسال الرابط خارج التطبيق (واتساب / إيميل)'
-                      : 'Useful when sharing externally via WhatsApp or email'}
-                  </div>
-                </div>
-                <Switch
-                  checked={sendForm.open_link_mode}
-                  onCheckedChange={(v) => setSendForm((p) => ({ ...p, open_link_mode: v }))}
+              <div className="space-y-3">
+                <AdminUserLookupField
+                  label={ar ? 'الوكيل المرتقب (الاسم أو #ID) *' : 'Prospective Partner (Name or #ID) *'}
+                  valueUser={recipientUser}
+                  disabled={sending}
+                  onSelect={(u) => setRecipientUser(u)}
                 />
-              </div>
-
-              {!sendForm.open_link_mode && (
-                <div className="space-y-3">
-                  <AdminUserLookupField
-                    label={ar ? 'الوكيل المرتقب (الاسم أو #ID)' : 'Prospective Partner (Name or #ID)'}
-                    valueUser={recipientUser}
-                    disabled={sending}
-                    onSelect={(u) => setRecipientUser(u)}
+                <div className="flex items-center justify-between rounded-lg border border-indigo-200 bg-indigo-50/40 dark:border-indigo-900 dark:bg-indigo-950/30 px-3 py-2">
+                  <span className="text-xs font-medium text-indigo-900 dark:text-indigo-200">
+                    {ar
+                      ? 'إرسال العرض والرابط تلقائياً في رسالة خاصة + رسائل فامو الرسمية'
+                      : 'Automatically send via private DM + FAMO System Inbox'}
+                  </span>
+                  <Switch
+                    checked={sendForm.send_dm}
+                    onCheckedChange={(v) => setSendForm((p) => ({ ...p, send_dm: v }))}
                   />
-                  <div className="flex items-center justify-between rounded-lg border border-indigo-200 bg-indigo-50/40 dark:border-indigo-900 dark:bg-indigo-950/30 px-3 py-2">
-                    <span className="text-xs font-medium text-indigo-900 dark:text-indigo-200">
-                      {ar
-                        ? 'إرسال العرض والرابط تلقائياً في رسالة خاصة + رسائل فامو الرسمية'
-                        : 'Automatically send via private DM + FAMO System Inbox'}
-                    </span>
-                    <Switch
-                      checked={sendForm.send_dm}
-                      onCheckedChange={(v) => setSendForm((p) => ({ ...p, send_dm: v }))}
-                    />
-                  </div>
                 </div>
-              )}
+              </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
@@ -987,13 +985,7 @@ export default function AdminPartnerOffersPanel({
                 </Button>
                 <Button type="submit" disabled={sending} className="bg-indigo-600 hover:bg-indigo-700 text-white gap-1.5">
                   {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                  {sendForm.open_link_mode
-                    ? ar
-                      ? 'إنشاء الرابط'
-                      : 'Create Link'
-                    : ar
-                      ? 'إرسال العرض الآن'
-                      : 'Send Offer Now'}
+                  {ar ? 'إرسال العرض الآن' : 'Send Offer Now'}
                 </Button>
               </DialogFooter>
             </form>
@@ -1044,6 +1036,7 @@ export default function AdminPartnerOffersPanel({
               {reviewOffer.applicant_data && Object.keys(reviewOffer.applicant_data).length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-slate-200 dark:border-slate-800 p-4 text-xs">
                   {[
+                    [ar ? 'رقم حساب فامو (#ID)' : 'FAMO Account #ID', reviewOffer.applicant_data.applicant_profile_id || reviewOffer.recipient_profile?.profile_id || reviewOffer.recipient_profile_id],
                     [ar ? 'الاسم القانوني' : 'Full Legal Name', reviewOffer.applicant_data.full_name],
                     [ar ? 'الاسم المقترح للكيان' : 'Proposed Entity Name', reviewOffer.applicant_data.entity_name],
                     [ar ? 'الدولة' : 'Country', reviewOffer.applicant_data.country_code],
@@ -1109,7 +1102,18 @@ export default function AdminPartnerOffersPanel({
                             </a>
                           )}
                           <div className="flex items-center justify-between gap-2 text-xs">
-                            <span className="truncate font-medium">{doc.file_name || doc.doc_type}</span>
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span className="truncate font-medium">{doc.file_name || doc.doc_type}</span>
+                              {String(doc.captured_via || '').toLowerCase() === 'famo_live_camera' && (
+                                <Badge
+                                  variant="outline"
+                                  className="text-[10px] border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-200 shrink-0"
+                                >
+                                  <ShieldCheck className="w-3 h-3 me-1" />
+                                  {ar ? 'كاميرا فامو' : 'FAMO Live Camera'}
+                                </Badge>
+                              )}
+                            </div>
                             {signedUrl && (
                               <Button asChild variant="outline" size="sm" className="h-7 px-2 shrink-0 gap-1">
                                 <a href={signedUrl} target="_blank" rel="noopener noreferrer">

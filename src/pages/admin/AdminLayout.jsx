@@ -55,6 +55,7 @@ const AdminLayout = () => {
   const [pendingPath, setPendingPath] = useState(null);
   const [pendingReportsCount, setPendingReportsCount] = useState(0);
   const [bannedAgenciesCount, setBannedAgenciesCount] = useState(0);
+  const [pendingAgencyAppsCount, setPendingAgencyAppsCount] = useState(0);
   const [pendingWithdrawalsCount, setPendingWithdrawalsCount] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -358,20 +359,38 @@ const AdminLayout = () => {
   }, []);
 
   useEffect(() => {
-    const fetchBannedAgenciesCount = async () => {
-      const { count } = await supabase
-        .from('agencies')
-        .select('*', { count: 'exact', head: true })
-        .eq('is_active', false);
-      setBannedAgenciesCount(count || 0);
+    const fetchAgencyCounts = async () => {
+      const [{ count: bannedCnt }, { count: offersCnt }, { count: famReqCnt }] = await Promise.all([
+        supabase.from('agencies').select('*', { count: 'exact', head: true }).eq('is_active', false),
+        supabase
+          .from('partner_onboarding_offers')
+          .select('*', { count: 'exact', head: true })
+          .eq('status', 'submitted'),
+        supabase
+          .from('family_creation_requests')
+          .select('*', { count: 'exact', head: true })
+          .eq('status', 'pending'),
+      ]);
+      setBannedAgenciesCount(bannedCnt || 0);
+      setPendingAgencyAppsCount((offersCnt || 0) + (famReqCnt || 0));
     };
 
-    fetchBannedAgenciesCount();
+    fetchAgencyCounts();
 
     const channel = supabase
-      .channel('agencies-banned-count')
+      .channel('agencies-pending-counts')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'agencies' }, () =>
-        fetchBannedAgenciesCount()
+        fetchAgencyCounts()
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'partner_onboarding_offers' },
+        () => fetchAgencyCounts()
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'family_creation_requests' },
+        () => fetchAgencyCounts()
       )
       .subscribe();
 
@@ -550,9 +569,9 @@ const AdminLayout = () => {
                         </span>
                       )}
                       {(item.href === '/admin/agencies' || item.href === 'agencies') &&
-                        bannedAgenciesCount > 0 && (
-                          <span className="ms-auto bg-rose-600 text-white text-xs font-bold px-2 py-0.5 rounded-full">
-                            {bannedAgenciesCount}
+                        pendingAgencyAppsCount + bannedAgenciesCount > 0 && (
+                          <span className="ms-auto bg-red-600 text-white text-xs font-bold px-2 py-0.5 rounded-full">
+                            {pendingAgencyAppsCount + bannedAgenciesCount}
                           </span>
                         )}
                       {item.href === 'withdrawals' && pendingWithdrawalsCount > 0 && (

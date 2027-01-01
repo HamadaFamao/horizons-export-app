@@ -345,6 +345,23 @@ export default function NotificationBell({ className }) {
       navigate('/partner/division');
       return;
     }
+    if (notif.entity_type === 'partner_offer_submitted') {
+      const isHqAdmin =
+        Boolean(user?.isadmin) ||
+        ['admin', 'manager', 'super_admin'].includes(String(user?.admin_role || '').toLowerCase()) ||
+        ['manager', 'super_admin'].includes(String(user?.staff_role || '').toLowerCase());
+      navigate(isHqAdmin ? '/admin/agencies?tab=offers' : '/partner/division');
+      return;
+    }
+    if (notif.entity_type === 'partner_offer') {
+      const offerMatch = String(notif.message || '').match(/\/partner-offer\/([a-f0-9]+)/i);
+      navigate(offerMatch ? `/partner-offer/${offerMatch[1]}` : '/messages/system');
+      return;
+    }
+    if (notif.entity_type === 'partner_offer_reviewed') {
+      navigate('/partner/division');
+      return;
+    }
     if (notif.type === 'ad_approved' || notif.type === 'ad_rejected') {
       navigate('/ads');
       return;
