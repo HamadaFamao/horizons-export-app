@@ -1563,3 +1563,30 @@ test('regional division portal includes agency/agent settings modal with direct 
   assert.match(recruit, /lastHandledNonceRef/);
   assert.match(recruit, /runUpgradeLookup/);
 });
+
+test('full-service agency dashboard isolates each agency capability into separate top-level tabs', () => {
+  const mgmt = fs.readFileSync(path.join(ROOT, 'src/components/family/FamilyManagement.jsx'), 'utf8');
+  assert.match(mgmt, /activeWorkspace/);
+  assert.match(mgmt, /showWorkspaceSwitcher/);
+  assert.match(mgmt, /handleWorkspaceChange/);
+  assert.match(mgmt, /isViewingAdWorkspace/);
+  assert.match(mgmt, /isViewingRechargeWorkspace/);
+  assert.match(mgmt, /Creator Family/);
+  assert.match(mgmt, /Advertising Agency/);
+  assert.match(mgmt, /Recharge Agency/);
+  assert.match(mgmt, /<RechargeAgentPanel embedded \/>/);
+  // Ensure Creator Family and Ad Agency team panels are mutually exclusive inside the members tab
+  assert.match(
+    mgmt,
+    /isViewingAdWorkspace \?\s*\(\s*<AdAgencyTeamPanel[\s\S]*?\)\s*:\s*\(\s*<AgencyMembersSection/
+  );
+
+  const recharge = fs.readFileSync(path.join(ROOT, 'src/pages/RechargeAgentPanel.jsx'), 'utf8');
+  assert.match(recharge, /export default function RechargeAgentPanel\(\{ embedded = false \} = \{\}\)/);
+
+  const profile = fs.readFileSync(path.join(ROOT, 'src/pages/ProfilePage.jsx'), 'utf8');
+  assert.match(profile, /<FamilyHome[\s\S]*?isRechargeAgent=\{isRechargeAgent\}[\s\S]*?agentPendingPayoutsCount=\{agentPendingPayoutsCount\}/);
+
+  const home = fs.readFileSync(path.join(ROOT, 'src/components/family/FamilyHome.jsx'), 'utf8');
+  assert.match(home, /<FamilyManagement[\s\S]*?isRechargeAgent=\{isRechargeAgent\}[\s\S]*?agentPendingPayoutsCount=\{agentPendingPayoutsCount\}/);
+});

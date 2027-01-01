@@ -816,6 +816,8 @@ export default function ProfilePage() {
         family={family}
         profile={profile}
         onProfileUpdate={handleProfileUpdate}
+        isRechargeAgent={isRechargeAgent}
+        agentPendingPayoutsCount={agentPendingPayoutsCount}
       />
     );
   }

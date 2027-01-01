@@ -119,7 +119,7 @@ const ORDER_STATUS_BADGE_MAP = {
     'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
 };
 
-export default function RechargeAgentPanel() {
+export default function RechargeAgentPanel({ embedded = false } = {}) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
   const navigate = useNavigate();
@@ -731,7 +731,11 @@ export default function RechargeAgentPanel() {
     return (
       <div
         dir={i18n.dir()}
-        className="min-h-screen bg-gray-50 dark:bg-slate-950 flex flex-col items-center justify-center p-4"
+        className={
+          embedded
+            ? 'py-12 flex flex-col items-center justify-center p-4'
+            : 'min-h-screen bg-gray-50 dark:bg-slate-950 flex flex-col items-center justify-center p-4'
+        }
       >
         <Loader2 className="w-8 h-8 animate-spin text-purple-600 mb-2" />
         <p className="text-gray-500 dark:text-slate-400">{t('s4.agency.agentPanel.loadingPanel')}</p>
@@ -743,7 +747,11 @@ export default function RechargeAgentPanel() {
     return (
       <div
         dir={i18n.dir()}
-        className="min-h-screen bg-gray-50 dark:bg-slate-950 flex flex-col items-center justify-center p-4"
+        className={
+          embedded
+            ? 'py-10 flex flex-col items-center justify-center p-4'
+            : 'min-h-screen bg-gray-50 dark:bg-slate-950 flex flex-col items-center justify-center p-4'
+        }
       >
         <div className="bg-white dark:bg-slate-900 p-8 rounded-2xl shadow-sm border border-red-100 dark:border-red-900/50 text-center max-w-md">
           <div className="w-16 h-16 bg-red-50 dark:bg-red-950/50 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -755,72 +763,120 @@ export default function RechargeAgentPanel() {
           <p className="text-gray-600 dark:text-slate-300 mb-6">
             {t(`s4.agency.agentPanel.errors.${errorCode}`)}
           </p>
-          <Button onClick={() => navigate('/profile')} className="w-full">
-            {t('s4.agency.agentPanel.returnToProfile')}
-          </Button>
+          {!embedded && (
+            <Button onClick={() => navigate('/profile')} className="w-full">
+              {t('s4.agency.agentPanel.returnToProfile')}
+            </Button>
+          )}
         </div>
       </div>
     );
   }
 
   return (
-    <div dir={i18n.dir()} className="min-h-screen bg-gray-50 dark:bg-slate-950 pb-20">
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-10 px-4 py-3 flex items-center justify-between shadow-sm">
-        <div className="flex items-center gap-3">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => navigate('/profile')}
-            aria-label={t('s4.agency.agentPanel.backAria')}
-            className="-ms-2 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-full"
-          >
-            <ArrowLeft className="w-5 h-5 rtl:rotate-180" />
-          </Button>
-          <h1 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-slate-100">
+    <div dir={i18n.dir()} className={embedded ? 'space-y-4' : 'min-h-screen bg-gray-50 dark:bg-slate-950 pb-20'}>
+      {embedded ? (
+        <div className="rounded-2xl border border-emerald-200/80 bg-white dark:bg-slate-900 dark:border-slate-800 px-3.5 py-3 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+          <h2 className="text-sm sm:text-base font-bold text-gray-900 dark:text-slate-100">
             {t('s4.agency.agentPanel.title')}
-          </h1>
+          </h2>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="default"
+              size="sm"
+              onClick={() => navigate('/recharge-agent/buy')}
+              className="bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-1.5 shadow-sm"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>{t('s4.agency.agentPanel.buyCoins')}</span>
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate('/recharge-agent/activity')}
+              className="text-indigo-600 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 flex items-center gap-1.5"
+            >
+              <History className="w-4 h-4" />
+              <span>{t('s4.agency.agentPanel.activity')}</span>
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate('/recharge-agent/withdrawals')}
+              className="text-indigo-600 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 flex items-center gap-1.5 relative"
+            >
+              <span className="hidden sm:inline">{t('s4.agency.agentPanel.assigned')}</span>
+              <span>{t('s4.agency.agentPanel.withdrawals')}</span>
+              <ArrowRight className="w-4 h-4 rtl:rotate-180" />
+              {pendingSplitsCount > 0 && (
+                <span className="absolute -top-2 -end-2 bg-red-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full min-w-[18px] text-center shadow-md animate-pulse">
+                  {pendingSplitsCount.toLocaleString(locale)}
+                </span>
+              )}
+            </Button>
+          </div>
         </div>
+      ) : (
+        <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-10 px-4 py-3 flex items-center justify-between shadow-sm">
+          <div className="flex items-center gap-3">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => navigate('/profile')}
+              aria-label={t('s4.agency.agentPanel.backAria')}
+              className="-ms-2 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-full"
+            >
+              <ArrowLeft className="w-5 h-5 rtl:rotate-180" />
+            </Button>
+            <h1 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-slate-100">
+              {t('s4.agency.agentPanel.title')}
+            </h1>
+          </div>
 
-        <div className="flex items-center gap-2">
-          <Button
-            variant="default"
-            size="sm"
-            onClick={() => navigate('/recharge-agent/buy')}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-1.5 shadow-sm"
-          >
-            <PlusCircle className="w-4 h-4" />
-            <span>{t('s4.agency.agentPanel.buyCoins')}</span>
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="default"
+              size="sm"
+              onClick={() => navigate('/recharge-agent/buy')}
+              className="bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-1.5 shadow-sm"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>{t('s4.agency.agentPanel.buyCoins')}</span>
+            </Button>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => navigate('/recharge-agent/activity')}
-            className="text-indigo-600 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 flex items-center gap-1.5"
-          >
-            <History className="w-4 h-4" />
-            <span>{t('s4.agency.agentPanel.activity')}</span>
-          </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate('/recharge-agent/activity')}
+              className="text-indigo-600 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 flex items-center gap-1.5"
+            >
+              <History className="w-4 h-4" />
+              <span>{t('s4.agency.agentPanel.activity')}</span>
+            </Button>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => navigate('/recharge-agent/withdrawals')}
-            className="text-indigo-600 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 flex items-center gap-1.5 relative"
-          >
-            <span className="hidden sm:inline">{t('s4.agency.agentPanel.assigned')}</span>
-            <span>{t('s4.agency.agentPanel.withdrawals')}</span>
-            <ArrowRight className="w-4 h-4 rtl:rotate-180" />
-            {pendingSplitsCount > 0 && (
-              <span className="absolute -top-2 -end-2 bg-red-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full min-w-[18px] text-center shadow-md animate-pulse">
-                {pendingSplitsCount.toLocaleString(locale)}
-              </span>
-            )}
-          </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate('/recharge-agent/withdrawals')}
+              className="text-indigo-600 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 flex items-center gap-1.5 relative"
+            >
+              <span className="hidden sm:inline">{t('s4.agency.agentPanel.assigned')}</span>
+              <span>{t('s4.agency.agentPanel.withdrawals')}</span>
+              <ArrowRight className="w-4 h-4 rtl:rotate-180" />
+              {pendingSplitsCount > 0 && (
+                <span className="absolute -top-2 -end-2 bg-red-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full min-w-[18px] text-center shadow-md animate-pulse">
+                  {pendingSplitsCount.toLocaleString(locale)}
+                </span>
+              )}
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
 
-      <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
+      <div className={embedded ? 'space-y-5' : 'max-w-3xl mx-auto px-4 py-6 space-y-6'}>
         {pendingSplitsCount > 0 && (
           <div className="rounded-2xl border-2 border-red-300 bg-red-50 dark:bg-red-950/40 dark:border-red-800 p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
             <div className="flex items-start gap-3 min-w-0">

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -7,8 +7,10 @@ import {
   CreditCard,
   Gem,
   Landmark,
+  Loader2,
   Megaphone,
   Settings,
+  Store,
   TrendingUp,
   Trophy,
   Users,
@@ -37,6 +39,8 @@ import {
 } from '@/lib/dualTrackAgency';
 import { supabase } from '@/lib/supabaseClient';
 import './family-management.css';
+
+const RechargeAgentPanel = lazy(() => import('@/pages/RechargeAgentPanel'));
 
 export function FamilyChatMode({ context, refresh }) {
   const { t } = useTranslation();
@@ -96,12 +100,58 @@ export function FamilyChatMode({ context, refresh }) {
   );
 }
 
-export default function FamilyManagement({ profile }) {
+export default function FamilyManagement({
+  profile,
+  isRechargeAgent: isRechargeAgentProp = null,
+  agentPendingPayoutsCount = 0,
+}) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
   const isAr = String(locale).toLowerCase().startsWith('ar');
-  const { family } = useAuth();
+  const { user, family } = useAuth();
   const { hash } = useLocation();
+
+  const [detectedRechargeAgent, setDetectedRechargeAgent] = useState(false);
+  const [detectedRechargePending, setDetectedRechargePending] = useState(0);
+
+  useEffect(() => {
+    if (isRechargeAgentProp !== null || !user?.id) return;
+    let active = true;
+    (async () => {
+      try {
+        const { data: raData } = await supabase
+          .from('recharge_agents')
+          .select('id')
+          .eq('user_id', user.id)
+          .eq('is_active', true)
+          .maybeSingle();
+        if (!active) return;
+        setDetectedRechargeAgent(Boolean(raData));
+        if (raData) {
+          try {
+            const { data: assignedSplits } = await supabase.rpc('get_recharge_agent_assigned_splits');
+            if (active) {
+              setDetectedRechargePending(
+                (assignedSplits || []).filter((s) => s.status === 'approved').length
+              );
+            }
+          } catch {
+            /* ignore badge count error */
+          }
+        }
+      } catch {
+        /* ignore */
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [isRechargeAgentProp, user?.id]);
+
+  const hasRechargeAgent =
+    isRechargeAgentProp !== null ? Boolean(isRechargeAgentProp) : detectedRechargeAgent;
+  const rechargePendingCount =
+    isRechargeAgentProp !== null ? Number(agentPendingPayoutsCount || 0) : detectedRechargePending;
 
   const agencyTypePreview = normalizeAgencyTrack(
     family?.agencyType || profile?.family_type || profile?.agency_type
@@ -114,7 +164,11 @@ export default function FamilyManagement({ profile }) {
     : false;
   const isPureAdPreview = hasAdPreview && !hasCreatorPreview;
 
+  const [activeWorkspace, setActiveWorkspace] = useState(() =>
+    isPureAdPreview ? 'ad' : 'creator'
+  );
   const [activeTab, setActiveTab] = useState(() => (isPureAdPreview ? 'ad_studio' : 'members'));
+  const lastTabByWorkspaceRef = useRef({ creator: 'members', ad: 'ad_studio' });
   const [adStudioSubTab, setAdStudioSubTab] = useState(null);
   const [pendingCounts, setPendingCounts] = useState({ store_requests: 0, creator_applications: 0, join_requests: 0, ad_studio_pending: 0, total: 0 });
   const [hubData, setHubData] = useState(null);
@@ -125,21 +179,68 @@ export default function FamilyManagement({ profile }) {
 
   const context = useFamilyChatContext(family?.id);
 
+  const handleWorkspaceChange = useCallback(
+    (nextWs) => {
+      if (activeWorkspace === 'creator' || activeWorkspace === 'ad') {
+        lastTabByWorkspaceRef.current[activeWorkspace] = activeTab;
+      }
+      setActiveWorkspace(nextWs);
+      if (nextWs === 'creator') {
+        setActiveTab(lastTabByWorkspaceRef.current.creator || 'members');
+      } else if (nextWs === 'ad') {
+        setActiveTab(lastTabByWorkspaceRef.current.ad || 'ad_studio');
+      }
+    },
+    [activeWorkspace, activeTab]
+  );
+
+  const handleInnerTabChange = useCallback(
+    (nextTab) => {
+      setActiveTab(nextTab);
+      if (activeWorkspace === 'creator' || activeWorkspace === 'ad') {
+        lastTabByWorkspaceRef.current[activeWorkspace] = nextTab;
+      }
+    },
+    [activeWorkspace]
+  );
+
   // Preserve deep-link hash compatibility (#family-section-<id>)
   useEffect(() => {
     if (!hash || !hash.startsWith('#family-section-')) return;
     const raw = hash.slice('#family-section-'.length);
-    if (raw === 'information') setActiveTab('settings');
-    else if (raw === 'ad_studio-creators') {
+    if (raw === 'information') {
+      handleInnerTabChange('settings');
+    } else if (raw === 'recharge') {
+      if (hasRechargeAgent) setActiveWorkspace('recharge');
+    } else if (raw === 'ad_studio-creators') {
+      if (hasAdPreview) setActiveWorkspace('ad');
       setActiveTab('ad_studio');
+      lastTabByWorkspaceRef.current.ad = 'ad_studio';
       setAdStudioSubTab('creators');
     } else if (raw === 'ad_studio-requests') {
+      if (hasAdPreview) setActiveWorkspace('ad');
       setActiveTab('ad_studio');
+      lastTabByWorkspaceRef.current.ad = 'ad_studio';
       setAdStudioSubTab('requests');
-    } else {
+    } else if (raw === 'ad_studio' || raw === 'sponsorships') {
+      if (hasAdPreview) setActiveWorkspace('ad');
       setActiveTab(raw);
+      lastTabByWorkspaceRef.current.ad = raw;
+    } else if (['members', 'achievements', 'earnings', 'withdrawals'].includes(raw)) {
+      if (hasCreatorPreview) {
+        setActiveWorkspace('creator');
+        setActiveTab(raw);
+        lastTabByWorkspaceRef.current.creator = raw;
+      } else if (raw === 'members' && hasAdPreview) {
+        setActiveWorkspace('ad');
+        setActiveTab('members');
+        lastTabByWorkspaceRef.current.ad = 'members';
+      }
+    } else {
+      handleInnerTabChange(raw);
     }
-  }, [hash]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hash, hasAdPreview, hasCreatorPreview, hasRechargeAgent]);
 
   useEffect(() => {
     if (!family?.id) return;
@@ -152,16 +253,25 @@ export default function FamilyManagement({ profile }) {
     return () => {
       active = false;
     };
-  }, [family?.id, activeTab]);
+  }, [family?.id, activeTab, activeWorkspace]);
 
-  // Default pure Ad Agencies directly to Ad Studio when no explicit hash is set
+  // Keep activeWorkspace aligned with the partner's active capabilities
   useEffect(() => {
     if (hash && hash.startsWith('#family-section-')) return;
+    if (activeWorkspace === 'creator' && !hasCreatorPreview && hasAdPreview) {
+      setActiveWorkspace('ad');
+      setActiveTab('ad_studio');
+    } else if (activeWorkspace === 'ad' && !hasAdPreview && hasCreatorPreview) {
+      setActiveWorkspace('creator');
+      setActiveTab('members');
+    } else if (activeWorkspace === 'recharge' && !hasRechargeAgent) {
+      setActiveWorkspace(hasCreatorPreview ? 'creator' : 'ad');
+    }
     if (isPureAdPreview && (activeTab === 'members' || activeTab === 'achievements' || activeTab === 'earnings' || activeTab === 'withdrawals')) {
       setActiveTab('ad_studio');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [family?.id, isPureAdPreview]);
+  }, [family?.id, isPureAdPreview, hasCreatorPreview, hasAdPreview, hasRechargeAgent]);
 
   const refreshInsights = useCallback(
     async (nextCycle = cycleMonth) => {
@@ -199,10 +309,14 @@ export default function FamilyManagement({ profile }) {
   }, [family?.id]);
 
   useEffect(() => {
-    if ((hasAdPreview || activeTab === 'growth' || activeTab === 'ad_studio') && !hubData && family?.id) {
+    if (
+      (hasAdPreview || activeWorkspace === 'ad' || activeTab === 'growth' || activeTab === 'ad_studio') &&
+      !hubData &&
+      family?.id
+    ) {
       refreshGrowthHub();
     }
-  }, [hasAdPreview, activeTab, hubData, family?.id, refreshGrowthHub]);
+  }, [hasAdPreview, activeWorkspace, activeTab, hubData, family?.id, refreshGrowthHub]);
 
   if (!family) return null;
   const agencyType = normalizeAgencyTrack(
@@ -210,8 +324,51 @@ export default function FamilyManagement({ profile }) {
   );
   const hasCreator = hasCreatorTrack(family) || hasCreatorTrack(agencyType);
   const hasAdAgency = hasAdAgencyTrack(family) || hasAdAgencyTrack(agencyType);
-  const isHybrid = agencyType === AGENCY_TRACKS.HYBRID || (hasCreator && hasAdAgency);
-  const isPureAdAgency = hasAdAgency && !hasCreator;
+
+  const workspaces = [
+    ...(hasCreator
+      ? [
+          {
+            id: 'creator',
+            label: isAr ? 'وكالة المبدعين (العائلة)' : 'Creator Family',
+            icon: Users,
+            badge: Number(pendingCounts?.join_requests || 0),
+            activeClass: 'bg-indigo-600 text-white border-indigo-600 shadow-sm',
+            idleClass:
+              'bg-white text-indigo-900 border-indigo-200 hover:bg-indigo-50 dark:bg-slate-900 dark:text-indigo-200 dark:border-indigo-900/70',
+          },
+        ]
+      : []),
+    ...(hasAdAgency
+      ? [
+          {
+            id: 'ad',
+            label: isAr ? 'وكالة الإعلانات' : 'Advertising Agency',
+            icon: Megaphone,
+            badge: Number(pendingCounts?.ad_studio_pending || 0),
+            activeClass: 'bg-amber-500 text-slate-950 border-amber-500 shadow-sm',
+            idleClass:
+              'bg-white text-amber-900 border-amber-200 hover:bg-amber-50 dark:bg-slate-900 dark:text-amber-200 dark:border-amber-900/70',
+          },
+        ]
+      : []),
+    ...(hasRechargeAgent
+      ? [
+          {
+            id: 'recharge',
+            label: isAr ? 'وكالة الشحن' : 'Recharge Agency',
+            icon: Store,
+            badge: rechargePendingCount,
+            activeClass: 'bg-emerald-600 text-white border-emerald-600 shadow-sm',
+            idleClass:
+              'bg-white text-emerald-900 border-emerald-200 hover:bg-emerald-50 dark:bg-slate-900 dark:text-emerald-200 dark:border-emerald-900/70',
+          },
+        ]
+      : []),
+  ];
+  const showWorkspaceSwitcher = workspaces.length > 1;
+  const isViewingAdWorkspace = activeWorkspace === 'ad' && hasAdAgency;
+  const isViewingRechargeWorkspace = activeWorkspace === 'recharge' && hasRechargeAgent;
 
   const stats = insights?.achievements?.stats || {};
   const availableCycles = Array.isArray(insights?.available_cycles)
@@ -230,7 +387,7 @@ export default function FamilyManagement({ profile }) {
     .filter((cm) => cm.status === 'paid')
     .reduce((sum, cm) => sum + Number(cm.commission_coins || 0), 0);
 
-  const tabs = isPureAdAgency
+  const tabs = isViewingAdWorkspace
     ? [
         { id: 'ad_studio', label: isAr ? 'استوديو الإعلانات' : 'Ad Studio', icon: Megaphone },
         { id: 'sponsorships', label: isAr ? 'الرعايات' : 'Sponsorships', icon: Award },
@@ -241,33 +398,13 @@ export default function FamilyManagement({ profile }) {
         { id: 'settings', label: isAr ? 'الإعدادات' : 'Settings', icon: Settings },
       ]
     : [
-        {
-          id: 'members',
-          label: isHybrid
-            ? isAr
-              ? 'المبدعون والفريق'
-              : 'Creators & Team'
-            : isAr
-              ? 'الأعضاء'
-              : 'Members',
-          icon: Users,
-        },
-        {
-          id: 'achievements',
-          label: isAr ? 'الإنجازات' : 'Achievements',
-          icon: Trophy,
-        },
+        { id: 'members', label: isAr ? 'الأعضاء' : 'Members', icon: Users },
+        { id: 'achievements', label: isAr ? 'الإنجازات' : 'Achievements', icon: Trophy },
         ...(family.isLeader
           ? [
               { id: 'earnings', label: isAr ? 'الأرباح' : 'Earnings', icon: Wallet },
               { id: 'withdrawals', label: isAr ? 'السحب' : 'Withdrawals', icon: Landmark },
               { id: 'growth', label: isAr ? 'النمو والإحالات' : 'Growth', icon: TrendingUp },
-            ]
-          : []),
-        ...(hasAdAgency
-          ? [
-              { id: 'ad_studio', label: isAr ? 'استوديو الإعلانات' : 'Ad Studio', icon: Megaphone },
-              { id: 'sponsorships', label: isAr ? 'الرعايات' : 'Sponsorships', icon: Award },
             ]
           : []),
         { id: 'settings', label: isAr ? 'الإعدادات' : 'Settings', icon: Settings },
@@ -285,217 +422,263 @@ export default function FamilyManagement({ profile }) {
 
   return (
     <div className="space-y-4" dir={i18n.dir()}>
-      {/* Compact 3-Stat Overview Strip */}
-      {isPureAdAgency ? (
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
-          <div className="rounded-xl border border-stone-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
-            <div className="text-[11px] text-stone-500 flex items-center gap-1 truncate">
-              <Users className="w-3.5 h-3.5 text-sky-500 shrink-0" />
-              <span className="truncate">{isAr ? 'العملاء المفوّضون' : 'Active Clients'}</span>
-            </div>
-            <div className="text-base sm:text-lg font-extrabold text-sky-700 dark:text-sky-300 mt-0.5" dir="ltr">
-              {fmt(activeClientsCount)}
-            </div>
-          </div>
-          <div className="rounded-xl border border-stone-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
-            <div className="text-[11px] text-stone-500 flex items-center gap-1 truncate">
-              <CreditCard className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-              <span className="truncate">{isAr ? 'كروت الترويج' : 'Promo Coins'}</span>
-            </div>
-            <div className="text-base sm:text-lg font-extrabold text-amber-700 dark:text-amber-300 mt-0.5" dir="ltr">
-              {fmt(promoCardsAvailableTotal)}
-            </div>
-          </div>
-          <div className="rounded-xl border border-stone-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
-            <div className="text-[11px] text-stone-500 flex items-center gap-1 truncate">
-              <Coins className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-              <span className="truncate">{isAr ? 'عمولات فامو' : 'Commissions'}</span>
-            </div>
-            <div className="text-base sm:text-lg font-extrabold text-emerald-700 dark:text-emerald-300 mt-0.5" dir="ltr">
-              {fmt(paidCommissionsTotal)}
-            </div>
-          </div>
-        </div>
-      ) : family.isLeader && insights ? (
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
-          <div className="rounded-xl border border-stone-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
-            <div className="text-[11px] text-stone-500 flex items-center gap-1 truncate">
-              <Users className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-              <span className="truncate">{isAr ? 'الأعضاء' : 'Members'}</span>
-            </div>
-            <div className="text-base sm:text-lg font-extrabold text-stone-900 dark:text-slate-100 mt-0.5" dir="ltr">
-              {fmt(stats.members_count)}
-            </div>
-          </div>
-          <div className="rounded-xl border border-stone-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
-            <div className="text-[11px] text-stone-500 flex items-center gap-1 truncate">
-              <Gem className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
-              <span className="truncate">{isAr ? 'جواهر العائلة' : 'Family Gems'}</span>
-            </div>
-            <div className="text-base sm:text-lg font-extrabold text-cyan-700 dark:text-cyan-300 mt-0.5" dir="ltr">
-              {fmt(stats.total_family_gems)}
-            </div>
-          </div>
-          <div className="rounded-xl border border-stone-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
-            <div className="text-[11px] text-stone-500 flex items-center gap-1 truncate">
-              <Trophy className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-              <span className="truncate">{isAr ? 'أرباح الدورة' : 'Cycle Gems'}</span>
-            </div>
-            <div className="text-base sm:text-lg font-extrabold text-amber-700 dark:text-amber-300 mt-0.5" dir="ltr">
-              {fmt(stats.cycle_total_gems)}
-            </div>
-          </div>
-        </div>
-      ) : null}
-
-      {/* Clean Horizontal Scrollable Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <div className="overflow-x-auto pb-1 -mx-1 px-1">
-          <TabsList className="inline-flex h-auto w-max min-w-full sm:w-auto gap-1 rounded-xl bg-white border border-stone-200 p-1 shadow-sm dark:bg-slate-900 dark:border-slate-800">
-            {tabs.map(({ id, label, icon: Icon }) => {
-              const badgeNum =
-                id === 'ad_studio'
-                  ? Number(pendingCounts?.ad_studio_pending || 0)
-                  : id === 'members' && !isPureAdAgency
-                  ? Number(pendingCounts?.join_requests || 0)
-                  : 0;
+      {/* Top-Level Agency Workspace Tabs (separate isolated view per agency) */}
+      {showWorkspaceSwitcher && (
+        <div
+          role="tablist"
+          aria-label={isAr ? 'اختر الوكالة' : 'Select Agency Workspace'}
+          className="rounded-2xl border border-stone-200 bg-white/90 p-2 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+        >
+          <div
+            className={`grid gap-2 ${
+              workspaces.length >= 3 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2'
+            }`}
+          >
+            {workspaces.map((ws) => {
+              const Icon = ws.icon;
+              const isSelected = activeWorkspace === ws.id;
               return (
-                <TabsTrigger
-                  key={id}
-                  value={id}
-                  id={`family-section-${id}`}
-                  className="gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold data-[state=active]:bg-indigo-600 data-[state=active]:text-white whitespace-nowrap"
+                <button
+                  key={ws.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => handleWorkspaceChange(ws.id)}
+                  className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs sm:text-sm font-bold transition whitespace-nowrap ${
+                    isSelected ? ws.activeClass : ws.idleClass
+                  }`}
                 >
-                  <Icon size={14} aria-hidden="true" />
-                  <span>{label}</span>
-                  {badgeNum > 0 && (
-                    <span className="ms-0.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold animate-pulse">
-                      {badgeNum}
+                  <Icon size={16} className="shrink-0" aria-hidden="true" />
+                  <span className="truncate">{ws.label}</span>
+                  {ws.badge > 0 && (
+                    <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold animate-pulse">
+                      {ws.badge}
                     </span>
                   )}
-                </TabsTrigger>
+                </button>
               );
             })}
-          </TabsList>
-        </div>
-
-        <TabsContent value="members" className="mt-0 space-y-4">
-          {isPureAdAgency ? (
-            <AdAgencyTeamPanel agencyId={family.id} isOwner={Boolean(family.isLeader)} />
-          ) : (
-            <>
-              <AgencyMembersSection
-                profile={profile}
-                agencyId={family.id}
-                insights={insights}
-                cycleMonth={cycleMonth}
-                onCycleChange={setCycleMonth}
-                onOpenLedger={family.isLeader ? handleOpenLedger : null}
-                title={
-                  isHybrid
-                    ? t('phase21.management.hybridMembersTitle', { defaultValue: 'Creators & Agency Team' })
-                    : null
-                }
-              />
-              {isHybrid && (
-                <AdAgencyTeamPanel agencyId={family.id} isOwner={Boolean(family.isLeader)} />
-              )}
-            </>
-          )}
-        </TabsContent>
-
-        <TabsContent value="achievements" className="mt-0">
-          <FamilyAchievementsTab
-            insights={insights}
-            loading={insightsLoading}
-            cycleMonth={cycleMonth}
-            onCycleChange={setCycleMonth}
-            isOwner={Boolean(family.isLeader)}
-            onOpenLedger={family.isLeader ? handleOpenLedger : null}
-          />
-        </TabsContent>
-
-        {family.isLeader && (
-          <TabsContent value="earnings" className="mt-0">
-            <AgentDashboard
-              profile={profile}
-              embedded
-              section="earnings"
-              onOpenLedger={handleOpenLedger}
-            />
-          </TabsContent>
-        )}
-
-        {family.isLeader && (
-          <TabsContent value="withdrawals" className="mt-0">
-            <AgentDashboard profile={profile} embedded section="withdrawals" />
-          </TabsContent>
-        )}
-
-        {family.isLeader && (
-          <TabsContent value="growth" className="mt-0">
-            <AgencyReferralPanel hubData={hubData} onRefresh={refreshGrowthHub} />
-          </TabsContent>
-        )}
-
-        {hasAdAgency && (
-          <TabsContent value="ad_studio" className="mt-0">
-            <AdAgencyStudioPanel
-              hubData={hubData}
-              onRefresh={refreshGrowthHub}
-              initialSubTab={adStudioSubTab}
-            />
-          </TabsContent>
-        )}
-
-        {hasAdAgency && (
-          <TabsContent value="sponsorships" className="mt-0">
-            <CreatorSponsorshipsPanel onCoinsChanged={refreshGrowthHub} />
-          </TabsContent>
-        )}
-
-        <TabsContent value="settings" className="mt-0">
-          <div className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-5 space-y-4 dark:border-slate-800 dark:bg-slate-900">
-            <div>
-              <h3 className="text-sm font-bold text-stone-900 dark:text-slate-100">
-                {isAr ? 'إعدادات الوكالة والشات' : 'Agency & Chat Settings'}
-              </h3>
-              <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
-                {isAr
-                  ? 'التحكم في صلاحيات الكتابة داخل شات الوكالة ومعلومات العضوية.'
-                  : 'Control who can post in Agency Chat and review membership details.'}
-              </p>
-            </div>
-            {context.error ? (
-              <div role="alert" className="text-xs text-rose-700 dark:text-rose-400">
-                {context.error}{' '}
-                <button type="button" onClick={context.refresh} className="underline">
-                  {t('s4.familyCore.management.retry')}
-                </button>
-              </div>
-            ) : context.loading ? (
-              <p role="status" className="text-xs text-stone-500">
-                {t('s4.familyCore.management.loadingSettings')}
-              </p>
-            ) : (
-              <FamilyChatMode context={context.data} refresh={context.refresh} />
-            )}
           </div>
-        </TabsContent>
-      </Tabs>
+        </div>
+      )}
 
-      {/* Full Member Gems Wallet Ledger Dialog (Leader) */}
-      <MemberGemsLedgerDialog
-        open={Boolean(ledgerMember)}
-        onOpenChange={(open) => {
-          if (!open) setLedgerMember(null);
-        }}
-        agencyId={family.id}
-        memberUserId={ledgerMember?.user_id}
-        memberPreview={ledgerMember}
-        availableCycles={availableCycles}
-        initialCycleMonth={cycleMonth || null}
-      />
+      {isViewingRechargeWorkspace ? (
+        <Suspense
+          fallback={
+            <div className="py-12 flex justify-center">
+              <Loader2 className="w-6 h-6 animate-spin text-emerald-600" />
+            </div>
+          }
+        >
+          <RechargeAgentPanel embedded />
+        </Suspense>
+      ) : (
+        <>
+          {/* Compact 3-Stat Overview Strip (isolated per active agency) */}
+          {isViewingAdWorkspace ? (
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              <div className="rounded-xl border border-stone-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
+                <div className="text-[11px] text-stone-500 flex items-center gap-1 truncate">
+                  <Users className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+                  <span className="truncate">{isAr ? 'العملاء المفوّضون' : 'Active Clients'}</span>
+                </div>
+                <div className="text-base sm:text-lg font-extrabold text-sky-700 dark:text-sky-300 mt-0.5" dir="ltr">
+                  {fmt(activeClientsCount)}
+                </div>
+              </div>
+              <div className="rounded-xl border border-stone-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
+                <div className="text-[11px] text-stone-500 flex items-center gap-1 truncate">
+                  <CreditCard className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                  <span className="truncate">{isAr ? 'كروت الترويج' : 'Promo Coins'}</span>
+                </div>
+                <div className="text-base sm:text-lg font-extrabold text-amber-700 dark:text-amber-300 mt-0.5" dir="ltr">
+                  {fmt(promoCardsAvailableTotal)}
+                </div>
+              </div>
+              <div className="rounded-xl border border-stone-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
+                <div className="text-[11px] text-stone-500 flex items-center gap-1 truncate">
+                  <Coins className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                  <span className="truncate">{isAr ? 'عمولات فامو' : 'Commissions'}</span>
+                </div>
+                <div className="text-base sm:text-lg font-extrabold text-emerald-700 dark:text-emerald-300 mt-0.5" dir="ltr">
+                  {fmt(paidCommissionsTotal)}
+                </div>
+              </div>
+            </div>
+          ) : family.isLeader && insights ? (
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              <div className="rounded-xl border border-stone-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
+                <div className="text-[11px] text-stone-500 flex items-center gap-1 truncate">
+                  <Users className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                  <span className="truncate">{isAr ? 'الأعضاء' : 'Members'}</span>
+                </div>
+                <div className="text-base sm:text-lg font-extrabold text-stone-900 dark:text-slate-100 mt-0.5" dir="ltr">
+                  {fmt(stats.members_count)}
+                </div>
+              </div>
+              <div className="rounded-xl border border-stone-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
+                <div className="text-[11px] text-stone-500 flex items-center gap-1 truncate">
+                  <Gem className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
+                  <span className="truncate">{isAr ? 'جواهر العائلة' : 'Family Gems'}</span>
+                </div>
+                <div className="text-base sm:text-lg font-extrabold text-cyan-700 dark:text-cyan-300 mt-0.5" dir="ltr">
+                  {fmt(stats.total_family_gems)}
+                </div>
+              </div>
+              <div className="rounded-xl border border-stone-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
+                <div className="text-[11px] text-stone-500 flex items-center gap-1 truncate">
+                  <Trophy className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                  <span className="truncate">{isAr ? 'أرباح الدورة' : 'Cycle Gems'}</span>
+                </div>
+                <div className="text-base sm:text-lg font-extrabold text-amber-700 dark:text-amber-300 mt-0.5" dir="ltr">
+                  {fmt(stats.cycle_total_gems)}
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          {/* Clean Horizontal Scrollable Tabs (scoped to active agency) */}
+          <Tabs value={activeTab} onValueChange={handleInnerTabChange} className="space-y-4">
+            <div className="overflow-x-auto pb-1 -mx-1 px-1">
+              <TabsList className="inline-flex h-auto w-max min-w-full sm:w-auto gap-1 rounded-xl bg-white border border-stone-200 p-1 shadow-sm dark:bg-slate-900 dark:border-slate-800">
+                {tabs.map(({ id, label, icon: Icon }) => {
+                  const badgeNum =
+                    id === 'ad_studio'
+                      ? Number(pendingCounts?.ad_studio_pending || 0)
+                      : id === 'members' && !isViewingAdWorkspace
+                      ? Number(pendingCounts?.join_requests || 0)
+                      : 0;
+                  return (
+                    <TabsTrigger
+                      key={id}
+                      value={id}
+                      id={`family-section-${id}`}
+                      className="gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold data-[state=active]:bg-indigo-600 data-[state=active]:text-white whitespace-nowrap"
+                    >
+                      <Icon size={14} aria-hidden="true" />
+                      <span>{label}</span>
+                      {badgeNum > 0 && (
+                        <span className="ms-0.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold animate-pulse">
+                          {badgeNum}
+                        </span>
+                      )}
+                    </TabsTrigger>
+                  );
+                })}
+              </TabsList>
+            </div>
+
+            <TabsContent value="members" className="mt-0 space-y-4">
+              {isViewingAdWorkspace ? (
+                <AdAgencyTeamPanel agencyId={family.id} isOwner={Boolean(family.isLeader)} />
+              ) : (
+                <AgencyMembersSection
+                  profile={profile}
+                  agencyId={family.id}
+                  insights={insights}
+                  cycleMonth={cycleMonth}
+                  onCycleChange={setCycleMonth}
+                  onOpenLedger={family.isLeader ? handleOpenLedger : null}
+                />
+              )}
+            </TabsContent>
+
+            {!isViewingAdWorkspace && (
+              <TabsContent value="achievements" className="mt-0">
+                <FamilyAchievementsTab
+                  insights={insights}
+                  loading={insightsLoading}
+                  cycleMonth={cycleMonth}
+                  onCycleChange={setCycleMonth}
+                  isOwner={Boolean(family.isLeader)}
+                  onOpenLedger={family.isLeader ? handleOpenLedger : null}
+                />
+              </TabsContent>
+            )}
+
+            {!isViewingAdWorkspace && family.isLeader && (
+              <TabsContent value="earnings" className="mt-0">
+                <AgentDashboard
+                  profile={profile}
+                  embedded
+                  section="earnings"
+                  onOpenLedger={handleOpenLedger}
+                />
+              </TabsContent>
+            )}
+
+            {!isViewingAdWorkspace && family.isLeader && (
+              <TabsContent value="withdrawals" className="mt-0">
+                <AgentDashboard profile={profile} embedded section="withdrawals" />
+              </TabsContent>
+            )}
+
+            {family.isLeader && (
+              <TabsContent value="growth" className="mt-0">
+                <AgencyReferralPanel hubData={hubData} onRefresh={refreshGrowthHub} />
+              </TabsContent>
+            )}
+
+            {isViewingAdWorkspace && (
+              <TabsContent value="ad_studio" className="mt-0">
+                <AdAgencyStudioPanel
+                  hubData={hubData}
+                  onRefresh={refreshGrowthHub}
+                  initialSubTab={adStudioSubTab}
+                />
+              </TabsContent>
+            )}
+
+            {isViewingAdWorkspace && (
+              <TabsContent value="sponsorships" className="mt-0">
+                <CreatorSponsorshipsPanel onCoinsChanged={refreshGrowthHub} />
+              </TabsContent>
+            )}
+
+            <TabsContent value="settings" className="mt-0">
+              <div className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-5 space-y-4 dark:border-slate-800 dark:bg-slate-900">
+                <div>
+                  <h3 className="text-sm font-bold text-stone-900 dark:text-slate-100">
+                    {isAr ? 'إعدادات الوكالة والشات' : 'Agency & Chat Settings'}
+                  </h3>
+                  <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
+                    {isAr
+                      ? 'التحكم في صلاحيات الكتابة داخل شات الوكالة ومعلومات العضوية.'
+                      : 'Control who can post in Agency Chat and review membership details.'}
+                  </p>
+                </div>
+                {context.error ? (
+                  <div role="alert" className="text-xs text-rose-700 dark:text-rose-400">
+                    {context.error}{' '}
+                    <button type="button" onClick={context.refresh} className="underline">
+                      {t('s4.familyCore.management.retry')}
+                    </button>
+                  </div>
+                ) : context.loading ? (
+                  <p role="status" className="text-xs text-stone-500">
+                    {t('s4.familyCore.management.loadingSettings')}
+                  </p>
+                ) : (
+                  <FamilyChatMode context={context.data} refresh={context.refresh} />
+                )}
+              </div>
+            </TabsContent>
+          </Tabs>
+
+          {/* Full Member Gems Wallet Ledger Dialog (Leader) */}
+          <MemberGemsLedgerDialog
+            open={Boolean(ledgerMember)}
+            onOpenChange={(open) => {
+              if (!open) setLedgerMember(null);
+            }}
+            agencyId={family.id}
+            memberUserId={ledgerMember?.user_id}
+            memberPreview={ledgerMember}
+            availableCycles={availableCycles}
+            initialCycleMonth={cycleMonth || null}
+          />
+        </>
+      )}
     </div>
   );
 }

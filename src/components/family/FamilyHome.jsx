@@ -6,13 +6,25 @@ import CelebrityAdEligibilityPanel from './CelebrityAdEligibilityPanel';
 import AgencySection from '@/components/AgencySection';
 
 // The existing Family components keep their data, actions and permission checks.
-export default function FamilyHome({ family, profile, onProfileUpdate }) {
+export default function FamilyHome({
+  family,
+  profile,
+  onProfileUpdate,
+  isRechargeAgent = null,
+  agentPendingPayoutsCount = 0,
+}) {
   return <FamilyHeadquarters family={family} profile={profile}>
     <div className="agency-layout">
       <AdTeamInvitesAndCollaborations />
       <CelebrityAdEligibilityPanel compact />
       {family
-        ? <FamilyManagement profile={profile} />
+        ? (
+          <FamilyManagement
+            profile={profile}
+            isRechargeAgent={isRechargeAgent}
+            agentPendingPayoutsCount={agentPendingPayoutsCount}
+          />
+        )
         : <AgencySection profile={profile} onProfileUpdate={onProfileUpdate} />}
     </div>
   </FamilyHeadquarters>;
