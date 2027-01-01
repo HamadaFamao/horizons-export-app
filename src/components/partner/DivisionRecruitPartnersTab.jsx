@@ -3,11 +3,13 @@ import {
   CheckCircle2,
   Copy,
   ExternalLink,
+  Layers,
   Link2,
   Loader2,
   Plus,
   Search,
   Send,
+  ShieldCheck,
   UserPlus,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -35,6 +37,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
 import { VerifiedCheckBadge } from '@/components/business/BusinessBadges';
 import { supabase } from '@/lib/supabaseClient';
+import { lookupPartnerUpgradeProfile } from '@/lib/agencyPoliciesRegistry';
 import { regionalDivisionCreatePartnerOffer } from '@/lib/regionalDivisionService';
 
 const PARTNER_OPTIONS = [
@@ -63,6 +66,7 @@ export default function DivisionRecruitPartnersTab({
 }) {
   const { toast } = useToast();
   const [createOpen, setCreateOpen] = useState(false);
+  const [offerMode, setOfferMode] = useState('new'); // 'new' | 'upgrade'
   const [partnerType, setPartnerType] = useState('creator_management');
   const [recipientProfileId, setRecipientProfileId] = useState('');
   const [note, setNote] = useState('');
@@ -70,35 +74,99 @@ export default function DivisionRecruitPartnersTab({
   const [lastLink, setLastLink] = useState('');
   const [lookupLoading, setLookupLoading] = useState(false);
   const [foundCandidate, setFoundCandidate] = useState(null);
+  const [existingEntities, setExistingEntities] = useState(null);
   const [lookupError, setLookupError] = useState('');
+
+  const openModal = (mode = 'new') => {
+    setOfferMode(mode);
+    setPartnerType('creator_management');
+    setRecipientProfileId('');
+    setFoundCandidate(null);
+    setExistingEntities(null);
+    setLookupError('');
+    setNote('');
+    setCreateOpen(true);
+  };
 
   const handleLookupCandidate = async () => {
     const pid = Number(String(recipientProfileId || '').replace(/[^0-9]/g, ''));
     if (!Number.isInteger(pid) || pid <= 0) {
       setFoundCandidate(null);
+      setExistingEntities(null);
       setLookupError(isAr ? 'أدخل رقم معرّف (#ID) صحيح' : 'Enter a valid numeric #ID');
       return;
     }
     setLookupLoading(true);
     setLookupError('');
     setFoundCandidate(null);
+    setExistingEntities(null);
     try {
-      const { data, error } = await supabase
-        .from('v_user_profile_public')
-        .select('id, profile_id, name, avatar_url, verified')
-        .eq('profile_id', pid)
-        .maybeSingle();
-      if (error || !data) {
-        setLookupError(isAr ? 'لم يتم العثور على مستخدم بهذا الرقم' : 'No user found with that #ID');
+      if (offerMode === 'upgrade') {
+        const res = await lookupPartnerUpgradeProfile(pid);
+        setFoundCandidate(res.user);
+        setExistingEntities(res.existing_entities);
+        const avail = Array.isArray(res.existing_entities?.available_upgrade_types)
+          ? res.existing_entities.available_upgrade_types
+          : [];
+        if (avail.length > 0) {
+          setPartnerType(avail[0]);
+        }
+        if (!res.existing_entities?.has_any_partner) {
+          setLookupError(
+            isAr
+              ? 'هذا المستخدم لا يملك شراكة قائمة حالياً. استخدم دعوة شريك جديد.'
+              : 'This user has no active partnership yet. Use New Partner Invite instead.'
+          );
+        } else if (avail.length === 0) {
+          setLookupError(
+            isAr
+              ? 'هذا الشريك يملك جميع الصلاحيات المتاحة بالفعل.'
+              : 'This partner already has all available capabilities.'
+          );
+        }
       } else {
-        setFoundCandidate(data);
+        const { data, error } = await supabase
+          .from('v_user_profile_public')
+          .select('id, profile_id, name, avatar_url, verified')
+          .eq('profile_id', pid)
+          .maybeSingle();
+        if (error || !data) {
+          setLookupError(isAr ? 'لم يتم العثور على مستخدم بهذا الرقم' : 'No user found with that #ID');
+        } else {
+          setFoundCandidate(data);
+        }
       }
-    } catch {
-      setLookupError(isAr ? 'تعذر البحث عن المرشح' : 'Failed to look up candidate');
+    } catch (err) {
+      setLookupError(
+        err?.message === 'profile_not_found'
+          ? isAr
+            ? 'لم يتم العثور على مستخدم بهذا الرقم'
+            : 'No user found with that #ID'
+          : isAr
+            ? 'تعذر البحث عن المرشح'
+            : 'Failed to look up candidate'
+      );
     } finally {
       setLookupLoading(false);
     }
   };
+
+  const availableUpgradeTypes =
+    offerMode === 'upgrade' && Array.isArray(existingEntities?.available_upgrade_types)
+      ? existingEntities.available_upgrade_types
+      : null;
+
+  const selectablePartnerOptions =
+    availableUpgradeTypes
+      ? PARTNER_OPTIONS.filter((o) => availableUpgradeTypes.includes(o.value))
+      : PARTNER_OPTIONS;
+
+  const canSubmitUpgrade =
+    offerMode !== 'upgrade' ||
+    (Boolean(existingEntities?.has_any_partner) &&
+      Array.isArray(existingEntities?.available_upgrade_types) &&
+      existingEntities.available_upgrade_types.length > 0 &&
+      existingEntities.available_upgrade_types.includes(partnerType));
 
   const typeLabel = (val) => {
     const found = PARTNER_OPTIONS.find((o) => o.value === val);
@@ -144,6 +212,7 @@ export default function DivisionRecruitPartnersTab({
     try {
       const res = await regionalDivisionCreatePartnerOffer({
         partner_type: partnerType,
+        offer_mode: offerMode,
         recipient_profile_id: cleanProfileId,
         offer_language: 'en',
         expires_days: 30,
@@ -152,13 +221,26 @@ export default function DivisionRecruitPartnersTab({
       });
       setLastLink(res?.invite_url || '');
       toast({
-        title: isAr ? 'تم إرسال الدعوة المباشرة بنجاح' : 'Direct invitation sent',
-        description: isAr
-          ? 'تم إرسال رابط الدعوة والسياسات مباشرة للمستخدم في رسائله وإشعاراته.'
-          : 'Invitation sent directly to the user via System Inbox, DM, and notification.',
+        title:
+          offerMode === 'upgrade'
+            ? isAr
+              ? 'تم إرسال طلب الترقية / الدمج بنجاح'
+              : 'Upgrade / Merge invitation sent'
+            : isAr
+              ? 'تم إرسال الدعوة المباشرة بنجاح'
+              : 'Direct invitation sent',
+        description:
+          offerMode === 'upgrade'
+            ? isAr
+              ? 'لا حاجة لإعادة رفع مستندات الهوية؛ سيُكمل الشريك تفاصيل النشاط المضاف فقط.'
+              : 'No KYC re-upload required; partner only provides new operational details.'
+            : isAr
+              ? 'تم إرسال رابط الدعوة والسياسات مباشرة للمستخدم في رسائله وإشعاراته.'
+              : 'Invitation sent directly to the user via System Inbox, DM, and notification.',
       });
       setRecipientProfileId('');
       setFoundCandidate(null);
+      setExistingEntities(null);
       setLookupError('');
       setNote('');
       setCreateOpen(false);
@@ -193,15 +275,26 @@ export default function DivisionRecruitPartnersTab({
         </div>
 
         {canRecruit && (
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => setCreateOpen(true)}
-            className="h-9 bg-violet-600 hover:bg-violet-700 text-white font-bold gap-1.5 rounded-xl shadow-sm"
-          >
-            <Plus className="w-4 h-4" />
-            {isAr ? 'دعوة شريك مباشر (#ID)' : 'Invite Partner (#ID)'}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => openModal('upgrade')}
+              className="h-9 bg-purple-600 hover:bg-purple-700 text-white font-bold gap-1.5 rounded-xl shadow-sm"
+            >
+              <Layers className="w-4 h-4" />
+              {isAr ? 'ترقية / دمج (#ID)' : 'Upgrade / Merge (#ID)'}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => openModal('new')}
+              className="h-9 bg-violet-600 hover:bg-violet-700 text-white font-bold gap-1.5 rounded-xl shadow-sm"
+            >
+              <Plus className="w-4 h-4" />
+              {isAr ? 'دعوة شريك جديد (#ID)' : 'Invite Partner (#ID)'}
+            </Button>
+          </div>
         )}
       </div>
 
@@ -245,9 +338,14 @@ export default function DivisionRecruitPartnersTab({
                     <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
                       {o.entity_name || o.recipient_name || (isAr ? 'رابط مفتوح' : 'Open Link')}
                     </div>
-                    <div className="text-[11px] text-violet-700 dark:text-violet-300 font-medium">
-                      {typeLabel(o.partner_type)}
-                      {o.recipient_profile_id ? ` • #${o.recipient_profile_id}` : ''}
+                    <div className="text-[11px] text-violet-700 dark:text-violet-300 font-medium flex flex-wrap items-center gap-1">
+                      <span>{typeLabel(o.partner_type)}</span>
+                      {o.offer_mode === 'upgrade' && (
+                        <Badge variant="outline" className="text-[9px] border-purple-300 bg-purple-50 text-purple-800 dark:border-purple-700 dark:bg-purple-950/60 dark:text-purple-200 px-1 py-0">
+                          {isAr ? 'ترقية/دمج' : 'Upgrade'}
+                        </Badge>
+                      )}
+                      {o.recipient_profile_id ? <span>• #{o.recipient_profile_id}</span> : null}
                     </div>
                   </div>
                   <Badge variant="outline" className={`text-[10px] shrink-0 ${STATUS_BADGE[o.status] || ''}`}>
@@ -369,34 +467,66 @@ export default function DivisionRecruitPartnersTab({
         <DialogContent className="max-w-md max-h-[90dvh] overflow-y-auto dark:bg-slate-900 dark:border-slate-800">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
-              <UserPlus className="w-5 h-5 text-violet-600" />
-              {isAr ? 'إرسال دعوة شراكة مباشرة (#ID)' : 'Send Direct Partner Invitation (#ID)'}
+              {offerMode === 'upgrade' ? (
+                <Layers className="w-5 h-5 text-purple-600" />
+              ) : (
+                <UserPlus className="w-5 h-5 text-violet-600" />
+              )}
+              {offerMode === 'upgrade'
+                ? isAr
+                  ? 'طلب ترقية / دمج شريك قائم (#ID)'
+                  : 'Send Upgrade / Merge Request (#ID)'
+                : isAr
+                  ? 'إرسال دعوة شراكة مباشرة (#ID)'
+                  : 'Send Direct Partner Invitation (#ID)'}
             </DialogTitle>
             <DialogDescription className="text-xs">
-              {isAr
-                ? `تُرسل الدعوة مباشرة إلى حساب المستخدم المحدّد، وبعد تعبئة البيانات وتصوير السيلفي بكاميرا فامو يصل الطلب للإدارة العليا وفور الاعتماد يُربط بإدارة "${divisionName}".`
-                : `Sent directly to the targeted FAMO user account. Applications go to HQ Admin for approval and auto-link to "${divisionName}".`}
+              {offerMode === 'upgrade'
+                ? isAr
+                  ? 'لإضافة نشاط أو دمج وكالة لعائلة/وكيل شحن قائم بدون إعادة رفع مستندات الهوية.'
+                  : 'Add or merge a capability for an existing verified partner without re-uploading ID documents.'
+                : isAr
+                  ? `تُرسل الدعوة مباشرة إلى حساب المستخدم المحدّد، وبعد تعبئة البيانات وتصوير السيلفي بكاميرا فامو يصل الطلب للإدارة العليا وفور الاعتماد يُربط بإدارة "${divisionName}".`
+                  : `Sent directly to the targeted FAMO user account. Applications go to HQ Admin for approval and auto-link to "${divisionName}".`}
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleCreate} className="space-y-3">
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">
-                {isAr ? 'نوع الشريك المطلوب' : 'Partner Type'}
-              </Label>
-              <select
-                value={partnerType}
-                onChange={(e) => setPartnerType(e.target.value)}
-                className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-xs dark:border-slate-700 dark:bg-slate-950"
-              >
-                {PARTNER_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {isAr ? opt.ar : opt.en}
-                  </option>
-                ))}
-              </select>
-            </div>
+          {/* 2-mode toggle: New vs Upgrade/Merge */}
+          <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+            <button
+              type="button"
+              onClick={() => {
+                setOfferMode('new');
+                setExistingEntities(null);
+                setLookupError('');
+              }}
+              className={`rounded-lg py-1.5 text-xs font-bold transition ${
+                offerMode === 'new'
+                  ? 'bg-violet-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:bg-white/70 dark:text-slate-300'
+              }`}
+            >
+              {isAr ? 'شريك جديد' : 'New Partner'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setOfferMode('upgrade');
+                setFoundCandidate(null);
+                setExistingEntities(null);
+                setLookupError('');
+              }}
+              className={`rounded-lg py-1.5 text-xs font-bold transition ${
+                offerMode === 'upgrade'
+                  ? 'bg-purple-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:bg-white/70 dark:text-slate-300'
+              }`}
+            >
+              {isAr ? 'ترقية / دمج قائم' : 'Upgrade / Merge'}
+            </button>
+          </div>
 
+          <form onSubmit={handleCreate} className="space-y-3">
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold">
                 {isAr ? 'رقم معرّف المرشح (#ID) *' : 'Candidate Profile #ID *'}
@@ -410,9 +540,10 @@ export default function DivisionRecruitPartnersTab({
                   onChange={(e) => {
                     setRecipientProfileId(e.target.value.replace(/[^0-9]/g, ''));
                     setFoundCandidate(null);
+                    setExistingEntities(null);
                     setLookupError('');
                   }}
-                  placeholder="200155"
+                  placeholder="200151"
                   className="h-10 text-xs dark:border-slate-700 dark:bg-slate-950"
                 />
                 <Button
@@ -429,24 +560,73 @@ export default function DivisionRecruitPartnersTab({
               </div>
               {lookupError && <p className="text-[11px] text-rose-600">{lookupError}</p>}
               {foundCandidate && (
-                <div className="mt-1 inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-1.5 text-xs dark:border-emerald-800 dark:bg-emerald-950/40">
-                  <Avatar className="w-8 h-8 border border-emerald-300 shrink-0">
-                    <AvatarImage src={foundCandidate.avatar_url || ''} alt={foundCandidate.name || ''} />
-                    <AvatarFallback className="text-[10px]">
-                      {(foundCandidate.name || 'U').slice(0, 1).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="min-w-0">
-                    <div className="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1">
-                      <span className="truncate">{foundCandidate.name}</span>
-                      <VerifiedCheckBadge verified={Boolean(foundCandidate.verified)} size="sm" />
-                    </div>
-                    <div className="font-mono text-[11px] text-slate-500" dir="ltr">
-                      #{foundCandidate.profile_id}
+                <div className="mt-1 rounded-lg border border-emerald-200 bg-emerald-50/70 p-2.5 text-xs space-y-2 dark:border-emerald-800 dark:bg-emerald-950/40">
+                  <div className="flex items-center gap-2">
+                    <Avatar className="w-8 h-8 border border-emerald-300 shrink-0">
+                      <AvatarImage src={foundCandidate.avatar_url || ''} alt={foundCandidate.name || ''} />
+                      <AvatarFallback className="text-[10px]">
+                        {(foundCandidate.name || 'U').slice(0, 1).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0">
+                      <div className="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1">
+                        <span className="truncate">{foundCandidate.name}</span>
+                        <VerifiedCheckBadge verified={Boolean(foundCandidate.verified)} size="sm" />
+                      </div>
+                      <div className="font-mono text-[11px] text-slate-500" dir="ltr">
+                        #{foundCandidate.profile_id}
+                      </div>
                     </div>
                   </div>
+                  {offerMode === 'upgrade' && existingEntities?.has_any_partner && (
+                    <div className="border-t border-emerald-200 dark:border-emerald-800 pt-1.5 space-y-1 text-[11px]">
+                      <div className="font-bold text-emerald-800 dark:text-emerald-200 flex items-center gap-1">
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        {isAr ? 'لا حاجة لإعادة رفع مستندات الهوية' : 'No KYC re-upload required'}
+                      </div>
+                      {existingEntities.agency && (
+                        <div>
+                          {isAr ? 'الوكالة الحالية:' : 'Agency:'} <strong>{existingEntities.agency.name}</strong> ({existingEntities.agency.agency_type})
+                        </div>
+                      )}
+                      {existingEntities.recharge_agent && (
+                        <div>
+                          {isAr ? 'وكيل الشحن الحالي:' : 'Recharge Agent:'} <strong>{existingEntities.recharge_agent.name}</strong>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">
+                {offerMode === 'upgrade'
+                  ? isAr
+                    ? 'النشاط المطلوب إضافته / دمجه'
+                    : 'Capability to Add / Merge'
+                  : isAr
+                    ? 'نوع الشريك المطلوب'
+                    : 'Partner Type'}
+              </Label>
+              <select
+                value={partnerType}
+                onChange={(e) => setPartnerType(e.target.value)}
+                disabled={selectablePartnerOptions.length === 0}
+                className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-xs dark:border-slate-700 dark:bg-slate-950"
+              >
+                {selectablePartnerOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {isAr ? opt.ar : opt.en}
+                    {offerMode === 'upgrade' && existingEntities?.agency && ['creator_management', 'ad_agency'].includes(opt.value)
+                      ? isAr
+                        ? ' ← ترقية إلى وكالة شاملة'
+                        : ' → Upgrades to Full-Service'
+                      : ''}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="space-y-1.5">
@@ -470,9 +650,23 @@ export default function DivisionRecruitPartnersTab({
               <Button type="button" variant="outline" disabled={creating} onClick={() => setCreateOpen(false)}>
                 {isAr ? 'إلغاء' : 'Cancel'}
               </Button>
-              <Button type="submit" disabled={creating} className="bg-violet-600 hover:bg-violet-700 text-white font-bold gap-1.5">
+              <Button
+                type="submit"
+                disabled={creating || !canSubmitUpgrade}
+                className={
+                  offerMode === 'upgrade'
+                    ? 'bg-purple-600 hover:bg-purple-700 text-white font-bold gap-1.5'
+                    : 'bg-violet-600 hover:bg-violet-700 text-white font-bold gap-1.5'
+                }
+              >
                 {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                {isAr ? 'إنشاء وإرسال الدعوة' : 'Send Invite'}
+                {offerMode === 'upgrade'
+                  ? isAr
+                    ? 'إرسال طلب الترقية / الدمج'
+                    : 'Send Upgrade Invite'
+                  : isAr
+                    ? 'إنشاء وإرسال الدعوة'
+                    : 'Send Invite'}
               </Button>
             </DialogFooter>
           </form>

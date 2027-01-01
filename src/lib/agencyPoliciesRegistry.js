@@ -8,6 +8,11 @@ export const PARTNER_OFFER_TYPES = Object.freeze({
   REGIONAL_DIVISION: 'regional_division',
 });
 
+export const PARTNER_OFFER_MODES = Object.freeze({
+  NEW: 'new',
+  UPGRADE: 'upgrade',
+});
+
 export const PARTNER_OFFER_TYPE_LIST = Object.freeze([
   PARTNER_OFFER_TYPES.CREATOR_MANAGEMENT,
   PARTNER_OFFER_TYPES.AD_AGENCY,
@@ -788,21 +793,27 @@ export function buildOfferInviteMessage({
   customTerms = {},
   recipientName = '',
   expiresDays = 30,
+  offerMode = 'new',
 }) {
   const ar = locale === 'ar';
   const both = locale === 'both';
+  const isUpgrade = String(offerMode || 'new') === 'upgrade';
   const specAr = getPartnerPolicySpec(partnerType, { locale: 'ar', liveConfig, customTerms });
   const specEn = getPartnerPolicySpec(partnerType, { locale: 'en', liveConfig, customTerms });
 
   const arBlock = [
     `مرحباً ${recipientName || 'شريكنا العزيز'}،`,
     '',
-    `يسر إدارة منصة فامو (FAMO) إرسال: ${offerTitle || specAr.label}`,
+    isUpgrade
+      ? `يسر إدارة منصة فامو (FAMO) إرسال طلب ترقية / دمج شراكة: ${offerTitle || specAr.label}`
+      : `يسر إدارة منصة فامو (FAMO) إرسال: ${offerTitle || specAr.label}`,
     '',
     'أبرز المزايا والنسب المعتمدة:',
     ...specAr.commissionHighlights.map((h) => `• ${h.label}: ${h.value} (${h.detail})`),
     '',
-    'يرجى فتح الرابط الخاص التالي للاطلاع على كامل السياسات والشروط، ثم تعبئة نموذج البيانات وإرفاق مستندات التوثيق وإعادة الإرسال للمراجعة والاعتماد:',
+    isUpgrade
+      ? 'هويتك موثّقة مسبقاً — لا حاجة لإعادة رفع الهوية أو السيلفي. يرجى فتح الرابط التالي لاستكمال تفاصيل النشاط المضاف فقط وإرساله للاعتماد:'
+      : 'يرجى فتح الرابط الخاص التالي للاطلاع على كامل السياسات والشروط، ثم تعبئة نموذج البيانات وإرفاق مستندات التوثيق وإعادة الإرسال للمراجعة والاعتماد:',
     inviteUrl,
     '',
     `هذا العرض صالح لمدة ${expiresDays} يوماً.`,
@@ -811,12 +822,16 @@ export function buildOfferInviteMessage({
   const enBlock = [
     `Hello ${recipientName || 'Partner'},`,
     '',
-    `FAMO Administration is pleased to send you: ${offerTitle || specEn.label}`,
+    isUpgrade
+      ? `FAMO Administration is pleased to send you a Partner Upgrade / Merge Offer: ${offerTitle || specEn.label}`
+      : `FAMO Administration is pleased to send you: ${offerTitle || specEn.label}`,
     '',
     'Key Commission Highlights:',
     ...specEn.commissionHighlights.map((h) => `• ${h.label}: ${h.value} (${h.detail})`),
     '',
-    'Please open your private link below to review the full policies and terms, fill in your application data, attach verification documents, and submit for approval:',
+    isUpgrade
+      ? 'Your identity is already verified — no ID or selfie re-upload is required. Please open your private link below to provide the operational details for the added capability and submit for approval:'
+      : 'Please open your private link below to review the full policies and terms, fill in your application data, attach verification documents, and submit for approval:',
     inviteUrl,
     '',
     `This offer is valid for ${expiresDays} days.`,
@@ -842,6 +857,19 @@ export async function adminMergeAgencies({
   });
   if (error) throw error;
   if (data?.success === false) throw new Error(data.error || 'merge_failed');
+  return data;
+}
+
+export async function lookupPartnerUpgradeProfile(profileId) {
+  const pid = Number(String(profileId || '').replace(/[^0-9]/g, ''));
+  if (!Number.isInteger(pid) || pid <= 0) {
+    throw new Error('invalid_profile_id');
+  }
+  const { data, error } = await supabase.rpc('lookup_partner_upgrade_profile', {
+    p_profile_id: pid,
+  });
+  if (error) throw error;
+  if (data?.success === false) throw new Error(data.error || 'profile_not_found');
   return data;
 }
 

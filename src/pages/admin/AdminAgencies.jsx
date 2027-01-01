@@ -162,6 +162,7 @@ export default function AdminAgencies() {
   // Partner Offers tab badges & triggers
   const [offersRefreshKey, setOffersRefreshKey] = useState(0);
   const [offersOpenSendReq, setOffersOpenSendReq] = useState(0);
+  const [offersOpenUpgradeReq, setOffersOpenUpgradeReq] = useState(0);
   const [submittedOffersCount, setSubmittedOffersCount] = useState(0);
   const [submittedPartnerOffers, setSubmittedPartnerOffers] = useState([]);
   const [reviewingPartnerOffer, setReviewingPartnerOffer] = useState(null);
@@ -1320,6 +1321,18 @@ export default function AdminAgencies() {
             {isAr ? 'إرسال عرض ونموذج توثيق' : 'Send Offer & Form'}
           </Button>
           <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              handleTabChange('offers');
+              setOffersOpenUpgradeReq((n) => n + 1);
+            }}
+            className="border-purple-300 text-purple-800 hover:bg-purple-50 dark:border-purple-800 dark:text-purple-200 dark:hover:bg-purple-950/50"
+          >
+            <Layers className="h-4 w-4 me-1" />
+            {isAr ? 'طلب ترقية / دمج' : 'Send Upgrade / Merge Form'}
+          </Button>
+          <Button
             variant="outline"
             size="sm"
             onClick={() => setShowCreateAgent(true)}
@@ -1739,6 +1752,23 @@ export default function AdminAgencies() {
                               {offer.applicant_data?.entity_name || '—'}
                             </span>
                             <PartnerTypeBadge partnerType={offer.partner_type} locale={i18n.language} short />
+                            {offer.offer_mode === 'upgrade' && (
+                              <Badge
+                                variant="outline"
+                                className="text-[10px] border-purple-300 bg-purple-50 text-purple-800 dark:border-purple-700 dark:bg-purple-950/60 dark:text-purple-200 gap-1"
+                              >
+                                <Layers className="w-3 h-3" />
+                                {isAr ? 'ترقية / دمج' : 'Upgrade / Merge'}
+                              </Badge>
+                            )}
+                            {offer.offer_mode === 'upgrade' && (
+                              <Badge
+                                variant="outline"
+                                className="text-[10px] border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-200"
+                              >
+                                {isAr ? 'بدون إعادة توثيق' : 'No KYC re-upload'}
+                              </Badge>
+                            )}
                             {offer.source_division?.name && (
                               <Badge
                                 variant="outline"
@@ -2033,6 +2063,7 @@ export default function AdminAgencies() {
           <AdminPartnerOffersPanel
             refreshSignal={offersRefreshKey}
             openSendRequest={offersOpenSendReq}
+            openUpgradeRequest={offersOpenUpgradeReq}
             onEntityProvisioned={() => {
               fetchAgencies(0);
               fetchRechargeAgents();

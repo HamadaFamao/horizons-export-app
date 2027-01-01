@@ -5,6 +5,7 @@ import {
   Clock,
   ExternalLink,
   Globe,
+  Layers,
   Loader2,
   ShieldCheck,
   XCircle,
@@ -174,6 +175,21 @@ export default function PartnerOfferReviewDialog({
         recipient_required: ar
           ? 'الدعوة المباشرة لحساب مستخدم (#ID) إلزامية.'
           : 'A direct FAMO recipient user (#ID) is required.',
+        recipient_not_existing_partner: ar
+          ? 'هذا المستخدم لا يملك شراكة قائمة حالياً. استخدم دعوة شريك جديد بدلاً من ذلك.'
+          : 'This user has no active existing partnership. Send a New Partner offer instead.',
+        partner_already_has_capability: ar
+          ? 'الشريك يملك هذا النشاط بالفعل.'
+          : 'This partner already has the requested capability.',
+        partner_belongs_to_another_division: ar
+          ? 'هذا الشريك تابع لإدارة إقليمية أخرى.'
+          : 'This partner belongs to a different Regional Division.',
+        expected_members_required: ar
+          ? 'عدد الأعضاء المتوقع في الشهر الأول مطلوب.'
+          : 'Expected Month-1 members count is required.',
+        payment_methods_required: ar
+          ? 'وسائل الدفع لإرسال واستقبال العمليات مطلوبة.'
+          : 'Payment methods for sending & receiving payments are required.',
       };
       toast({
         title: ar ? 'فشل تنفيذ القرار' : 'Review action failed',
@@ -190,7 +206,24 @@ export default function PartnerOfferReviewDialog({
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto dark:bg-slate-900 dark:border-slate-800 dark:text-slate-100">
         <DialogHeader>
           <DialogTitle className="flex flex-wrap items-center gap-2">
-            <span>{ar ? 'مراجعة عرض وطلب الشراكة' : 'Review Partner Offer & Application'}</span>
+            <span>
+              {offer?.offer_mode === 'upgrade'
+                ? ar
+                  ? 'مراجعة طلب ترقية / دمج شراكة'
+                  : 'Review Partner Upgrade / Merge Request'
+                : ar
+                  ? 'مراجعة عرض وطلب الشراكة'
+                  : 'Review Partner Offer & Application'}
+            </span>
+            {offer?.offer_mode === 'upgrade' && (
+              <Badge
+                variant="outline"
+                className="border-purple-300 bg-purple-50 text-purple-800 dark:border-purple-700 dark:bg-purple-950/60 dark:text-purple-200 gap-1"
+              >
+                <Layers className="w-3 h-3" />
+                {ar ? 'ترقية / دمج' : 'Upgrade / Merge'}
+              </Badge>
+            )}
             {offer && (
               <Badge variant="outline" className={STATUS_BADGE[offer.status] || ''}>
                 {statusLabel(offer.status)}
@@ -212,6 +245,37 @@ export default function PartnerOfferReviewDialog({
               </div>
               <PartnerTypeBadge partnerType={offer.partner_type} locale={locale} />
             </div>
+
+            {offer.offer_mode === 'upgrade' && (
+              <div className="rounded-lg border border-purple-200 bg-purple-50/80 dark:border-purple-800 dark:bg-purple-950/40 px-3 py-2.5 text-xs space-y-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-bold text-purple-900 dark:text-purple-100 flex items-center gap-1.5">
+                    <Layers className="w-4 h-4 text-purple-600" />
+                    {ar ? 'طلب ترقية / دمج على كيان قائم' : 'Upgrade / Merge on Existing Partner'}
+                  </span>
+                  <Badge
+                    variant="outline"
+                    className="border-emerald-300 bg-emerald-100 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-200 text-[10px]"
+                  >
+                    <ShieldCheck className="w-3 h-3 me-1" />
+                    {ar ? 'هوية موثقة مسبقاً' : 'KYC Pre-Verified'}
+                  </Badge>
+                </div>
+                {offer.existing_partner_snapshot?.agency?.name && (
+                  <div className="text-purple-800 dark:text-purple-200">
+                    {ar ? 'الوكالة الحالية:' : 'Current Agency:'}{' '}
+                    <strong>{offer.existing_partner_snapshot.agency.name}</strong> (
+                    #{offer.existing_partner_snapshot.agency.agency_code} · {offer.existing_partner_snapshot.agency.agency_type})
+                  </div>
+                )}
+                {offer.existing_partner_snapshot?.recharge_agent?.name && (
+                  <div className="text-emerald-800 dark:text-emerald-300">
+                    {ar ? 'وكيل الشحن الحالي:' : 'Current Recharge Agent:'}{' '}
+                    <strong>{offer.existing_partner_snapshot.recharge_agent.name}</strong>
+                  </div>
+                )}
+              </div>
+            )}
 
             {offer.source_division?.name && (
               <div className="rounded-lg border border-indigo-200 bg-indigo-50/80 px-3 py-2 text-xs text-indigo-900 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-200 flex items-center gap-2">
@@ -246,6 +310,14 @@ export default function PartnerOfferReviewDialog({
                   [ar ? 'وسائل الدفع' : 'Payment Methods', offer.applicant_data.payment_methods_supported],
                   [ar ? 'رمز الإقليم' : 'Region Code', offer.applicant_data.region_code],
                   [ar ? 'الرابط/سابقة الأعمال' : 'Portfolio URL', offer.applicant_data.portfolio_url],
+                  [ar ? 'عدد الأعضاء المتوقع (الشهر الأول)' : 'Expected Month-1 Members', offer.applicant_data.expected_first_month_members],
+                  [ar ? 'عدد المضيفين النشطين المتوقع' : 'Expected Active Hosts', offer.applicant_data.expected_active_hosts],
+                  [ar ? 'التخصص الأساسي' : 'Primary Specialty', offer.applicant_data.specialty_tag],
+                  [ar ? 'وسائل دفع الإعلانات (إرسال/استقبال)' : 'Ad Payment Methods (Send/Receive)', offer.applicant_data.ad_payment_methods],
+                  [ar ? 'الخدمات الإعلانية المقدّمة' : 'Ad Services Offered', offer.applicant_data.ad_services_offered],
+                  [ar ? 'الحملات الشهرية المتوقعة' : 'Expected Monthly Campaigns', offer.applicant_data.expected_monthly_campaigns],
+                  [ar ? 'حجم التداول الشهري المتوقع (USD)' : 'Expected Monthly Volume (USD)', offer.applicant_data.expected_monthly_volume_usd],
+                  [ar ? 'ساعات العمل والتواجد' : 'Working Hours', offer.applicant_data.working_hours],
                 ]
                   .filter(([, val]) => Boolean(val))
                   .map(([label, val], idx) => (

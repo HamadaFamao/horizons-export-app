@@ -1457,3 +1457,62 @@ test('direct-only partner invites, 21-language form, #ID field, auto dial codes,
   assert.match(impPage, /sortNewest/);
   assert.match(impPage, /\/admin\/agencies\?tab=requests/);
 });
+
+test('partner upgrade & merge request flow: no KYC re-upload, entity-specific fields, in-place activation', () => {
+  const mig = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20270101050000_partner_upgrade_merge_requests.sql'),
+    'utf8'
+  );
+  assert.ok(!/[\u0600-\u06FF]/.test(mig), 'Migration 20270101050000 must stay English-only');
+  for (const marker of [
+    'offer_mode',
+    'existing_partner_snapshot',
+    'get_partner_existing_entities',
+    'lookup_partner_upgrade_profile',
+    'expected_members_required',
+    'payment_methods_required',
+    'partner_belongs_to_another_division',
+    'recipient_not_existing_partner',
+    'partner_already_has_capability',
+  ]) {
+    assert.ok(mig.includes(marker), `Migration 20270101050000 missing ${marker}`);
+  }
+
+  // All 21 locales include upgrade/merge keys
+  const localesDir = path.join(ROOT, 'src/locales');
+  const localeFiles = fs.readdirSync(localesDir).filter((f) => f.endsWith('.json'));
+  assert.equal(localeFiles.length, 21);
+  for (const file of localeFiles) {
+    const parsed = JSON.parse(fs.readFileSync(path.join(localesDir, file), 'utf8'));
+    assert.ok(parsed.partnerOffer?.upgradeBadge, `${file} missing upgradeBadge`);
+    assert.ok(parsed.partnerOffer?.kycPreVerifiedBadge, `${file} missing kycPreVerifiedBadge`);
+    assert.ok(parsed.partnerOffer?.expectedFirstMonthMembersLabel, `${file} missing expectedFirstMonthMembersLabel`);
+    assert.ok(parsed.partnerOffer?.adPaymentMethodsLabel, `${file} missing adPaymentMethodsLabel`);
+    assert.ok(parsed.partnerOffer?.rechargePaymentMethodsLabel, `${file} missing rechargePaymentMethodsLabel`);
+  }
+
+  const page = fs.readFileSync(path.join(ROOT, 'src/pages/PartnerOfferPage.jsx'), 'utf8');
+  assert.match(page, /isUpgradeMode/);
+  assert.match(page, /expected_first_month_members/);
+  assert.match(page, /ad_payment_methods/);
+  assert.match(page, /payment_methods_supported/);
+  assert.match(page, /kycPreVerifiedBadge/);
+
+  const recruit = fs.readFileSync(path.join(ROOT, 'src/components/partner/DivisionRecruitPartnersTab.jsx'), 'utf8');
+  assert.match(recruit, /lookupPartnerUpgradeProfile/);
+  assert.match(recruit, /offer_mode:\s*offerMode/);
+
+  const adminOffers = fs.readFileSync(path.join(ROOT, 'src/components/admin/AdminPartnerOffersPanel.jsx'), 'utf8');
+  assert.match(adminOffers, /lookupPartnerUpgradeProfile/);
+  assert.match(adminOffers, /openUpgradeRequest/);
+  assert.match(adminOffers, /offer_mode:\s*sendForm\.offer_mode/);
+
+  const adminAgencies = fs.readFileSync(path.join(ROOT, 'src/pages/admin/AdminAgencies.jsx'), 'utf8');
+  assert.match(adminAgencies, /offersOpenUpgradeReq/);
+  assert.match(adminAgencies, /No KYC re-upload/);
+
+  const reviewDialog = fs.readFileSync(path.join(ROOT, 'src/components/admin/PartnerOfferReviewDialog.jsx'), 'utf8');
+  assert.match(reviewDialog, /existing_partner_snapshot/);
+  assert.match(reviewDialog, /expected_first_month_members/);
+  assert.match(reviewDialog, /ad_payment_methods/);
+});

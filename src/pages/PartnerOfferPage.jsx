@@ -9,6 +9,7 @@ import {
   ExternalLink,
   FileText,
   Globe,
+  Layers,
   Loader2,
   Lock,
   Printer,
@@ -84,6 +85,14 @@ export default function PartnerOfferPage() {
     payment_methods_supported: '',
     region_code: '',
     specialty_tag: 'general',
+    // Upgrade / Merge entity-specific operational fields
+    expected_first_month_members: '',
+    expected_active_hosts: '',
+    ad_payment_methods: '',
+    ad_services_offered: '',
+    expected_monthly_campaigns: '',
+    expected_monthly_volume_usd: '',
+    working_hours: '',
     notes: '',
     terms_accepted: false,
   });
@@ -91,7 +100,7 @@ export default function PartnerOfferPage() {
   const [uploadingKey, setUploadingKey] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  // Strict live FAMO camera state for selfie holding ID (no gallery upload allowed)
+  // Strict live FAMO camera state for selfie holding ID (new onboarding mode only)
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const [cameraActive, setCameraActive] = useState(false);
@@ -107,7 +116,7 @@ export default function PartnerOfferPage() {
         try {
           track.stop();
         } catch {
-          // ignore track stop error
+          // ignore
         }
       });
       streamRef.current = null;
@@ -132,15 +141,30 @@ export default function PartnerOfferPage() {
       const offer = data?.offer || {};
       const existing =
         offer.applicant_data && typeof offer.applicant_data === 'object' ? offer.applicant_data : {};
-      const initialCountry = existing.country_code || 'SA';
+      const entities =
+        data?.existing_entities?.has_any_partner
+          ? data.existing_entities
+          : offer?.existing_partner_snapshot || {};
+      const isUpgrade = String(offer?.offer_mode || 'new') === 'upgrade';
+      const initialCountry =
+        existing.country_code ||
+        entities?.agency?.country_code ||
+        entities?.recharge_agent?.country_code ||
+        'SA';
       const initialDial = getDialCodeForCountry(initialCountry);
+      const fallbackEntityName = isUpgrade
+        ? offer.partner_type === PARTNER_OFFER_TYPES.RECHARGE_AGENT
+          ? entities?.recharge_agent?.name || entities?.agency?.name || ''
+          : entities?.agency?.name || ''
+        : '';
+
       setForm((prev) => ({
         ...prev,
         full_name: existing.full_name || data?.recipient_profile?.name || user?.name || '',
-        entity_name: existing.entity_name || '',
+        entity_name: existing.entity_name || fallbackEntityName,
         country_code: initialCountry,
         city: existing.city || '',
-        phone: existing.phone || (initialDial ? `${initialDial} ` : ''),
+        phone: existing.phone || entities?.recharge_agent?.contact_info || (initialDial ? `${initialDial} ` : ''),
         email: existing.email || session?.user?.email || '',
         portfolio_url: existing.portfolio_url || '',
         experience_years: existing.experience_years || '',
@@ -150,11 +174,19 @@ export default function PartnerOfferPage() {
         region_code: existing.region_code || offer.custom_terms?.region_code || '',
         specialty_tag:
           existing.specialty_tag ||
+          entities?.agency?.specialty_tag ||
           offer.custom_terms?.specialty_tag ||
           (offer.partner_type === PARTNER_OFFER_TYPES.AD_AGENCY ||
           offer.partner_type === PARTNER_OFFER_TYPES.HYBRID
             ? 'creators_ads'
             : 'general'),
+        expected_first_month_members: existing.expected_first_month_members || '',
+        expected_active_hosts: existing.expected_active_hosts || '',
+        ad_payment_methods: existing.ad_payment_methods || '',
+        ad_services_offered: existing.ad_services_offered || '',
+        expected_monthly_campaigns: existing.expected_monthly_campaigns || '',
+        expected_monthly_volume_usd: existing.expected_monthly_volume_usd || '',
+        working_hours: existing.working_hours || '',
         notes: existing.notes || '',
         terms_accepted: Boolean(existing.terms_accepted),
       }));
@@ -380,57 +412,108 @@ export default function PartnerOfferPage() {
     e.preventDefault();
     if (!token || submitting) return;
 
-    if (form.full_name.trim().length < 2) {
-      toast({
-        title: t('partnerOffer.toastFullNameReq', 'Full legal name is required'),
-        variant: 'destructive',
-      });
-      return;
-    }
-    if (form.entity_name.trim().length < 2) {
-      toast({
-        title: t('partnerOffer.toastEntityNameReq', 'Proposed Agency / Division name is required'),
-        variant: 'destructive',
-      });
-      return;
-    }
+    const currentOffer = payload?.offer;
+    const isUpgrade = String(currentOffer?.offer_mode || 'new') === 'upgrade';
+    const pType = currentOffer?.partner_type;
     const dialOnly = getDialCodeForCountry(form.country_code);
     const strippedPhone = form.phone.trim();
-    if (strippedPhone.length < 5 || (dialOnly && strippedPhone === dialOnly)) {
-      toast({
-        title: t('partnerOffer.toastPhoneReq', 'Phone / WhatsApp is required'),
-        variant: 'destructive',
-      });
-      return;
+
+    if (isUpgrade) {
+      if (['creator_management', 'hybrid'].includes(pType)) {
+        if (!String(form.expected_first_month_members || '').replace(/[^0-9]/g, '')) {
+          toast({
+            title: t(
+              'partnerOffer.toastExpectedMembersReq',
+              'Please enter the expected number of members for the first month.'
+            ),
+            variant: 'destructive',
+          });
+          return;
+        }
+      }
+      if (['ad_agency', 'hybrid'].includes(pType)) {
+        if (form.ad_payment_methods.trim().length < 3) {
+          toast({
+            title: t(
+              'partnerOffer.toastPaymentMethodsReq',
+              'Please specify the payment methods you will use to send and receive payments.'
+            ),
+            variant: 'destructive',
+          });
+          return;
+        }
+      }
+      if (pType === PARTNER_OFFER_TYPES.RECHARGE_AGENT) {
+        if (form.payment_methods_supported.trim().length < 3) {
+          toast({
+            title: t(
+              'partnerOffer.toastPaymentMethodsReq',
+              'Please specify the payment methods you will use to send and receive payments.'
+            ),
+            variant: 'destructive',
+          });
+          return;
+        }
+        if (strippedPhone.length < 5 || (dialOnly && strippedPhone === dialOnly)) {
+          toast({
+            title: t('partnerOffer.toastPhoneReq', 'Phone / WhatsApp is required'),
+            variant: 'destructive',
+          });
+          return;
+        }
+      }
+    } else {
+      if (form.full_name.trim().length < 2) {
+        toast({
+          title: t('partnerOffer.toastFullNameReq', 'Full legal name is required'),
+          variant: 'destructive',
+        });
+        return;
+      }
+      if (form.entity_name.trim().length < 2) {
+        toast({
+          title: t('partnerOffer.toastEntityNameReq', 'Proposed Agency / Division name is required'),
+          variant: 'destructive',
+        });
+        return;
+      }
+      if (strippedPhone.length < 5 || (dialOnly && strippedPhone === dialOnly)) {
+        toast({
+          title: t('partnerOffer.toastPhoneReq', 'Phone / WhatsApp is required'),
+          variant: 'destructive',
+        });
+        return;
+      }
+      const hasFront = documents.some(
+        (d) => String(d.doc_type || '').toLowerCase() === 'id_front'
+      );
+      if (!hasFront) {
+        toast({
+          title: t(
+            'partnerOffer.toastIdFrontReq',
+            'Please upload the front side of your ID/Passport.'
+          ),
+          variant: 'destructive',
+        });
+        return;
+      }
+      const hasLiveSelfie = documents.some(
+        (d) =>
+          String(d.doc_type || '').toLowerCase() === 'id_selfie' &&
+          String(d.captured_via || '').toLowerCase() === 'famo_live_camera'
+      );
+      if (!hasLiveSelfie) {
+        toast({
+          title: t(
+            'partnerOffer.toastSelfieReq',
+            'Please capture a live selfie holding your ID using the FAMO camera.'
+          ),
+          variant: 'destructive',
+        });
+        return;
+      }
     }
-    const hasFront = documents.some(
-      (d) => String(d.doc_type || '').toLowerCase() === 'id_front'
-    );
-    if (!hasFront) {
-      toast({
-        title: t(
-          'partnerOffer.toastIdFrontReq',
-          'Please upload the front side of your ID/Passport.'
-        ),
-        variant: 'destructive',
-      });
-      return;
-    }
-    const hasLiveSelfie = documents.some(
-      (d) =>
-        String(d.doc_type || '').toLowerCase() === 'id_selfie' &&
-        String(d.captured_via || '').toLowerCase() === 'famo_live_camera'
-    );
-    if (!hasLiveSelfie) {
-      toast({
-        title: t(
-          'partnerOffer.toastSelfieReq',
-          'Please capture a live selfie holding your ID using the FAMO camera.'
-        ),
-        variant: 'destructive',
-      });
-      return;
-    }
+
     if (!form.terms_accepted) {
       toast({
         title: t('partnerOffer.toastTermsReq', 'Please accept the policy terms to submit.'),
@@ -445,6 +528,7 @@ export default function PartnerOfferPage() {
         token,
         applicantData: {
           ...form,
+          offer_mode: isUpgrade ? 'upgrade' : 'new',
           applicant_profile_id: resolvedAccountProfileId,
           full_name: form.full_name.trim(),
           entity_name: form.entity_name.trim(),
@@ -455,6 +539,13 @@ export default function PartnerOfferPage() {
           payout_method: form.payout_method.trim(),
           payment_methods_supported: form.payment_methods_supported.trim(),
           region_code: form.region_code.trim().toUpperCase(),
+          expected_first_month_members: form.expected_first_month_members.trim(),
+          expected_active_hosts: form.expected_active_hosts.trim(),
+          ad_payment_methods: form.ad_payment_methods.trim(),
+          ad_services_offered: form.ad_services_offered.trim(),
+          expected_monthly_campaigns: form.expected_monthly_campaigns.trim(),
+          expected_monthly_volume_usd: form.expected_monthly_volume_usd.trim(),
+          working_hours: form.working_hours.trim(),
           notes: form.notes.trim(),
           terms_accepted: true,
         },
@@ -553,6 +644,11 @@ export default function PartnerOfferPage() {
     is_recruiter_preview: isRecruiterPreview,
     source_division: sourceDivision,
   } = payload;
+  const isUpgradeMode = String(offer?.offer_mode || 'new') === 'upgrade';
+  const existingEntities = payload?.existing_entities?.has_any_partner
+    ? payload.existing_entities
+    : offer?.existing_partner_snapshot || {};
+  const hasExistingAgency = Boolean(existingEntities?.agency?.id);
   const spec = getPartnerPolicySpec(offer.partner_type, {
     locale: activeLang,
     liveConfig,
@@ -567,6 +663,13 @@ export default function PartnerOfferPage() {
       String(d?.captured_via || '').toLowerCase() === 'famo_live_camera'
   );
   const activeDialCode = getDialCodeForCountry(form.country_code);
+  const needCreatorFields =
+    offer.partner_type === PARTNER_OFFER_TYPES.CREATOR_MANAGEMENT ||
+    offer.partner_type === PARTNER_OFFER_TYPES.HYBRID;
+  const needAdFields =
+    offer.partner_type === PARTNER_OFFER_TYPES.AD_AGENCY ||
+    offer.partner_type === PARTNER_OFFER_TYPES.HYBRID;
+  const needRechargeFields = offer.partner_type === PARTNER_OFFER_TYPES.RECHARGE_AGENT;
 
   const statusLabels = {
     sent: t('partnerOffer.status_sent', 'New'),
@@ -590,6 +693,15 @@ export default function PartnerOfferPage() {
             <Badge variant="outline" className={OFFER_STATUS_STYLE[offer.status] || ''}>
               {statusLabels[offer.status] || offer.status}
             </Badge>
+            {isUpgradeMode && (
+              <Badge
+                variant="outline"
+                className="border-purple-300 bg-purple-50 text-purple-800 dark:border-purple-700 dark:bg-purple-950/60 dark:text-purple-200 gap-1"
+              >
+                <Layers className="w-3 h-3" />
+                {t('partnerOffer.upgradeBadge', 'Upgrade / Merge')}
+              </Badge>
+            )}
             {isAdminPreview && (
               <Badge
                 variant="outline"
@@ -621,6 +733,64 @@ export default function PartnerOfferPage() {
             </Button>
           </div>
         </div>
+
+        {/* Upgrade / Merge Overview Card */}
+        {isUpgradeMode && (
+          <div className="print:hidden rounded-2xl border border-purple-300 bg-gradient-to-br from-purple-50 via-white to-emerald-50/70 dark:border-purple-800 dark:from-purple-950/40 dark:via-slate-900 dark:to-emerald-950/30 p-5 space-y-3 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-purple-900 dark:text-purple-100 font-extrabold text-base">
+                <Layers className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+                <span>{t('partnerOffer.upgradeBannerTitle', 'Partner Upgrade & Capability Merge Request')}</span>
+              </div>
+              <Badge
+                variant="outline"
+                className="border-emerald-300 bg-emerald-100 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-200 gap-1"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                {t('partnerOffer.kycPreVerifiedBadge', 'Identity Already Verified — No ID or Selfie Re-Upload Required')}
+              </Badge>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              {t(
+                'partnerOffer.upgradeBannerDesc',
+                'Add a new capability to your existing verified FAMO partnership without creating a duplicate account or re-uploading ID documents.'
+              )}
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1">
+              <div className="rounded-xl border border-slate-200 bg-white/80 dark:border-slate-800 dark:bg-slate-950/60 p-3 space-y-1">
+                <div className="font-bold text-slate-500 dark:text-slate-400">
+                  {t('partnerOffer.currentEntitiesLabel', 'Current Active Partnership(s)')}
+                </div>
+                {existingEntities?.agency && (
+                  <div className="font-bold text-slate-900 dark:text-slate-100">
+                    {existingEntities.agency.name}{' '}
+                    <span className="font-mono text-[11px] text-slate-500">
+                      (#{existingEntities.agency.agency_code}) · {existingEntities.agency.agency_type}
+                    </span>
+                  </div>
+                )}
+                {existingEntities?.recharge_agent && (
+                  <div className="font-bold text-emerald-800 dark:text-emerald-300">
+                    {existingEntities.recharge_agent.name} · recharge_agent
+                  </div>
+                )}
+              </div>
+              <div className="rounded-xl border border-purple-200 bg-purple-50/70 dark:border-purple-800 dark:bg-purple-950/40 p-3 space-y-1">
+                <div className="font-bold text-purple-700 dark:text-purple-300">
+                  {t('partnerOffer.requestedUpgradeLabel', 'Requested Addition / Upgrade')}
+                </div>
+                <div className="font-extrabold text-purple-950 dark:text-purple-100">
+                  + {t(`partnerOffer.type_${offer.partner_type}`, spec.label)}
+                </div>
+                {hasExistingAgency && ['creator_management', 'ad_agency'].includes(offer.partner_type) && (
+                  <div className="text-[11px] text-purple-700 dark:text-purple-300 font-medium">
+                    → {t('partnerOffer.type_hybrid', 'Full-Service Agency (Creators + Ads)')}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Source Regional Division Banner */}
         {sourceDivision?.name && (
@@ -735,18 +905,25 @@ export default function PartnerOfferPage() {
           expiresAt={offer.expires_at}
         />
 
-        {/* Onboarding Application Form (hidden in print) */}
+        {/* Onboarding OR Upgrade/Merge Form */}
         <section className="print:hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 md:p-8 space-y-6">
           <div>
             <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-              {t('partnerOffer.formTitle', 'Partner Application & Verification Form')}
+              {isUpgradeMode
+                ? t('partnerOffer.upgradeFormTitle', 'Operational Details for Added Capability')
+                : t('partnerOffer.formTitle', 'Partner Application & Verification Form')}
             </h2>
             <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
               {canEditForm
-                ? t(
-                    'partnerOffer.formSubtitleEditable',
-                    'Please complete the fields accurately, upload your ID, capture a live selfie holding your ID with the FAMO camera, and submit for admin review.'
-                  )
+                ? isUpgradeMode
+                  ? t(
+                      'partnerOffer.upgradeFormSubtitle',
+                      'Please fill in the new details needed to activate this added capability on your existing partner account.'
+                    )
+                  : t(
+                      'partnerOffer.formSubtitleEditable',
+                      'Please complete the fields accurately, upload your ID, capture a live selfie holding your ID with the FAMO camera, and submit for admin review.'
+                    )
                 : t(
                     'partnerOffer.formSubtitleLocked',
                     'Editing is locked based on the current application status.'
@@ -794,415 +971,652 @@ export default function PartnerOfferPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label>{t('partnerOffer.fullNameLabel', 'Full Legal Name (as on ID) *')}</Label>
-                <Input
-                  value={form.full_name}
-                  onChange={(e) => setForm((p) => ({ ...p, full_name: e.target.value }))}
-                  disabled={!canEditForm || submitting}
-                  required
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label>
-                  {offer.partner_type === PARTNER_OFFER_TYPES.REGIONAL_DIVISION
-                    ? t('partnerOffer.entityNameDivision', 'Proposed Regional Division Name *')
-                    : offer.partner_type === PARTNER_OFFER_TYPES.RECHARGE_AGENT
-                      ? t('partnerOffer.entityNameRecharge', 'Recharge Agent Brand Name *')
-                      : t('partnerOffer.entityNameAgency', 'Proposed Agency / Family Name *')}
-                </Label>
-                <Input
-                  value={form.entity_name}
-                  onChange={(e) => setForm((p) => ({ ...p, entity_name: e.target.value }))}
-                  disabled={!canEditForm || submitting}
-                  required
-                />
-              </div>
-              <div>
-                <CountrySelect
-                  label={t('partnerOffer.countryLabel', 'Country *')}
-                  value={form.country_code}
-                  onChange={handleCountryChange}
-                  disabled={!canEditForm || submitting}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label>{t('partnerOffer.cityLabel', 'City')}</Label>
-                <Input
-                  value={form.city}
-                  onChange={(e) => setForm((p) => ({ ...p, city: e.target.value }))}
-                  disabled={!canEditForm || submitting}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <Label>{t('partnerOffer.phoneLabel', 'Phone / WhatsApp *')}</Label>
-                  {activeDialCode && (
-                    <span
-                      dir="ltr"
-                      className="text-[11px] font-mono font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 rounded px-1.5 py-0.5"
-                    >
-                      {activeDialCode}
-                    </span>
-                  )}
+            {isUpgradeMode ? (
+              /* UPGRADE / MERGE ENTITY-SPECIFIC FIELDS (NO KYC RE-UPLOAD) */
+              <div className="space-y-4">
+                {(needRechargeFields || !hasExistingAgency) && (
+                  <div className="space-y-1.5">
+                    <Label>
+                      {needRechargeFields
+                        ? t('partnerOffer.entityNameRecharge', 'Recharge Agent Brand Name *')
+                        : t('partnerOffer.entityNameAgency', 'Proposed Agency / Family Name *')}
+                    </Label>
+                    <Input
+                      value={form.entity_name}
+                      onChange={(e) => setForm((p) => ({ ...p, entity_name: e.target.value }))}
+                      disabled={!canEditForm || submitting}
+                    />
+                  </div>
+                )}
+
+                {needCreatorFields && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-xl border border-indigo-200 bg-indigo-50/40 dark:border-indigo-900/70 dark:bg-indigo-950/20 p-4">
+                    <div className="space-y-1.5">
+                      <Label>
+                        {t(
+                          'partnerOffer.expectedFirstMonthMembersLabel',
+                          'Expected Members in First Month *'
+                        )}
+                      </Label>
+                      <Input
+                        type="number"
+                        min={1}
+                        inputMode="numeric"
+                        value={form.expected_first_month_members}
+                        onChange={(e) =>
+                          setForm((p) => ({ ...p, expected_first_month_members: e.target.value }))
+                        }
+                        placeholder={t('partnerOffer.expectedFirstMonthMembersPlaceholder', 'e.g., 25')}
+                        disabled={!canEditForm || submitting}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>
+                        {t(
+                          'partnerOffer.expectedActiveHostsLabel',
+                          'Expected Active Hosts / Broadcasters'
+                        )}
+                      </Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        inputMode="numeric"
+                        value={form.expected_active_hosts}
+                        onChange={(e) =>
+                          setForm((p) => ({ ...p, expected_active_hosts: e.target.value }))
+                        }
+                        placeholder={t('partnerOffer.expectedActiveHostsPlaceholder', 'e.g., 10')}
+                        disabled={!canEditForm || submitting}
+                      />
+                    </div>
+                    <div className="space-y-1.5 md:col-span-2">
+                      <Label>{t('partnerOffer.specialtyLabel', 'Primary Focus / Specialty')}</Label>
+                      <select
+                        value={form.specialty_tag}
+                        onChange={(e) => setForm((p) => ({ ...p, specialty_tag: e.target.value }))}
+                        disabled={!canEditForm || submitting}
+                        className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950"
+                      >
+                        <option value="general">General</option>
+                        <option value="live_broadcast">Live Broadcast</option>
+                        <option value="voice_rooms">Voice Rooms</option>
+                        <option value="creators_ads">Creators & Ads</option>
+                      </select>
+                    </div>
+                  </div>
+                )}
+
+                {needAdFields && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-xl border border-amber-200 bg-amber-50/40 dark:border-amber-900/70 dark:bg-amber-950/20 p-4">
+                    <div className="space-y-1.5 md:col-span-2">
+                      <Label>
+                        {t(
+                          'partnerOffer.adPaymentMethodsLabel',
+                          'Payment Methods for Sending & Receiving Ad Payments *'
+                        )}
+                      </Label>
+                      <Input
+                        value={form.ad_payment_methods}
+                        onChange={(e) =>
+                          setForm((p) => ({ ...p, ad_payment_methods: e.target.value }))
+                        }
+                        placeholder={t(
+                          'partnerOffer.adPaymentMethodsPlaceholder',
+                          'e.g., Bank Transfer, PayPal, STC Pay, Local Wallets'
+                        )}
+                        disabled={!canEditForm || submitting}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-1.5 md:col-span-2">
+                      <Label>
+                        {t(
+                          'partnerOffer.adServicesOfferedLabel',
+                          'Ad Services & Formats You Plan to Offer'
+                        )}
+                      </Label>
+                      <Textarea
+                        rows={2}
+                        value={form.ad_services_offered}
+                        onChange={(e) =>
+                          setForm((p) => ({ ...p, ad_services_offered: e.target.value }))
+                        }
+                        placeholder={t(
+                          'partnerOffer.adServicesOfferedPlaceholder',
+                          'e.g., Campaign Management, Video Ads, Celebrity Sponsorships, Design'
+                        )}
+                        disabled={!canEditForm || submitting}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>
+                        {t('partnerOffer.expectedMonthlyCampaignsLabel', 'Expected Monthly Campaigns')}
+                      </Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        inputMode="numeric"
+                        value={form.expected_monthly_campaigns}
+                        onChange={(e) =>
+                          setForm((p) => ({ ...p, expected_monthly_campaigns: e.target.value }))
+                        }
+                        disabled={!canEditForm || submitting}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>{t('partnerOffer.portfolioLabel', 'Website / Social / Portfolio URL')}</Label>
+                      <Input
+                        dir="ltr"
+                        value={form.portfolio_url}
+                        onChange={(e) => setForm((p) => ({ ...p, portfolio_url: e.target.value }))}
+                        placeholder="https://..."
+                        disabled={!canEditForm || submitting}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {needRechargeFields && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-xl border border-emerald-200 bg-emerald-50/40 dark:border-emerald-900/70 dark:bg-emerald-950/20 p-4">
+                    <div>
+                      <CountrySelect
+                        label={t('partnerOffer.countryLabel', 'Country *')}
+                        value={form.country_code}
+                        onChange={handleCountryChange}
+                        disabled={!canEditForm || submitting}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <Label>{t('partnerOffer.phoneLabel', 'Phone / WhatsApp *')}</Label>
+                        {activeDialCode && (
+                          <span
+                            dir="ltr"
+                            className="text-[11px] font-mono font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded px-1.5 py-0.5"
+                          >
+                            {activeDialCode}
+                          </span>
+                        )}
+                      </div>
+                      <Input
+                        dir="ltr"
+                        inputMode="tel"
+                        value={form.phone}
+                        onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
+                        placeholder={activeDialCode ? `${activeDialCode} 5X XXX XXXX` : '+XXX XXXXXXXXX'}
+                        disabled={!canEditForm || submitting}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-1.5 md:col-span-2">
+                      <Label>
+                        {t(
+                          'partnerOffer.rechargePaymentMethodsLabel',
+                          'Payment Methods for Sending & Receiving Coin Transfers *'
+                        )}
+                      </Label>
+                      <Input
+                        value={form.payment_methods_supported}
+                        onChange={(e) =>
+                          setForm((p) => ({ ...p, payment_methods_supported: e.target.value }))
+                        }
+                        placeholder={t(
+                          'partnerOffer.rechargePaymentMethodsPlaceholder',
+                          'e.g., Bank Transfer, STC Pay, Vodafone Cash, Mada, Cash'
+                        )}
+                        disabled={!canEditForm || submitting}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>
+                        {t('partnerOffer.expectedMonthlyVolumeLabel', 'Expected Monthly Volume (USD)')}
+                      </Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        inputMode="numeric"
+                        value={form.expected_monthly_volume_usd}
+                        onChange={(e) =>
+                          setForm((p) => ({ ...p, expected_monthly_volume_usd: e.target.value }))
+                        }
+                        placeholder={t('partnerOffer.expectedMonthlyVolumePlaceholder', 'e.g., 5000')}
+                        disabled={!canEditForm || submitting}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>{t('partnerOffer.workingHoursLabel', 'Availability / Working Hours')}</Label>
+                      <Input
+                        value={form.working_hours}
+                        onChange={(e) => setForm((p) => ({ ...p, working_hours: e.target.value }))}
+                        placeholder={t(
+                          'partnerOffer.workingHoursPlaceholder',
+                          'e.g., Daily 10:00 AM – 11:00 PM'
+                        )}
+                        disabled={!canEditForm || submitting}
+                      />
+                    </div>
+                    <div className="space-y-1.5 md:col-span-2">
+                      <Label>
+                        {t('partnerOffer.payoutMethodLabel', 'Preferred Settlement / Payout Method')}
+                      </Label>
+                      <Input
+                        value={form.payout_method}
+                        onChange={(e) => setForm((p) => ({ ...p, payout_method: e.target.value }))}
+                        placeholder={t(
+                          'partnerOffer.payoutMethodPlaceholder',
+                          'Bank Transfer / PayPal / etc.'
+                        )}
+                        disabled={!canEditForm || submitting}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-1.5">
+                  <Label>{t('partnerOffer.notesLabel', 'Additional Notes / Operating Plan')}</Label>
+                  <Textarea
+                    rows={3}
+                    value={form.notes}
+                    onChange={(e) => setForm((p) => ({ ...p, notes: e.target.value }))}
+                    disabled={!canEditForm || submitting}
+                  />
                 </div>
-                <Input
-                  dir="ltr"
-                  inputMode="tel"
-                  value={form.phone}
-                  onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
-                  placeholder={activeDialCode ? `${activeDialCode} 5X XXX XXXX` : '+XXX XXXXXXXXX'}
-                  disabled={!canEditForm || submitting}
-                  required
-                />
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  {t(
-                    'partnerOffer.phoneDialAutoHint',
-                    'Country code auto-fills when you select a country'
-                  )}
-                </p>
-              </div>
-              <div className="space-y-1.5">
-                <Label>{t('partnerOffer.emailLabel', 'Contact Email')}</Label>
-                <Input
-                  dir="ltr"
-                  type="email"
-                  value={form.email}
-                  onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
-                  disabled={!canEditForm || submitting}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label>{t('partnerOffer.portfolioLabel', 'Website / Social / Portfolio URL')}</Label>
-                <Input
-                  dir="ltr"
-                  value={form.portfolio_url}
-                  onChange={(e) => setForm((p) => ({ ...p, portfolio_url: e.target.value }))}
-                  placeholder="https://..."
-                  disabled={!canEditForm || submitting}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label>{t('partnerOffer.experienceLabel', 'Years of Experience')}</Label>
-                <Input
-                  value={form.experience_years}
-                  onChange={(e) => setForm((p) => ({ ...p, experience_years: e.target.value }))}
-                  disabled={!canEditForm || submitting}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label>
-                  {t(
-                    'partnerOffer.networkSizeLabel',
-                    'Estimated Team / Hosts / Client Network Size'
-                  )}
-                </Label>
-                <Input
-                  value={form.network_size}
-                  onChange={(e) => setForm((p) => ({ ...p, network_size: e.target.value }))}
-                  disabled={!canEditForm || submitting}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label>
-                  {t('partnerOffer.payoutMethodLabel', 'Preferred Settlement / Payout Method')}
-                </Label>
-                <Input
-                  value={form.payout_method}
-                  onChange={(e) => setForm((p) => ({ ...p, payout_method: e.target.value }))}
-                  placeholder={t(
-                    'partnerOffer.payoutMethodPlaceholder',
-                    'Bank Transfer / PayPal / etc.'
-                  )}
-                  disabled={!canEditForm || submitting}
-                />
-              </div>
-            </div>
 
-            {offer.partner_type === PARTNER_OFFER_TYPES.RECHARGE_AGENT && (
-              <div className="space-y-1.5">
-                <Label>
-                  {t(
-                    'partnerOffer.paymentMethodsLabel',
-                    'Local Payment Methods You Support'
-                  )}
-                </Label>
-                <Input
-                  value={form.payment_methods_supported}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, payment_methods_supported: e.target.value }))
-                  }
-                  placeholder={t(
-                    'partnerOffer.paymentMethodsPlaceholder',
-                    'e.g., Bank Transfer, Local Wallets, Cash'
-                  )}
-                  disabled={!canEditForm || submitting}
-                />
-              </div>
-            )}
-
-            {offer.partner_type === PARTNER_OFFER_TYPES.REGIONAL_DIVISION && (
-              <div className="space-y-1.5">
-                <Label>{t('partnerOffer.regionCodeLabel', 'Target Region Code')}</Label>
-                <Input
-                  dir="ltr"
-                  value={form.region_code}
-                  onChange={(e) => setForm((p) => ({ ...p, region_code: e.target.value }))}
-                  placeholder="e.g. MENA, GCC, EU, NORDICS"
-                  disabled={!canEditForm || submitting}
-                />
-              </div>
-            )}
-
-            <div className="space-y-1.5">
-              <Label>{t('partnerOffer.notesLabel', 'Additional Notes / Operating Plan')}</Label>
-              <Textarea
-                rows={3}
-                value={form.notes}
-                onChange={(e) => setForm((p) => ({ ...p, notes: e.target.value }))}
-                disabled={!canEditForm || submitting}
-              />
-            </div>
-
-            {/* Verification Documents Section */}
-            <div className="space-y-4 rounded-xl border border-slate-200 dark:border-slate-800 p-4 bg-slate-50/50 dark:bg-slate-950/40">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                  {t(
-                    'partnerOffer.docsTitle',
-                    'Verification Documents (JPG / PNG / WebP / PDF — max 10MB)'
-                  )}
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {t(
-                    'partnerOffer.docsHint',
-                    'Required: Front side of ID/Passport (upload) AND a live selfie holding your ID captured directly through the FAMO camera.'
-                  )}
-                </p>
-              </div>
-
-              {/* Uploadable document slots (id_front, business_proof, supporting) */}
-              {canEditForm && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {uploadableSlots.map((slot) => (
+                {/* Optional Supporting Documents ONLY (No ID/Selfie required) */}
+                <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/40 dark:border-emerald-900/70 dark:bg-emerald-950/20 p-4">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                      <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                      {t(
+                        'partnerOffer.optionalSupportingDocsTitle',
+                        'Optional Supporting Documents (No ID/Selfie Required)'
+                      )}
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {t(
+                        'partnerOffer.optionalSupportingDocsHint',
+                        'Your identity is already verified. Attach extra business files only if relevant (optional).'
+                      )}
+                    </p>
+                  </div>
+                  {canEditForm && (
                     <label
-                      key={slot.key}
-                      className={`flex items-center justify-between gap-2 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 cursor-pointer hover:border-indigo-400 transition ${
+                      className={`inline-flex items-center gap-2 rounded-lg border border-dashed border-emerald-300 dark:border-emerald-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-semibold cursor-pointer hover:border-emerald-500 transition ${
                         uploadingKey ? 'opacity-60 pointer-events-none' : ''
                       }`}
                     >
-                      <div className="min-w-0">
-                        <div className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
-                          {slot.label}
-                          {slot.required ? ' *' : ''}
-                        </div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                          {t('partnerOffer.clickToUpload', 'Click to upload')}
-                        </div>
-                      </div>
-                      {uploadingKey === slot.key ? (
-                        <Loader2 className="w-4 h-4 animate-spin text-indigo-600 shrink-0" />
+                      {uploadingKey === 'supporting' ? (
+                        <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />
                       ) : (
-                        <Upload className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                        <Upload className="w-4 h-4 text-emerald-600" />
                       )}
+                      <span>{t('partnerOffer.clickToUpload', 'Click to upload')}</span>
                       <input
                         type="file"
                         accept="image/jpeg,image/png,image/webp,application/pdf"
                         className="hidden"
-                        onChange={(e) => handleFileUpload(slot.key, e)}
+                        onChange={(e) => handleFileUpload('supporting', e)}
                       />
                     </label>
-                  ))}
+                  )}
+                  {documents.length > 0 && (
+                    <div className="space-y-2 pt-1">
+                      {documents.map((doc, idx) => (
+                        <div
+                          key={`${doc.path}-${idx}`}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <FileText className="w-4 h-4 text-emerald-600 shrink-0" />
+                            <span className="truncate font-medium">{doc.file_name || doc.doc_type}</span>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <Button type="button" variant="ghost" size="sm" className="h-7 px-2" onClick={() => handlePreviewDoc(doc)}>
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </Button>
+                            {canEditForm && (
+                              <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-rose-600" onClick={() => handleRemoveDoc(idx)}>
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              )}
-
-              {/* Dedicated FAMO Live Camera Selfie Card (ZERO gallery upload allowed) */}
-              <div className="rounded-xl border border-indigo-200 dark:border-indigo-800/80 bg-white dark:bg-slate-900 p-4 space-y-3">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="space-y-0.5 min-w-0">
-                    <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                      <Camera className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                      {t(
-                        'partnerOffer.selfieCameraTitle',
-                        'Live Selfie Holding ID (FAMO Camera Only) *'
+              </div>
+            ) : (
+              /* BRAND-NEW PARTNER ONBOARDING (FULL KYC + LIVE FAMO CAMERA) */
+              <>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label>{t('partnerOffer.fullNameLabel', 'Full Legal Name (as on ID) *')}</Label>
+                    <Input
+                      value={form.full_name}
+                      onChange={(e) => setForm((p) => ({ ...p, full_name: e.target.value }))}
+                      disabled={!canEditForm || submitting}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>
+                      {offer.partner_type === PARTNER_OFFER_TYPES.REGIONAL_DIVISION
+                        ? t('partnerOffer.entityNameDivision', 'Proposed Regional Division Name *')
+                        : offer.partner_type === PARTNER_OFFER_TYPES.RECHARGE_AGENT
+                          ? t('partnerOffer.entityNameRecharge', 'Recharge Agent Brand Name *')
+                          : t('partnerOffer.entityNameAgency', 'Proposed Agency / Family Name *')}
+                    </Label>
+                    <Input
+                      value={form.entity_name}
+                      onChange={(e) => setForm((p) => ({ ...p, entity_name: e.target.value }))}
+                      disabled={!canEditForm || submitting}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <CountrySelect
+                      label={t('partnerOffer.countryLabel', 'Country *')}
+                      value={form.country_code}
+                      onChange={handleCountryChange}
+                      disabled={!canEditForm || submitting}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>{t('partnerOffer.cityLabel', 'City')}</Label>
+                    <Input
+                      value={form.city}
+                      onChange={(e) => setForm((p) => ({ ...p, city: e.target.value }))}
+                      disabled={!canEditForm || submitting}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <Label>{t('partnerOffer.phoneLabel', 'Phone / WhatsApp *')}</Label>
+                      {activeDialCode && (
+                        <span
+                          dir="ltr"
+                          className="text-[11px] font-mono font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 rounded px-1.5 py-0.5"
+                        >
+                          {activeDialCode}
+                        </span>
                       )}
-                    </h4>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                    </div>
+                    <Input
+                      dir="ltr"
+                      inputMode="tel"
+                      value={form.phone}
+                      onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
+                      placeholder={activeDialCode ? `${activeDialCode} 5X XXX XXXX` : '+XXX XXXXXXXXX'}
+                      disabled={!canEditForm || submitting}
+                      required
+                    />
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {t('partnerOffer.phoneDialAutoHint', 'Country code auto-fills when you select a country')}
+                    </p>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>{t('partnerOffer.emailLabel', 'Contact Email')}</Label>
+                    <Input
+                      dir="ltr"
+                      type="email"
+                      value={form.email}
+                      onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
+                      disabled={!canEditForm || submitting}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>{t('partnerOffer.portfolioLabel', 'Website / Social / Portfolio URL')}</Label>
+                    <Input
+                      dir="ltr"
+                      value={form.portfolio_url}
+                      onChange={(e) => setForm((p) => ({ ...p, portfolio_url: e.target.value }))}
+                      placeholder="https://..."
+                      disabled={!canEditForm || submitting}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>{t('partnerOffer.experienceLabel', 'Years of Experience')}</Label>
+                    <Input
+                      value={form.experience_years}
+                      onChange={(e) => setForm((p) => ({ ...p, experience_years: e.target.value }))}
+                      disabled={!canEditForm || submitting}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>{t('partnerOffer.networkSizeLabel', 'Estimated Team / Hosts / Client Network Size')}</Label>
+                    <Input
+                      value={form.network_size}
+                      onChange={(e) => setForm((p) => ({ ...p, network_size: e.target.value }))}
+                      disabled={!canEditForm || submitting}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>{t('partnerOffer.payoutMethodLabel', 'Preferred Settlement / Payout Method')}</Label>
+                    <Input
+                      value={form.payout_method}
+                      onChange={(e) => setForm((p) => ({ ...p, payout_method: e.target.value }))}
+                      placeholder={t('partnerOffer.payoutMethodPlaceholder', 'Bank Transfer / PayPal / etc.')}
+                      disabled={!canEditForm || submitting}
+                    />
+                  </div>
+                </div>
+
+                {offer.partner_type === PARTNER_OFFER_TYPES.RECHARGE_AGENT && (
+                  <div className="space-y-1.5">
+                    <Label>{t('partnerOffer.paymentMethodsLabel', 'Local Payment Methods You Support')}</Label>
+                    <Input
+                      value={form.payment_methods_supported}
+                      onChange={(e) => setForm((p) => ({ ...p, payment_methods_supported: e.target.value }))}
+                      placeholder={t('partnerOffer.paymentMethodsPlaceholder', 'e.g., Bank Transfer, Local Wallets, Cash')}
+                      disabled={!canEditForm || submitting}
+                    />
+                  </div>
+                )}
+
+                {offer.partner_type === PARTNER_OFFER_TYPES.REGIONAL_DIVISION && (
+                  <div className="space-y-1.5">
+                    <Label>{t('partnerOffer.regionCodeLabel', 'Target Region Code')}</Label>
+                    <Input
+                      dir="ltr"
+                      value={form.region_code}
+                      onChange={(e) => setForm((p) => ({ ...p, region_code: e.target.value }))}
+                      placeholder="e.g. MENA, GCC, EU, NORDICS"
+                      disabled={!canEditForm || submitting}
+                    />
+                  </div>
+                )}
+
+                <div className="space-y-1.5">
+                  <Label>{t('partnerOffer.notesLabel', 'Additional Notes / Operating Plan')}</Label>
+                  <Textarea
+                    rows={3}
+                    value={form.notes}
+                    onChange={(e) => setForm((p) => ({ ...p, notes: e.target.value }))}
+                    disabled={!canEditForm || submitting}
+                  />
+                </div>
+
+                {/* Verification Documents Section */}
+                <div className="space-y-4 rounded-xl border border-slate-200 dark:border-slate-800 p-4 bg-slate-50/50 dark:bg-slate-950/40">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                      {t('partnerOffer.docsTitle', 'Verification Documents (JPG / PNG / WebP / PDF — max 10MB)')}
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       {t(
-                        'partnerOffer.selfieCameraHint',
-                        'For identity protection, gallery uploads are disabled. Take a clear live photo holding your ID beside your face using the FAMO camera.'
+                        'partnerOffer.docsHint',
+                        'Required: Front side of ID/Passport (upload) AND a live selfie holding your ID captured directly through the FAMO camera.'
                       )}
                     </p>
                   </div>
-                  <Badge
-                    variant="outline"
-                    className="text-[10px] border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200 shrink-0"
-                  >
-                    <Lock className="w-3 h-3 me-1" />
-                    {t(
-                      'partnerOffer.galleryDisabledHint',
-                      'Live camera capture required — gallery upload disabled'
-                    )}
-                  </Badge>
-                </div>
 
-                {cameraError && (
-                  <div className="rounded-lg border border-rose-200 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/40 px-3 py-2 text-xs text-rose-700 dark:text-rose-200">
-                    {cameraError}
-                  </div>
-                )}
-
-                {cameraActive && (
-                  <div className="space-y-3">
-                    <div className="relative rounded-xl overflow-hidden bg-black aspect-video max-w-md mx-auto border border-indigo-400/60">
-                      <video
-                        ref={videoRef}
-                        autoPlay
-                        playsInline
-                        muted
-                        className="w-full h-full object-cover scale-x-[-1]"
-                      />
-                      {/* Face + ID alignment guide */}
-                      <div className="pointer-events-none absolute inset-0 flex items-center justify-center gap-4 p-4">
-                        <div className="w-28 h-36 sm:w-32 sm:h-40 rounded-full border-2 border-dashed border-emerald-400/80 shadow-[0_0_0_9999px_rgba(0,0,0,0.28)]" />
-                        <div className="w-24 h-16 sm:w-28 sm:h-20 rounded-lg border-2 border-dashed border-sky-300/90" />
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap items-center justify-center gap-2">
-                      <Button
-                        type="button"
-                        onClick={captureSelfieFrame}
-                        disabled={uploadingSelfie}
-                        className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
-                      >
-                        <Camera className="w-4 h-4" />
-                        {t('partnerOffer.capturePhoto', 'Capture Photo')}
-                      </Button>
-                      <Button type="button" variant="outline" onClick={stopCamera}>
-                        {t('partnerOffer.cancelCamera', 'Cancel')}
-                      </Button>
-                    </div>
-                  </div>
-                )}
-
-                {!cameraActive && uploadingSelfie && (
-                  <div className="flex items-center justify-center gap-2 py-4 text-xs font-semibold text-indigo-600 dark:text-indigo-300">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    {t('partnerOffer.uploadingSelfie', 'Uploading live selfie...')}
-                  </div>
-                )}
-
-                {!cameraActive && !uploadingSelfie && liveSelfieDoc && (
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50/60 dark:border-emerald-800 dark:bg-emerald-950/30 p-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      {selfiePreviewUrl && (
-                        <img
-                          src={selfiePreviewUrl}
-                          alt="Live selfie"
-                          className="w-16 h-12 rounded-lg object-cover border border-emerald-300 dark:border-emerald-700 shrink-0"
-                        />
-                      )}
-                      <div className="min-w-0">
-                        <Badge
-                          variant="outline"
-                          className="border-emerald-300 bg-emerald-100 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-200 text-[10px] gap-1"
+                  {canEditForm && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {uploadableSlots.map((slot) => (
+                        <label
+                          key={slot.key}
+                          className={`flex items-center justify-between gap-2 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 cursor-pointer hover:border-indigo-400 transition ${
+                            uploadingKey ? 'opacity-60 pointer-events-none' : ''
+                          }`}
                         >
-                          <ShieldCheck className="w-3 h-3" />
-                          {t(
-                            'partnerOffer.cameraCapturedBadge',
-                            'Captured via FAMO Live Camera'
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
+                              {slot.label}
+                              {slot.required ? ' *' : ''}
+                            </div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                              {t('partnerOffer.clickToUpload', 'Click to upload')}
+                            </div>
+                          </div>
+                          {uploadingKey === slot.key ? (
+                            <Loader2 className="w-4 h-4 animate-spin text-indigo-600 shrink-0" />
+                          ) : (
+                            <Upload className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
                           )}
-                        </Badge>
-                        <div className="text-[11px] text-slate-600 dark:text-slate-300 truncate mt-0.5">
-                          {liveSelfieDoc.file_name}
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,application/pdf"
+                            className="hidden"
+                            onChange={(e) => handleFileUpload(slot.key, e)}
+                          />
+                        </label>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Dedicated FAMO Live Camera Selfie Card (ZERO gallery upload allowed) */}
+                  <div className="rounded-xl border border-indigo-200 dark:border-indigo-800/80 bg-white dark:bg-slate-900 p-4 space-y-3">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="space-y-0.5 min-w-0">
+                        <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                          <Camera className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                          {t('partnerOffer.selfieCameraTitle', 'Live Selfie Holding ID (FAMO Camera Only) *')}
+                        </h4>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                          {t(
+                            'partnerOffer.selfieCameraHint',
+                            'For identity protection, gallery uploads are disabled. Take a clear live photo holding your ID beside your face using the FAMO camera.'
+                          )}
+                        </p>
+                      </div>
+                      <Badge
+                        variant="outline"
+                        className="text-[10px] border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200 shrink-0"
+                      >
+                        <Lock className="w-3 h-3 me-1" />
+                        {t('partnerOffer.galleryDisabledHint', 'Live camera capture required — gallery upload disabled')}
+                      </Badge>
+                    </div>
+
+                    {cameraError && (
+                      <div className="rounded-lg border border-rose-200 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/40 px-3 py-2 text-xs text-rose-700 dark:text-rose-200">
+                        {cameraError}
+                      </div>
+                    )}
+
+                    {cameraActive && (
+                      <div className="space-y-3">
+                        <div className="relative rounded-xl overflow-hidden bg-black aspect-video max-w-md mx-auto border border-indigo-400/60">
+                          <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover scale-x-[-1]" />
+                          <div className="pointer-events-none absolute inset-0 flex items-center justify-center gap-4 p-4">
+                            <div className="w-28 h-36 sm:w-32 sm:h-40 rounded-full border-2 border-dashed border-emerald-400/80 shadow-[0_0_0_9999px_rgba(0,0,0,0.28)]" />
+                            <div className="w-24 h-16 sm:w-28 sm:h-20 rounded-lg border-2 border-dashed border-sky-300/90" />
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-center gap-2">
+                          <Button type="button" onClick={captureSelfieFrame} disabled={uploadingSelfie} className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5">
+                            <Camera className="w-4 h-4" />
+                            {t('partnerOffer.capturePhoto', 'Capture Photo')}
+                          </Button>
+                          <Button type="button" variant="outline" onClick={stopCamera}>
+                            {t('partnerOffer.cancelCamera', 'Cancel')}
+                          </Button>
                         </div>
                       </div>
-                    </div>
-                    {canEditForm && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={startLiveCamera}
-                        className="border-indigo-300 text-indigo-700 dark:border-indigo-700 dark:text-indigo-200 gap-1.5"
-                      >
-                        <RefreshCw className="w-3.5 h-3.5" />
-                        {t('partnerOffer.retakePhoto', 'Retake with FAMO Camera')}
-                      </Button>
                     )}
-                  </div>
-                )}
 
-                {!cameraActive && !uploadingSelfie && !liveSelfieDoc && canEditForm && (
-                  <Button
-                    type="button"
-                    onClick={startLiveCamera}
-                    className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white gap-2"
-                  >
-                    <Camera className="w-4 h-4" />
-                    {t('partnerOffer.openFamoCamera', 'Open FAMO Camera')}
-                  </Button>
-                )}
-              </div>
-
-              {documents.length > 0 && (
-                <div className="space-y-2 pt-1">
-                  {documents.map((doc, idx) => (
-                    <div
-                      key={`${doc.path}-${idx}`}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <FileText className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                        <span className="truncate font-medium text-slate-800 dark:text-slate-200">
-                          {doc.file_name || doc.doc_type}
-                        </span>
-                        {String(doc.captured_via || '').toLowerCase() === 'famo_live_camera' && (
-                          <Badge
-                            variant="outline"
-                            className="text-[10px] border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-200 shrink-0"
-                          >
-                            <ShieldCheck className="w-3 h-3 me-1" />
-                            FAMO Camera
-                          </Badge>
-                        )}
+                    {!cameraActive && uploadingSelfie && (
+                      <div className="flex items-center justify-center gap-2 py-4 text-xs font-semibold text-indigo-600 dark:text-indigo-300">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        {t('partnerOffer.uploadingSelfie', 'Uploading live selfie...')}
                       </div>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 px-2"
-                          onClick={() => handlePreviewDoc(doc)}
-                        >
-                          <ExternalLink className="w-3.5 h-3.5" />
-                        </Button>
+                    )}
+
+                    {!cameraActive && !uploadingSelfie && liveSelfieDoc && (
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50/60 dark:border-emerald-800 dark:bg-emerald-950/30 p-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          {selfiePreviewUrl && (
+                            <img src={selfiePreviewUrl} alt="Live selfie" className="w-16 h-12 rounded-lg object-cover border border-emerald-300 dark:border-emerald-700 shrink-0" />
+                          )}
+                          <div className="min-w-0">
+                            <Badge variant="outline" className="border-emerald-300 bg-emerald-100 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-200 text-[10px] gap-1">
+                              <ShieldCheck className="w-3 h-3" />
+                              {t('partnerOffer.cameraCapturedBadge', 'Captured via FAMO Live Camera')}
+                            </Badge>
+                            <div className="text-[11px] text-slate-600 dark:text-slate-300 truncate mt-0.5">
+                              {liveSelfieDoc.file_name}
+                            </div>
+                          </div>
+                        </div>
                         {canEditForm && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 px-2 text-rose-600"
-                            onClick={() => handleRemoveDoc(idx)}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
+                          <Button type="button" size="sm" variant="outline" onClick={startLiveCamera} className="border-indigo-300 text-indigo-700 dark:border-indigo-700 dark:text-indigo-200 gap-1.5">
+                            <RefreshCw className="w-3.5 h-3.5" />
+                            {t('partnerOffer.retakePhoto', 'Retake with FAMO Camera')}
                           </Button>
                         )}
                       </div>
+                    )}
+
+                    {!cameraActive && !uploadingSelfie && !liveSelfieDoc && canEditForm && (
+                      <Button type="button" onClick={startLiveCamera} className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white gap-2">
+                        <Camera className="w-4 h-4" />
+                        {t('partnerOffer.openFamoCamera', 'Open FAMO Camera')}
+                      </Button>
+                    )}
+                  </div>
+
+                  {documents.length > 0 && (
+                    <div className="space-y-2 pt-1">
+                      {documents.map((doc, idx) => (
+                        <div key={`${doc.path}-${idx}`} className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <FileText className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                            <span className="truncate font-medium text-slate-800 dark:text-slate-200">
+                              {doc.file_name || doc.doc_type}
+                            </span>
+                            {String(doc.captured_via || '').toLowerCase() === 'famo_live_camera' && (
+                              <Badge variant="outline" className="text-[10px] border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-200 shrink-0">
+                                <ShieldCheck className="w-3 h-3 me-1" />
+                                FAMO Camera
+                              </Badge>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <Button type="button" variant="ghost" size="sm" className="h-7 px-2" onClick={() => handlePreviewDoc(doc)}>
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </Button>
+                            {canEditForm && (
+                              <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-rose-600" onClick={() => handleRemoveDoc(idx)}>
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
                     </div>
-                  ))}
+                  )}
                 </div>
-              )}
-            </div>
+              </>
+            )}
 
             {/* Terms Acceptance */}
             <label className="flex items-start gap-2.5 cursor-pointer select-none">
               <Checkbox
                 checked={form.terms_accepted}
-                onCheckedChange={(checked) =>
-                  setForm((p) => ({ ...p, terms_accepted: Boolean(checked) }))
-                }
+                onCheckedChange={(checked) => setForm((p) => ({ ...p, terms_accepted: Boolean(checked) }))}
                 disabled={!canEditForm || submitting}
                 className="mt-0.5"
               />
@@ -1219,16 +1633,20 @@ export default function PartnerOfferPage() {
                 <Button
                   type="submit"
                   disabled={submitting || Boolean(uploadingKey) || uploadingSelfie}
-                  className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2 px-6"
+                  className={
+                    isUpgradeMode
+                      ? 'bg-purple-600 hover:bg-purple-700 text-white gap-2 px-6'
+                      : 'bg-indigo-600 hover:bg-indigo-700 text-white gap-2 px-6'
+                  }
                 >
-                  {submitting ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Send className="w-4 h-4" />
-                  )}
-                  {offer.status === 'rejected'
-                    ? t('partnerOffer.resubmitBtn', 'Resubmit Application')
-                    : t('partnerOffer.submitBtn', 'Submit Application & Documents')}
+                  {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                  {isUpgradeMode
+                    ? offer.status === 'rejected'
+                      ? t('partnerOffer.resubmitUpgradeBtn', 'Resubmit Upgrade / Merge Request')
+                      : t('partnerOffer.submitUpgradeBtn', 'Submit Upgrade / Merge Request')
+                    : offer.status === 'rejected'
+                      ? t('partnerOffer.resubmitBtn', 'Resubmit Application')
+                      : t('partnerOffer.submitBtn', 'Submit Application & Documents')}
                 </Button>
               </div>
             )}
