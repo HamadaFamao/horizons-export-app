@@ -360,7 +360,7 @@ const AdminLayout = () => {
 
   useEffect(() => {
     const fetchAgencyCounts = async () => {
-      const [{ count: bannedCnt }, { count: offersCnt }, { count: famReqCnt }] = await Promise.all([
+      const [{ count: bannedCnt }, { count: offersCnt }, { count: famReqCnt }, { count: depProofCnt }] = await Promise.all([
         supabase.from('agencies').select('*', { count: 'exact', head: true }).eq('is_active', false),
         supabase
           .from('partner_onboarding_offers')
@@ -370,9 +370,13 @@ const AdminLayout = () => {
           .from('family_creation_requests')
           .select('*', { count: 'exact', head: true })
           .eq('status', 'pending'),
+        supabase
+          .from('partner_security_deposits')
+          .select('*', { count: 'exact', head: true })
+          .eq('status', 'proof_submitted'),
       ]);
       setBannedAgenciesCount(bannedCnt || 0);
-      setPendingAgencyAppsCount((offersCnt || 0) + (famReqCnt || 0));
+      setPendingAgencyAppsCount((offersCnt || 0) + (famReqCnt || 0) + (depProofCnt || 0));
     };
 
     fetchAgencyCounts();
@@ -390,6 +394,11 @@ const AdminLayout = () => {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'family_creation_requests' },
+        () => fetchAgencyCounts()
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'partner_security_deposits' },
         () => fetchAgencyCounts()
       )
       .subscribe();

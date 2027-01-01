@@ -24,6 +24,7 @@ const {
   PARTNER_OFFER_TYPE_LIST,
   getPartnerPolicySpec,
   buildOfferInviteMessage,
+  computeDepositGatewayBreakdown,
 } = await import(`data:text/javascript;base64,${Buffer.from(rawRegistrySrc, 'utf8').toString('base64')}`);
 
 const SAMPLE_CONFIG = {
@@ -1606,4 +1607,96 @@ test('full-service agency dashboard isolates each agency capability into separat
 
   const hqLib = fs.readFileSync(path.join(ROOT, 'src/lib/familyHeadquarters.js'), 'utf8');
   assert.match(hqLib, /isLeader:\s*Boolean\(profile\?\.is_family_leader\)/);
+});
+
+test('optional refundable partner security deposits: net fee gross-up, all 5 partner types, gateways, auto-activation & waiver', () => {
+  // 1. Exact fee gross-up math so net arrives in full
+  const sCard = computeDepositGatewayBreakdown(500, 'stripe_card');
+  assert.equal(sCard.netUsd, 500);
+  assert.ok(sCard.feeUsd > 0 && sCard.grossUsd === Number((500 + sCard.feeUsd).toFixed(2)));
+  assert.ok(sCard.grossUsd * (1 - 0.034) - 0.3 >= 499.99);
+
+  const pp = computeDepositGatewayBreakdown(500, 'paypal');
+  assert.ok(pp.grossUsd > sCard.grossUsd, 'PayPal gross-up must cover higher fee rate');
+  assert.ok(pp.grossUsd * (1 - 0.044) - 0.3 >= 499.99);
+
+  const vipps = computeDepositGatewayBreakdown(500, 'vipps');
+  assert.ok(vipps.grossUsd * (1 - 0.025) - 0.25 >= 499.99);
+
+  const bank = computeDepositGatewayBreakdown(500, 'bank_transfer');
+  assert.equal(bank.feeUsd, 0);
+  assert.equal(bank.grossUsd, 500);
+
+  // 2. Migration contracts + zero Arabic in SQL
+  const mig = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20270101060000_partner_security_deposits.sql'),
+    'utf8'
+  );
+  assert.ok(!/[\u0600-\u06FF]/.test(mig), 'Migration 20270101060000 must stay English-only');
+  for (const marker of [
+    'partner_security_deposits',
+    'awaiting_deposit',
+    'partner_deposit',
+    'provision_partner_offer_entity',
+    'service_fulfill_partner_deposit_order',
+    'submit_partner_deposit_bank_proof',
+    'admin_manage_partner_deposit',
+    'admin_list_partner_deposits',
+    'get_my_partner_security_deposits',
+    'waive_and_activate',
+    'confirm_bank_payment',
+    'mark_refunded',
+    'mark_forfeited',
+    'refundable_liability',
+  ]) {
+    assert.ok(mig.includes(marker), `Migration 20270101060000 missing ${marker}`);
+  }
+
+  // 3. All 3 payment Edge Functions support partner_deposit fulfillment
+  for (const fn of ['stripe-checkout', 'paypal-checkout', 'vipps-checkout']) {
+    const src = fs.readFileSync(path.join(ROOT, `supabase/functions/${fn}/index.ts`), 'utf8');
+    assert.match(src, /partner_deposit/, `${fn} must support partner_deposit`);
+    assert.match(src, /service_fulfill_partner_deposit_order/, `${fn} must call service_fulfill_partner_deposit_order`);
+  }
+
+  // 4. All 21 locales contain deposit keys
+  const localesDir = path.join(ROOT, 'src/locales');
+  const localeFiles = fs.readdirSync(localesDir).filter((f) => f.endsWith('.json'));
+  assert.equal(localeFiles.length, 21);
+  for (const file of localeFiles) {
+    const parsed = JSON.parse(fs.readFileSync(path.join(localesDir, file), 'utf8'));
+    assert.ok(parsed.partnerOffer?.depositBannerTitle, `${file} missing depositBannerTitle`);
+    assert.ok(parsed.partnerOffer?.depositHeldPill, `${file} missing depositHeldPill`);
+  }
+
+  // 5. Admin & Partner UI contracts
+  const reviewDialog = fs.readFileSync(path.join(ROOT, 'src/components/admin/PartnerOfferReviewDialog.jsx'), 'utf8');
+  assert.match(reviewDialog, /requireDeposit/);
+  assert.match(reviewDialog, /waive_and_activate/);
+  assert.match(reviewDialog, /confirm_bank_payment/);
+
+  const depositsPanel = fs.readFileSync(path.join(ROOT, 'src/components/admin/AdminSecurityDepositsPanel.jsx'), 'utf8');
+  assert.match(depositsPanel, /adminListPartnerDeposits/);
+  assert.match(depositsPanel, /adminManagePartnerDeposit/);
+  assert.match(depositsPanel, /mark_refunded/);
+  assert.match(depositsPanel, /mark_forfeited/);
+
+  const adminAgencies = fs.readFileSync(path.join(ROOT, 'src/pages/admin/AdminAgencies.jsx'), 'utf8');
+  assert.match(adminAgencies, /AdminSecurityDepositsPanel/);
+  assert.match(adminAgencies, /awaitingDepositOffers/);
+  assert.match(adminAgencies, /deposits/);
+
+  const adminLayout = fs.readFileSync(path.join(ROOT, 'src/pages/admin/AdminLayout.jsx'), 'utf8');
+  assert.match(adminLayout, /partner_security_deposits/);
+
+  const offerPage = fs.readFileSync(path.join(ROOT, 'src/pages/PartnerOfferPage.jsx'), 'utf8');
+  assert.match(offerPage, /computeDepositGatewayBreakdown/);
+  assert.match(offerPage, /deposit_gateway/);
+  assert.match(offerPage, /submitPartnerDepositBankProof/);
+  assert.match(offerPage, /refreshFamily/);
+
+  const mgmt = fs.readFileSync(path.join(ROOT, 'src/components/family/FamilyManagement.jsx'), 'utf8');
+  assert.match(mgmt, /getMyPartnerSecurityDeposits/);
+  const recharge = fs.readFileSync(path.join(ROOT, 'src/pages/RechargeAgentPanel.jsx'), 'utf8');
+  assert.match(recharge, /getMyPartnerSecurityDeposits/);
 });

@@ -43,6 +43,7 @@ import {
 } from '@/lib/dualTrackAgency';
 import { toast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
+import { getMyPartnerSecurityDeposits } from '@/lib/agencyPoliciesRegistry';
 import { supabase } from '@/lib/supabaseClient';
 import './family-management.css';
 
@@ -130,6 +131,20 @@ export default function FamilyManagement({
   const [detectedRechargePending, setDetectedRechargePending] = useState(0);
   const [externalAdCollabs, setExternalAdCollabs] = useState([]);
   const [leavingCollabId, setLeavingCollabId] = useState('');
+  const [heldDeposits, setHeldDeposits] = useState([]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    let active = true;
+    getMyPartnerSecurityDeposits()
+      .then((rows) => {
+        if (active) setHeldDeposits(rows.filter((d) => d.status === 'held'));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user?.id, family?.id]);
 
   const collabRoleText = useCallback(
     (role) => {
@@ -510,6 +525,24 @@ export default function FamilyManagement({
 
   return (
     <div className="space-y-4" dir={i18n.dir()}>
+      {/* Refundable Security Deposit Reassurance Pill */}
+      {heldDeposits.length > 0 && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 dark:border-emerald-800/70 dark:bg-emerald-950/30 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 font-semibold text-emerald-900 dark:text-emerald-200">
+            <Landmark className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>
+              {t('partnerOffer.depositHeldPill', 'Refundable Security Deposit Held')}:{' '}
+              <strong dir="ltr">
+                ${Number(heldDeposits[0].net_deposit_usd || 0).toFixed(2)} USD
+              </strong>
+            </span>
+          </div>
+          <span className="font-mono text-[11px] text-emerald-700 dark:text-emerald-300" dir="ltr">
+            {t('partnerOffer.depositHeldRef', 'Ref')}: {heldDeposits[0].reference_code}
+          </span>
+        </div>
+      )}
+
       {/* Top-Level Agency Workspace Tabs (separate isolated view per agency) */}
       {showWorkspaceSwitcher && (
         <div

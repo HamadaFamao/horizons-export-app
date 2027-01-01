@@ -41,6 +41,7 @@ import {
 } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
 import { DEFAULT_AVATAR } from '@/lib/constants';
+import { getMyPartnerSecurityDeposits } from '@/lib/agencyPoliciesRegistry';
 import {
   computeSafeOrderCapPreview,
   disputeRechargeEscrowOrder,
@@ -132,6 +133,24 @@ export default function RechargeAgentPanel({ embedded = false } = {}) {
 
   const [agentBalance, setAgentBalance] = useState(0);
   const [balanceLoading, setBalanceLoading] = useState(true);
+  const [heldDeposit, setHeldDeposit] = useState(null);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    let active = true;
+    getMyPartnerSecurityDeposits()
+      .then((rows) => {
+        if (!active) return;
+        const match = rows.find(
+          (d) => d.status === 'held' && d.partner_type === 'recharge_agent'
+        ) || rows.find((d) => d.status === 'held');
+        setHeldDeposit(match || null);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
 
   // Availability & Push Alert state
   const [availabilityStatus, setAvailabilityStatus] = useState('active_now');
@@ -877,6 +896,20 @@ export default function RechargeAgentPanel({ embedded = false } = {}) {
       )}
 
       <div className={embedded ? 'space-y-5' : 'max-w-3xl mx-auto px-4 py-6 space-y-6'}>
+        {heldDeposit && (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 dark:border-emerald-800/70 dark:bg-emerald-950/30 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 font-semibold text-emerald-900 dark:text-emerald-200">
+              <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>
+                {t('partnerOffer.depositHeldPill', 'Refundable Security Deposit Held')}:{' '}
+                <strong dir="ltr">${Number(heldDeposit.net_deposit_usd || 0).toFixed(2)} USD</strong>
+              </span>
+            </div>
+            <span className="font-mono text-[11px] text-emerald-700 dark:text-emerald-300" dir="ltr">
+              {t('partnerOffer.depositHeldRef', 'Ref')}: {heldDeposit.reference_code}
+            </span>
+          </div>
+        )}
         {pendingSplitsCount > 0 && (
           <div className="rounded-2xl border-2 border-red-300 bg-red-50 dark:bg-red-950/40 dark:border-red-800 p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
             <div className="flex items-start gap-3 min-w-0">

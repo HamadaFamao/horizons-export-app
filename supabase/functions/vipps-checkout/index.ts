@@ -272,8 +272,12 @@ async function captureAndFulfillVippsOrder(
   }
 
   const captureId = pspReference || `vipps-cap-${reference}`;
+  const fulfillRpc =
+    cleanStr(orderRow.order_kind).toLowerCase() === 'partner_deposit'
+      ? 'service_fulfill_partner_deposit_order'
+      : 'service_fulfill_payment_order';
   const { data: fulfillment, error: fulfillErr } = await serviceClient.rpc(
-    'service_fulfill_payment_order',
+    fulfillRpc,
     {
       p_order_id: orderRow.id,
       p_provider: 'vipps',
@@ -493,7 +497,7 @@ Deno.serve(async (req: Request) => {
       const giftMessage = cleanStr(body?.giftMessage).slice(0, 180) || null;
       const returnUrl = cleanStr(body?.returnUrl);
 
-      if (!['coin_pack', 'vip_plan', 'store_item', 'agent_package'].includes(orderKind) || !itemKey) {
+      if (!['coin_pack', 'vip_plan', 'store_item', 'agent_package', 'partner_deposit'].includes(orderKind) || !itemKey) {
         return jsonResponse({ ok: false, error: 'invalid_order_request' }, 400);
       }
       if (!isAllowedRedirectUrl(returnUrl)) {
@@ -549,20 +553,26 @@ Deno.serve(async (req: Request) => {
                   .eq('acquisition_mode', 'coins')
                   .eq('is_active', true)
                   .maybeSingle()
-              : Promise.all([
-                  serviceClient
-                    .from('recharge_agents')
-                    .select('id')
-                    .eq('user_id', user.id)
-                    .eq('is_active', true)
-                    .maybeSingle(),
-                  serviceClient
-                    .from('recharge_packages')
+              : orderKind === 'partner_deposit'
+                ? serviceClient
+                    .from('partner_security_deposits')
                     .select('*')
-                    .eq('id', Number(itemKey))
-                    .eq('is_active', true)
-                    .maybeSingle(),
-                ]);
+                    .eq('id', itemKey)
+                    .maybeSingle()
+                : Promise.all([
+                    serviceClient
+                      .from('recharge_agents')
+                      .select('id')
+                      .eq('user_id', user.id)
+                      .eq('is_active', true)
+                      .maybeSingle(),
+                    serviceClient
+                      .from('recharge_packages')
+                      .select('*')
+                      .eq('id', Number(itemKey))
+                      .eq('is_active', true)
+                      .maybeSingle(),
+                  ]);
 
       const [recRes, itemRes] = await Promise.all([recipientPromise, itemLookupPromise]);
 
@@ -583,6 +593,7 @@ Deno.serve(async (req: Request) => {
       let virtualItemId: string | null = null;
       let agentPackageId: number | null = null;
       let storeDurationDays: number | null = null;
+      let depositMeta: Record<string, unknown> = {};
 
       if (orderKind === 'coin_pack') {
         if (itemKey === 'custom') {
@@ -658,6 +669,31 @@ Deno.serve(async (req: Request) => {
         }
         virtualItemId = String(item.virtual_item_id);
         description = `Famo Store: ${item.name_en}${storeDurationDays ? ` (${storeDurationDays}d)` : ''}`;
+      } else if (orderKind === 'partner_deposit') {
+        const dep = (itemRes as { data: Record<string, unknown> | null })?.data;
+        if (!dep?.id) return jsonResponse({ ok: false, error: 'deposit_not_found' }, 404);
+        if (cleanStr(dep.user_id) !== user.id) {
+          return jsonResponse({ ok: false, error: 'forbidden' }, 403);
+        }
+        if (!['awaiting_payment', 'proof_submitted'].includes(cleanStr(dep.status))) {
+          return jsonResponse({ ok: false, error: 'deposit_not_payable' }, 400);
+        }
+        const netDepositUsd = Number(dep.net_deposit_usd);
+        if (!Number.isFinite(netDepositUsd) || netDepositUsd < 10 || netDepositUsd > 50000) {
+          return jsonResponse({ ok: false, error: 'invalid_deposit_amount' }, 400);
+        }
+        const grossUsd = Math.ceil(((netDepositUsd + 0.25) / (1 - 0.025)) * 100) / 100;
+        const feeUsd = Math.max(0, Number((grossUsd - netDepositUsd).toFixed(2)));
+        amountUsd = grossUsd;
+        recipientUserId = user.id;
+        description = `FAMO Partner Deposit (${cleanStr(dep.reference_code)}) + Processing Fee`;
+        depositMeta = {
+          deposit_id: String(dep.id),
+          reference_code: cleanStr(dep.reference_code),
+          net_deposit_usd: netDepositUsd,
+          fee_usd: feeUsd,
+          deposit_payment_method: 'vipps',
+        };
       } else if (orderKind === 'agent_package') {
         if (recipientUserId !== user.id) {
           return jsonResponse({ ok: false, error: 'agent_packages_self_only' }, 400);
@@ -714,6 +750,7 @@ Deno.serve(async (req: Request) => {
             expected_charge_amount: Number((amountMinor / 100).toFixed(2)),
             nok_per_usd: creds.nokPerUsd,
             store_duration_resolved: orderKind === 'store_item',
+            ...depositMeta,
           },
         })
         .select('id')

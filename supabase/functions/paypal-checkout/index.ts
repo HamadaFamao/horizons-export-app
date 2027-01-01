@@ -237,7 +237,7 @@ Deno.serve(async (req: Request) => {
       const returnUrl = cleanStr(body?.returnUrl);
       const cancelUrl = cleanStr(body?.cancelUrl);
 
-      if (!['coin_pack', 'vip_plan', 'store_item', 'agent_package'].includes(orderKind) || !itemKey) {
+      if (!['coin_pack', 'vip_plan', 'store_item', 'agent_package', 'partner_deposit'].includes(orderKind) || !itemKey) {
         return jsonResponse({ ok: false, error: 'invalid_order_request' }, 400);
       }
 
@@ -264,10 +264,12 @@ Deno.serve(async (req: Request) => {
             ? serviceClient.from('vip_plan_catalog').select('*').eq('plan_key', itemKey).eq('is_active', true).maybeSingle()
             : orderKind === 'store_item'
               ? serviceClient.from('store_catalog_items').select('*').eq('item_code', itemKey).eq('acquisition_mode', 'coins').eq('is_active', true).maybeSingle()
-              : Promise.all([
-                  serviceClient.from('recharge_agents').select('id').eq('user_id', user.id).eq('is_active', true).maybeSingle(),
-                  serviceClient.from('recharge_packages').select('*').eq('id', Number(itemKey)).eq('is_active', true).maybeSingle(),
-                ]);
+              : orderKind === 'partner_deposit'
+                ? serviceClient.from('partner_security_deposits').select('*').eq('id', itemKey).maybeSingle()
+                : Promise.all([
+                    serviceClient.from('recharge_agents').select('id').eq('user_id', user.id).eq('is_active', true).maybeSingle(),
+                    serviceClient.from('recharge_packages').select('*').eq('id', Number(itemKey)).eq('is_active', true).maybeSingle(),
+                  ]);
 
       const [recRes, itemRes, tokenRes] = await Promise.all([
         recipientPromise,
@@ -292,6 +294,7 @@ Deno.serve(async (req: Request) => {
       let virtualItemId: string | null = null;
       let agentPackageId: number | null = null;
       let storeDurationDays: number | null = null;
+      let depositMeta: Record<string, unknown> = {};
 
       if (orderKind === 'coin_pack') {
         if (itemKey === 'custom') {
@@ -379,6 +382,33 @@ Deno.serve(async (req: Request) => {
 
         virtualItemId = String(item.virtual_item_id);
         description = `Famo Store: ${item.name_en}${storeDurationDays ? ` (${storeDurationDays}d)` : ''}`;
+      } else if (orderKind === 'partner_deposit') {
+        const dep = (itemRes as { data: Record<string, unknown> | null })?.data;
+        if (!dep?.id) return jsonResponse({ ok: false, error: 'deposit_not_found' }, 404);
+        if (cleanStr(dep.user_id) !== user.id) {
+          return jsonResponse({ ok: false, error: 'forbidden' }, 403);
+        }
+        if (!['awaiting_payment', 'proof_submitted'].includes(cleanStr(dep.status))) {
+          return jsonResponse({ ok: false, error: 'deposit_not_payable' }, 400);
+        }
+        const netDepositUsd = Number(dep.net_deposit_usd);
+        if (!Number.isFinite(netDepositUsd) || netDepositUsd < 10 || netDepositUsd > 50000) {
+          return jsonResponse({ ok: false, error: 'invalid_deposit_amount' }, 400);
+        }
+        const grossUsd = Math.ceil(((netDepositUsd + 0.30) / (1 - 0.044)) * 100) / 100;
+        const feeUsd = Math.max(0, Number((grossUsd - netDepositUsd).toFixed(2)));
+        amountUsd = grossUsd;
+        recipientUserId = user.id;
+        description = `FAMO Refundable Partner Deposit (${cleanStr(dep.reference_code)}) + Fee`;
+        depositMeta = {
+          deposit_id: String(dep.id),
+          reference_code: cleanStr(dep.reference_code),
+          net_deposit_usd: netDepositUsd,
+          fee_usd: feeUsd,
+          deposit_payment_method: 'paypal',
+          expected_charge_currency: creds.currency,
+          expected_charge_amount: Number(grossUsd.toFixed(2)),
+        };
       } else if (orderKind === 'agent_package') {
         if (recipientUserId !== user.id) {
           return jsonResponse({ ok: false, error: 'agent_packages_self_only' }, 400);
@@ -422,7 +452,7 @@ Deno.serve(async (req: Request) => {
           agent_package_id: agentPackageId,
           store_duration_days: storeDurationDays,
           gift_message: giftMessage,
-          metadata: orderKind === 'store_item' ? { store_duration_resolved: true } : {},
+          metadata: orderKind === 'store_item' ? { store_duration_resolved: true } : depositMeta,
           provider: 'paypal',
           status: 'created',
         })
@@ -641,22 +671,32 @@ Deno.serve(async (req: Request) => {
       const capturedValue = Number(capture?.amount?.value);
       const capturedCurrency = cleanStr(capture?.amount?.currency_code).toUpperCase();
 
-      const { data: fulfillment, error: fulfillErr } = await serviceClient.rpc(
-        'service_fulfill_paypal_order',
-        {
-          p_order_id: orderRow.id,
-          p_provider_order_id: providerOrderId,
-          p_provider_capture_id: String(capture.id),
-          p_captured_usd: capturedValue,
-          p_captured_currency: capturedCurrency,
-          p_raw_meta: {
-            paypal_status: ppData.status,
-            capture_status: capture.status,
-            payer_email: ppData?.payer?.email_address || null,
-            payer_id: ppData?.payer?.payer_id || null,
-          },
-        }
-      );
+      const rawMeta = {
+        paypal_status: ppData.status,
+        capture_status: capture.status,
+        payer_email: ppData?.payer?.email_address || null,
+        payer_id: ppData?.payer?.payer_id || null,
+      };
+
+      const { data: fulfillment, error: fulfillErr } =
+        orderRow.order_kind === 'partner_deposit'
+          ? await serviceClient.rpc('service_fulfill_partner_deposit_order', {
+              p_order_id: orderRow.id,
+              p_provider: 'paypal',
+              p_provider_order_id: providerOrderId,
+              p_provider_capture_id: String(capture.id),
+              p_captured_amount: capturedValue,
+              p_captured_currency: capturedCurrency,
+              p_raw_meta: rawMeta,
+            })
+          : await serviceClient.rpc('service_fulfill_paypal_order', {
+              p_order_id: orderRow.id,
+              p_provider_order_id: providerOrderId,
+              p_provider_capture_id: String(capture.id),
+              p_captured_usd: capturedValue,
+              p_captured_currency: capturedCurrency,
+              p_raw_meta: rawMeta,
+            });
 
       if (fulfillErr) {
         return jsonResponse({ ok: false, error: fulfillErr.message }, 500);

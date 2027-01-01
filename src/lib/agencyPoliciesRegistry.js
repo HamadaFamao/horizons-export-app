@@ -891,21 +891,116 @@ export async function adminListPartnerOffers({ status = 'all', partnerType = 'al
   return Array.isArray(data) ? data : [];
 }
 
+export const DEPOSIT_GATEWAY_FEES = {
+  stripe_card: { pct: 0.034, fixedUsd: 0.3 },
+  stripe_vipps_nok: { pct: 0.029, fixedUsd: 0.3 },
+  paypal: { pct: 0.044, fixedUsd: 0.3 },
+  vipps: { pct: 0.025, fixedUsd: 0.25 },
+  bank_transfer: { pct: 0, fixedUsd: 0 },
+};
+
+export function computeDepositGatewayBreakdown(netUsd, method = 'stripe_card') {
+  const cleanNet = Math.max(0, Number(netUsd) || 0);
+  const feeSpec = DEPOSIT_GATEWAY_FEES[method] || DEPOSIT_GATEWAY_FEES.stripe_card;
+  if (cleanNet <= 0) {
+    return { netUsd: 0, feeUsd: 0, grossUsd: 0, method };
+  }
+  if (feeSpec.pct === 0 && feeSpec.fixedUsd === 0) {
+    return {
+      netUsd: Number(cleanNet.toFixed(2)),
+      feeUsd: 0,
+      grossUsd: Number(cleanNet.toFixed(2)),
+      method,
+    };
+  }
+  const grossUsd = Math.ceil(((cleanNet + feeSpec.fixedUsd) / (1 - feeSpec.pct)) * 100) / 100;
+  const feeUsd = Math.max(0, Number((grossUsd - cleanNet).toFixed(2)));
+  return {
+    netUsd: Number(cleanNet.toFixed(2)),
+    feeUsd,
+    grossUsd: Number(grossUsd.toFixed(2)),
+    method,
+  };
+}
+
 export async function adminReviewPartnerOffer({
   offerId,
   decision,
   adminNote = '',
   autoProvision = true,
+  requireDeposit = false,
+  depositAmountUsd = null,
+  depositDueDays = 14,
+  depositNote = '',
 }) {
   const { data, error } = await supabase.rpc('admin_review_partner_offer', {
     p_offer_id: offerId,
     p_decision: decision,
     p_admin_note: adminNote?.trim() || null,
     p_auto_provision: Boolean(autoProvision),
+    p_require_deposit: Boolean(requireDeposit),
+    p_deposit_amount_usd:
+      requireDeposit && depositAmountUsd !== null && String(depositAmountUsd).trim() !== ''
+        ? Number(depositAmountUsd)
+        : null,
+    p_deposit_due_days: Number(depositDueDays) || 14,
+    p_deposit_note: depositNote?.trim() || null,
   });
   if (error) throw error;
   if (data?.success === false) throw new Error(data.error || 'review_failed');
   return data;
+}
+
+export async function submitPartnerDepositBankProof({ token, proofPath, transferReference = '' }) {
+  const { data, error } = await supabase.rpc('submit_partner_deposit_bank_proof', {
+    p_token: String(token || '').trim(),
+    p_proof_path: String(proofPath || '').trim(),
+    p_transfer_reference: transferReference?.trim() || null,
+  });
+  if (error) throw error;
+  if (data?.success === false) throw new Error(data.error || 'submit_bank_proof_failed');
+  return data;
+}
+
+export async function adminListPartnerDeposits({ status = 'all' } = {}) {
+  const { data, error } = await supabase.rpc('admin_list_partner_deposits', {
+    p_status: status || 'all',
+  });
+  if (error) throw error;
+  return data || { deposits: [], summary: {} };
+}
+
+export async function adminManagePartnerDeposit({
+  depositId,
+  action,
+  note = '',
+  amountUsd = null,
+  dueDays = null,
+  reference = '',
+}) {
+  const { data, error } = await supabase.rpc('admin_manage_partner_deposit', {
+    p_deposit_id: depositId,
+    p_action: action,
+    p_note: note?.trim() || null,
+    p_amount_usd:
+      amountUsd !== null && amountUsd !== undefined && String(amountUsd).trim() !== ''
+        ? Number(amountUsd)
+        : null,
+    p_due_days:
+      dueDays !== null && dueDays !== undefined && String(dueDays).trim() !== ''
+        ? Number(dueDays)
+        : null,
+    p_reference: reference?.trim() || null,
+  });
+  if (error) throw error;
+  if (data?.success === false) throw new Error(data.error || 'deposit_action_failed');
+  return data;
+}
+
+export async function getMyPartnerSecurityDeposits() {
+  const { data, error } = await supabase.rpc('get_my_partner_security_deposits');
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
 }
 
 export async function getPartnerOfferByToken(token) {

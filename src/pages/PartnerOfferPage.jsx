@@ -6,9 +6,11 @@ import {
   Camera,
   CheckCircle2,
   Clock,
+  CreditCard,
   ExternalLink,
   FileText,
   Globe,
+  Landmark,
   Layers,
   Loader2,
   Lock,
@@ -39,17 +41,31 @@ import {
 } from '@/lib/countryDialCodes';
 import {
   PARTNER_OFFER_TYPES,
+  computeDepositGatewayBreakdown,
   createSignedOfferDocumentUrl,
   getPartnerOfferByToken,
   getPartnerPolicySpec,
+  submitPartnerDepositBankProof,
   submitPartnerOfferApplication,
   uploadPartnerOfferDocument,
 } from '@/lib/agencyPoliciesRegistry';
+import {
+  capturePayPalOrder,
+  createPayPalOrder,
+  createStripeCheckoutSession,
+  createVippsCheckoutPayment,
+  getPayPalPublicConfig,
+  getStripePublicConfig,
+  getVippsPublicConfig,
+  verifyStripeCheckoutSession,
+  verifyVippsCheckoutPayment,
+} from '@/lib/economyService';
 
 const OFFER_STATUS_STYLE = {
   sent: 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/50 dark:text-sky-200 dark:border-sky-800',
   viewed: 'bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-200 dark:border-indigo-800',
   submitted: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-200 dark:border-amber-800',
+  awaiting_deposit: 'bg-violet-50 text-violet-800 border-violet-300 dark:bg-violet-950/60 dark:text-violet-200 dark:border-violet-700',
   approved: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-200 dark:border-emerald-800',
   rejected: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-200 dark:border-rose-800',
   expired: 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
@@ -61,7 +77,7 @@ export default function PartnerOfferPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
-  const { user, session, loading: authLoading } = useAuth();
+  const { user, session, loading: authLoading, refreshFamily } = useAuth();
   const { toast } = useToast();
 
   const activeLang = i18n.resolvedLanguage || i18n.language || 'en';
@@ -70,6 +86,21 @@ export default function PartnerOfferPage() {
   const [loading, setLoading] = useState(true);
   const [errorCode, setErrorCode] = useState('');
   const [payload, setPayload] = useState(null);
+
+  // Security deposit payment states
+  const [depositMethod, setDepositMethod] = useState('stripe_card');
+  const [gatewayConfigs, setGatewayConfigs] = useState({
+    stripe: null,
+    paypal: null,
+    vipps: null,
+  });
+  const [payingDeposit, setPayingDeposit] = useState(false);
+  const [verifyingDeposit, setVerifyingDeposit] = useState(false);
+  const [bankRefInput, setBankRefInput] = useState('');
+  const [bankProofDoc, setBankProofDoc] = useState(null);
+  const [uploadingBankProof, setUploadingBankProof] = useState(false);
+  const [submittingBankProof, setSubmittingBankProof] = useState(false);
+  const returnVerifyDoneRef = useRef(false);
 
   const [form, setForm] = useState({
     full_name: '',
@@ -231,6 +262,188 @@ export default function PartnerOfferPage() {
     }
     loadOffer();
   }, [authLoading, authUserId, loadOffer]);
+
+  // Load enabled payment gateways when offer awaits a security deposit
+  useEffect(() => {
+    if (payload?.offer?.status !== 'awaiting_deposit') return;
+    let active = true;
+    Promise.allSettled([
+      getStripePublicConfig(),
+      getPayPalPublicConfig(),
+      getVippsPublicConfig(),
+    ]).then(([sRes, pRes, vRes]) => {
+      if (!active) return;
+      const stripe = sRes.status === 'fulfilled' ? sRes.value : null;
+      const paypal = pRes.status === 'fulfilled' ? pRes.value : null;
+      const vipps = vRes.status === 'fulfilled' ? vRes.value : null;
+      setGatewayConfigs({ stripe, paypal, vipps });
+      if (stripe?.enabled) setDepositMethod('stripe_card');
+      else if (paypal?.enabled) setDepositMethod('paypal');
+      else if (vipps?.enabled) setDepositMethod('vipps');
+      else setDepositMethod('bank_transfer');
+    });
+    return () => {
+      active = false;
+    };
+  }, [payload?.offer?.status]);
+
+  // Auto-verify returning payment gateway callbacks (?deposit_gateway=...)
+  useEffect(() => {
+    if (!authUserId || !token || returnVerifyDoneRef.current) return;
+    const params = new URLSearchParams(location.search);
+    const gw = params.get('deposit_gateway');
+    if (!gw) return;
+    const sessionId = params.get('session_id');
+    const ppToken = params.get('token');
+    const vippsRef = params.get('reference') || params.get('vipps_ref');
+    if (gw === 'stripe' && !sessionId) return;
+    if (gw === 'paypal' && !ppToken) return;
+    if (gw === 'vipps' && !vippsRef) return;
+
+    returnVerifyDoneRef.current = true;
+    setVerifyingDeposit(true);
+    const verifyPromise =
+      gw === 'stripe'
+        ? verifyStripeCheckoutSession(sessionId)
+        : gw === 'paypal'
+          ? capturePayPalOrder(ppToken)
+          : verifyVippsCheckoutPayment(vippsRef);
+
+    verifyPromise
+      .then(async () => {
+        toast({
+          title: t(
+            'partnerOffer.depositPaidSuccessTitle',
+            'Security deposit received & partnership activated!'
+          ),
+          description: t(
+            'partnerOffer.depositPaidSuccessDesc',
+            'Your refundable deposit is now recorded in the reserve ledger and your partnership badge & dashboard are live.'
+          ),
+        });
+        await loadOffer();
+        refreshFamily?.();
+        navigate(location.pathname, { replace: true });
+      })
+      .catch((err) => {
+        toast({
+          title: t('partnerOffer.toastSubmitFail', 'Verification failed'),
+          description: err?.message,
+          variant: 'destructive',
+        });
+      })
+      .finally(() => {
+        setVerifyingDeposit(false);
+      });
+  }, [authUserId, token, location.search, location.pathname, navigate, loadOffer, refreshFamily, toast, t]);
+
+  const handlePayDepositOnline = async () => {
+    const dep = payload?.security_deposit;
+    if (!dep?.id || payingDeposit) return;
+    setPayingDeposit(true);
+    try {
+      const origin = window.location.origin;
+      const basePath = `${origin}/partner-offer/${token}`;
+      if (depositMethod === 'stripe_card' || depositMethod === 'stripe_vipps_nok') {
+        const res = await createStripeCheckoutSession({
+          orderKind: 'partner_deposit',
+          itemKey: dep.id,
+          checkoutChannel: depositMethod === 'stripe_vipps_nok' ? 'vipps_nok' : 'standard',
+          returnUrl: `${basePath}?deposit_gateway=stripe`,
+          cancelUrl: basePath,
+        });
+        if (res?.url) {
+          window.location.assign(res.url);
+          return;
+        }
+      } else if (depositMethod === 'paypal') {
+        const res = await createPayPalOrder({
+          orderKind: 'partner_deposit',
+          itemKey: dep.id,
+          returnUrl: `${basePath}?deposit_gateway=paypal`,
+          cancelUrl: basePath,
+        });
+        if (res?.approveUrl) {
+          window.location.assign(res.approveUrl);
+          return;
+        }
+      } else if (depositMethod === 'vipps') {
+        const res = await createVippsCheckoutPayment({
+          orderKind: 'partner_deposit',
+          itemKey: dep.id,
+          returnUrl: `${basePath}?deposit_gateway=vipps`,
+        });
+        if (res?.redirectUrl) {
+          window.location.assign(res.redirectUrl);
+          return;
+        }
+      }
+      throw new Error('Could not start checkout session.');
+    } catch (err) {
+      toast({
+        title: t('partnerOffer.toastSubmitFail', 'Payment failed'),
+        description: err?.message,
+        variant: 'destructive',
+      });
+      setPayingDeposit(false);
+    }
+  };
+
+  const handleUploadBankReceipt = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !payload?.offer?.id || !authUserId) return;
+    setUploadingBankProof(true);
+    try {
+      const uploaded = await uploadPartnerOfferDocument({
+        offerId: payload.offer.id,
+        userId: authUserId,
+        file,
+        docType: 'deposit_receipt',
+      });
+      setBankProofDoc(uploaded);
+      toast({
+        title: t('partnerOffer.toastUploadOk', 'Receipt uploaded'),
+        description: uploaded.file_name,
+      });
+    } catch (err) {
+      toast({
+        title: t('partnerOffer.toastUploadFail', 'Upload failed'),
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setUploadingBankProof(false);
+    }
+  };
+
+  const handleSubmitBankReceipt = async () => {
+    if (!bankProofDoc?.path || !token || submittingBankProof) return;
+    setSubmittingBankProof(true);
+    try {
+      await submitPartnerDepositBankProof({
+        token,
+        proofPath: bankProofDoc.path,
+        transferReference: bankRefInput.trim(),
+      });
+      toast({
+        title: t('partnerOffer.depositProofSubmittedTitle', 'Bank transfer receipt received'),
+        description: t(
+          'partnerOffer.depositProofSubmittedDesc',
+          'HQ Administration is verifying your bank receipt. Your partnership will activate as soon as payment is confirmed.'
+        ),
+      });
+      await loadOffer();
+    } catch (err) {
+      toast({
+        title: t('partnerOffer.toastSubmitFail', 'Submission failed'),
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setSubmittingBankProof(false);
+    }
+  };
 
   const handleCountryChange = (nextCode) => {
     const cleanCode = nextCode || 'SA';
@@ -675,11 +888,21 @@ export default function PartnerOfferPage() {
     sent: t('partnerOffer.status_sent', 'New'),
     viewed: t('partnerOffer.status_viewed', 'Viewed'),
     submitted: t('partnerOffer.status_submitted', 'Under Review'),
+    awaiting_deposit: t('partnerOffer.status_awaiting_deposit', 'Awaiting Security Deposit'),
     approved: t('partnerOffer.status_approved', 'Approved'),
     rejected: t('partnerOffer.status_rejected', 'Revision Requested'),
     expired: t('partnerOffer.status_expired', 'Expired'),
     cancelled: t('partnerOffer.status_cancelled', 'Cancelled'),
   };
+  const securityDeposit = payload?.security_deposit || null;
+  const bankInstructions = payload?.deposit_bank_instructions || {};
+  const depositBreakdown = securityDeposit
+    ? computeDepositGatewayBreakdown(securityDeposit.net_deposit_usd, depositMethod)
+    : null;
+  const stripeEnabled = Boolean(gatewayConfigs.stripe?.enabled);
+  const stripeVippsEnabled = Boolean(stripeEnabled && gatewayConfigs.stripe?.vippsNokEnabled);
+  const paypalEnabled = Boolean(gatewayConfigs.paypal?.enabled);
+  const vippsEnabled = Boolean(gatewayConfigs.vipps?.enabled);
 
   return (
     <div
@@ -834,6 +1057,261 @@ export default function PartnerOfferPage() {
                 )}
               </p>
             </div>
+          </div>
+        )}
+
+        {verifyingDeposit && (
+          <div className="print:hidden rounded-xl border border-indigo-200 bg-indigo-50 dark:border-indigo-800 dark:bg-indigo-950/50 p-4 flex items-center gap-3 text-sm font-semibold text-indigo-900 dark:text-indigo-200">
+            <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+            <span>
+              {t(
+                'partnerOffer.depositVerifyingPayment',
+                'Verifying your security deposit payment and activating your partnership...'
+              )}
+            </span>
+          </div>
+        )}
+
+        {/* Preliminary Approval & Security Deposit Payment Card */}
+        {offer.status === 'awaiting_deposit' && securityDeposit && !isRecruiterPreview && (
+          <div className="print:hidden rounded-2xl border-2 border-violet-300 bg-gradient-to-br from-violet-50 via-white to-emerald-50/60 dark:border-violet-700 dark:from-violet-950/45 dark:via-slate-900 dark:to-emerald-950/25 p-5 sm:p-6 space-y-5 shadow-md">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 text-violet-950 dark:text-violet-100 font-extrabold text-base sm:text-lg">
+                  <Landmark className="w-5 h-5 text-violet-600 dark:text-violet-400 shrink-0" />
+                  <span>
+                    {t(
+                      'partnerOffer.depositBannerTitle',
+                      'Preliminary Approval — Refundable Security Deposit Required'
+                    )}
+                  </span>
+                </div>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {t(
+                    'partnerOffer.depositBannerDesc',
+                    'Congratulations! HQ Administration has reviewed and APPROVED your application. Complete the refundable security deposit below to activate your partnership automatically.'
+                  )}
+                </p>
+              </div>
+              <Badge variant="outline" className="border-violet-400 bg-white dark:bg-slate-950 font-mono text-xs" dir="ltr">
+                {t('partnerOffer.depositRefLabel', 'Ref')}: {securityDeposit.reference_code}
+              </Badge>
+            </div>
+
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 dark:border-emerald-800 dark:bg-emerald-950/35 px-3.5 py-2.5 flex items-start gap-2 text-xs text-emerald-900 dark:text-emerald-200">
+              <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+              <span>
+                {t(
+                  'partnerOffer.depositGuaranteeNote',
+                  'This net security deposit is recorded as a refundable liability reserve in a dedicated restricted bank account and cannot be spent by FAMO. It is refunded upon partnership closure without violations.'
+                )}
+              </span>
+            </div>
+
+            {securityDeposit.status === 'proof_submitted' ? (
+              <div className="rounded-xl border border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40 p-4 flex items-start gap-3">
+                <Clock className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                <div className="space-y-1 text-sm">
+                  <p className="font-bold text-amber-900 dark:text-amber-200">
+                    {t('partnerOffer.depositProofSubmittedTitle', 'Bank transfer receipt received')}
+                  </p>
+                  <p className="text-xs text-amber-800 dark:text-amber-300">
+                    {t(
+                      'partnerOffer.depositProofSubmittedDesc',
+                      'HQ Administration is verifying your bank receipt. Your partnership will activate as soon as payment is confirmed.'
+                    )}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+                    {t('partnerOffer.depositSelectMethodTitle', 'Choose Payment Method')}
+                  </Label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {[
+                      {
+                        id: 'stripe_card',
+                        show: stripeEnabled,
+                        label: t('partnerOffer.depositMethodStripeCard', 'Card / Apple Pay / Google Pay (Stripe)'),
+                      },
+                      {
+                        id: 'stripe_vipps_nok',
+                        show: stripeVippsEnabled,
+                        label: t('partnerOffer.depositMethodStripeVipps', 'Vipps / Card in NOK (Stripe)'),
+                      },
+                      {
+                        id: 'paypal',
+                        show: paypalEnabled,
+                        label: t('partnerOffer.depositMethodPayPal', 'PayPal'),
+                      },
+                      {
+                        id: 'vipps',
+                        show: vippsEnabled,
+                        label: t('partnerOffer.depositMethodVipps', 'Vipps Direct (Norway)'),
+                      },
+                      {
+                        id: 'bank_transfer',
+                        show: true,
+                        label: t('partnerOffer.depositMethodBank', 'Bank Transfer (IBAN / SWIFT — 0% Gateway Fee)'),
+                      },
+                    ]
+                      .filter((m) => m.show)
+                      .map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => setDepositMethod(m.id)}
+                          className={`rounded-xl border px-3 py-2.5 text-start text-xs font-bold transition flex items-center gap-2 ${
+                            depositMethod === m.id
+                              ? 'border-violet-600 bg-violet-600 text-white shadow-sm'
+                              : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200'
+                          }`}
+                        >
+                          {m.id === 'bank_transfer' ? (
+                            <Landmark className="w-4 h-4 shrink-0" />
+                          ) : (
+                            <CreditCard className="w-4 h-4 shrink-0" />
+                          )}
+                          <span className="truncate">{m.label}</span>
+                        </button>
+                      ))}
+                  </div>
+                </div>
+
+                {/* Transparent Breakdown */}
+                {depositBreakdown && (
+                  <div className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 p-4 space-y-2 text-xs sm:text-sm">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-600 dark:text-slate-400">
+                        {t('partnerOffer.depositNetLabel', 'Net Refundable Deposit')}
+                      </span>
+                      <span className="font-bold text-slate-900 dark:text-slate-100" dir="ltr">
+                        ${depositBreakdown.netUsd.toFixed(2)} USD
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-600 dark:text-slate-400">
+                        {t(
+                          'partnerOffer.depositFeeLabel',
+                          'Gateway Processing Fee (so net arrives in full)'
+                        )}
+                      </span>
+                      <span className="font-semibold text-amber-700 dark:text-amber-300" dir="ltr">
+                        +${depositBreakdown.feeUsd.toFixed(2)} USD
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-800 text-sm sm:text-base font-black">
+                      <span>{t('partnerOffer.depositTotalLabel', 'Total to Pay')}</span>
+                      <span className="text-violet-700 dark:text-violet-300" dir="ltr">
+                        ${depositBreakdown.grossUsd.toFixed(2)} USD
+                      </span>
+                    </div>
+                    {securityDeposit.due_at && (
+                      <div className="text-[11px] text-slate-500 pt-1">
+                        {t('partnerOffer.depositDueLabel', 'Payment Deadline')}:{' '}
+                        {new Date(securityDeposit.due_at).toLocaleDateString()}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {depositMethod === 'bank_transfer' ? (
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-950/60 p-4 space-y-3 text-xs">
+                    <div className="space-y-1">
+                      <div className="font-bold text-slate-900 dark:text-slate-100">
+                        {bankInstructions.account_name || 'FAMO DIGITAL TALENT / AFIFI'}
+                      </div>
+                      {bankInstructions.bank_name && <div>{bankInstructions.bank_name}</div>}
+                      {bankInstructions.iban && (
+                        <div className="font-mono" dir="ltr">
+                          IBAN: {bankInstructions.iban}
+                        </div>
+                      )}
+                      {bankInstructions.bic_swift && (
+                        <div className="font-mono" dir="ltr">
+                          SWIFT/BIC: {bankInstructions.bic_swift}
+                        </div>
+                      )}
+                      <p className="text-amber-800 dark:text-amber-300 font-medium pt-1">
+                        {t(
+                          'partnerOffer.depositFeeRuleOur',
+                          'Sender covers wire fees (OUR) so the exact net deposit reaches FAMO.'
+                        )}
+                      </p>
+                      {!bankInstructions.iban && bankInstructions.support_note && (
+                        <p className="text-slate-500">{bankInstructions.support_note}</p>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">
+                        {t(
+                          'partnerOffer.depositBankRefLabel',
+                          'Bank Transfer Reference / Sender Name'
+                        )}
+                      </Label>
+                      <Input
+                        value={bankRefInput}
+                        onChange={(e) => setBankRefInput(e.target.value)}
+                        placeholder={securityDeposit.reference_code}
+                        className="bg-white dark:bg-slate-900"
+                      />
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-300 bg-white px-3 py-2 text-xs font-semibold text-indigo-700 cursor-pointer hover:bg-indigo-50 dark:border-indigo-700 dark:bg-slate-900 dark:text-indigo-200">
+                        {uploadingBankProof ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Upload className="w-3.5 h-3.5" />
+                        )}
+                        {bankProofDoc
+                          ? bankProofDoc.file_name
+                          : t('partnerOffer.depositBankUploadBtn', 'Upload Bank Transfer Receipt')}
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp,application/pdf"
+                          className="hidden"
+                          onChange={handleUploadBankReceipt}
+                          disabled={uploadingBankProof}
+                        />
+                      </label>
+
+                      <Button
+                        type="button"
+                        disabled={!bankProofDoc || submittingBankProof}
+                        onClick={handleSubmitBankReceipt}
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
+                      >
+                        {submittingBankProof ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Send className="w-4 h-4" />
+                        )}
+                        {t('partnerOffer.depositBankSubmitBtn', 'Submit Bank Receipt for Verification')}
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <Button
+                    type="button"
+                    disabled={payingDeposit}
+                    onClick={handlePayDepositOnline}
+                    className="w-full h-11 bg-violet-600 hover:bg-violet-700 text-white font-bold gap-2 text-sm shadow-sm"
+                  >
+                    {payingDeposit ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <CreditCard className="w-4 h-4" />
+                    )}
+                    {t('partnerOffer.depositPayNowBtn', 'Pay Deposit & Activate Automatically')} (
+                    ${depositBreakdown?.grossUsd.toFixed(2)} USD)
+                  </Button>
+                )}
+              </div>
+            )}
           </div>
         )}
 

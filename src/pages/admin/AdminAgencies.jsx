@@ -12,6 +12,7 @@ import {
   Gem,
   GitMerge,
   Globe,
+  Landmark,
   Layers,
   Loader2,
   Megaphone,
@@ -47,6 +48,7 @@ import AdminUserLookupField from '@/components/admin/AdminUserLookupField';
 import AdminDualTrackPanel from '@/components/admin/AdminDualTrackPanel';
 import AdminRegionalDivisionsPanel from '@/components/admin/AdminRegionalDivisionsPanel';
 import AdminPartnerOffersPanel from '@/components/admin/AdminPartnerOffersPanel';
+import AdminSecurityDepositsPanel from '@/components/admin/AdminSecurityDepositsPanel';
 import PartnerOfferReviewDialog from '@/components/admin/PartnerOfferReviewDialog';
 import { PartnerTypeBadge } from '@/components/partner/PartnerPolicyDocument';
 import {
@@ -78,7 +80,7 @@ import {
 } from '@/components/ui/select';
 
 const PAGE_SIZE = 20;
-const VALID_TABS = ['agencies', 'requests', 'recharge_agents', 'dual_track', 'divisions', 'offers'];
+const VALID_TABS = ['agencies', 'requests', 'recharge_agents', 'dual_track', 'divisions', 'offers', 'deposits'];
 const SPECIALTY_TAGS = ['general', 'live_broadcast', 'voice_rooms', 'creators_ads'];
 const AGENT_AVAILABILITY_STYLE = {
   active_now:
@@ -165,6 +167,9 @@ export default function AdminAgencies() {
   const [offerLaunchRequest, setOfferLaunchRequest] = useState(null);
   const [submittedOffersCount, setSubmittedOffersCount] = useState(0);
   const [submittedPartnerOffers, setSubmittedPartnerOffers] = useState([]);
+  const [awaitingDepositOffers, setAwaitingDepositOffers] = useState([]);
+  const [pendingDepositProofsCount, setPendingDepositProofsCount] = useState(0);
+  const [depositsRefreshKey, setDepositsRefreshKey] = useState(0);
   const [reviewingPartnerOffer, setReviewingPartnerOffer] = useState(null);
 
   // Manage Agency Track & Override
@@ -373,9 +378,18 @@ export default function AdminAgencies() {
 
   const fetchSubmittedPartnerOffers = useCallback(async () => {
     try {
-      const rows = await adminListPartnerOffers({ status: 'submitted', partnerType: 'all' });
-      setSubmittedPartnerOffers(rows);
-      setSubmittedOffersCount(rows.length);
+      const [submittedRows, awaitingRows, proofCountRes] = await Promise.all([
+        adminListPartnerOffers({ status: 'submitted', partnerType: 'all' }),
+        adminListPartnerOffers({ status: 'awaiting_deposit', partnerType: 'all' }),
+        supabase
+          .from('partner_security_deposits')
+          .select('*', { count: 'exact', head: true })
+          .eq('status', 'proof_submitted'),
+      ]);
+      setSubmittedPartnerOffers(submittedRows);
+      setSubmittedOffersCount(submittedRows.length);
+      setAwaitingDepositOffers(awaitingRows);
+      setPendingDepositProofsCount(proofCountRes?.count || 0);
     } catch (e) {
       console.error('fetchSubmittedPartnerOffers error:', e);
     }
@@ -1188,6 +1202,9 @@ export default function AdminAgencies() {
     } else if (activeTab === 'offers') {
       setOffersRefreshKey((k) => k + 1);
       fetchSubmittedPartnerOffers();
+    } else if (activeTab === 'deposits') {
+      setDepositsRefreshKey((k) => k + 1);
+      fetchSubmittedPartnerOffers();
     } else {
       fetchAgencies(page);
       fetchOpenCycles();
@@ -1427,6 +1444,15 @@ export default function AdminAgencies() {
           <TabsTrigger value="offers" className="gap-1.5">
             <FileText className="w-4 h-4" />
             {isAr ? 'العروض ونماذج التوثيق' : 'Partner Offers & Forms'}
+          </TabsTrigger>
+          <TabsTrigger value="deposits" className="gap-1.5">
+            <Landmark className="w-4 h-4" />
+            {isAr ? 'التأمينات المالية' : 'Security Deposits'}
+            {pendingDepositProofsCount > 0 && (
+              <span className="ms-1 rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white leading-none animate-pulse">
+                {pendingDepositProofsCount}
+              </span>
+            )}
           </TabsTrigger>
         </TabsList>
 
@@ -1831,11 +1857,66 @@ export default function AdminAgencies() {
             </div>
           )}
 
+          {awaitingDepositOffers.length > 0 && (
+            <div className="space-y-2.5">
+              <h2 className="text-sm font-bold text-violet-900 dark:text-violet-200 flex items-center gap-2">
+                <Landmark className="w-4 h-4 text-violet-600" />
+                {isAr
+                  ? 'موافقات مبدئية بانتظار سداد التأمين المالي'
+                  : 'Preliminarily Approved — Awaiting Security Deposit'}
+                <span className="rounded-full bg-violet-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                  {awaitingDepositOffers.length}
+                </span>
+              </h2>
+              <div className="space-y-2">
+                {awaitingDepositOffers.map((offer) => {
+                  const dep = offer.security_deposit;
+                  return (
+                    <div
+                      key={offer.id}
+                      className="bg-violet-50/70 dark:bg-violet-950/25 rounded-xl border border-violet-300 dark:border-violet-800/80 p-3.5 flex flex-wrap items-center justify-between gap-3"
+                    >
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-bold text-slate-900 dark:text-slate-100">
+                            {offer.applicant_data?.entity_name || offer.recipient_name || '—'}
+                          </span>
+                          <PartnerTypeBadge partnerType={offer.partner_type} locale={i18n.language} short />
+                          <Badge variant="outline" className="text-[10px] border-violet-400 bg-white dark:bg-slate-900">
+                            {dep?.status === 'proof_submitted'
+                              ? isAr
+                                ? 'تم رفع إيصال بنكي'
+                                : 'Bank Receipt Uploaded'
+                              : isAr
+                                ? 'بانتظار السداد'
+                                : 'Awaiting Payment'}
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-slate-600 dark:text-slate-300" dir="ltr">
+                          ${Number(dep?.net_deposit_usd || 0).toFixed(2)} USD · {dep?.reference_code || '—'}
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setReviewingPartnerOffer(offer)}
+                        className="border-violet-400 text-violet-900 hover:bg-violet-100 dark:text-violet-200 gap-1.5"
+                      >
+                        <Landmark className="w-3.5 h-3.5" />
+                        {isAr ? 'إدارة / إعفاء التأمين' : 'Manage / Waive Deposit'}
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {loadingRequests ? (
             <div className="py-16 flex justify-center">
               <Loader2 className="w-7 h-7 animate-spin text-indigo-600" />
             </div>
-          ) : familyRequests.length === 0 && submittedPartnerOffers.length === 0 ? (
+          ) : familyRequests.length === 0 && submittedPartnerOffers.length === 0 && awaitingDepositOffers.length === 0 ? (
             <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-10 text-center text-sm text-slate-500 dark:text-slate-400">
               {t('phase6.admin.family_req_empty', { defaultValue: 'No family creation requests yet.' })}
             </div>
@@ -2095,6 +2176,23 @@ export default function AdminAgencies() {
               fetchAgencies(0);
               fetchRechargeAgents();
               fetchSubmittedPartnerOffers();
+              setDepositsRefreshKey((k) => k + 1);
+              setDualTrackRefreshKey((k) => k + 1);
+              window.dispatchEvent(new CustomEvent('famo-admin-agencies-badge-refresh'));
+            }}
+          />
+        </TabsContent>
+
+        {/* TAB 7: REFUNDABLE PARTNER SECURITY DEPOSITS LEDGER */}
+        <TabsContent value="deposits" className="mt-4">
+          <AdminSecurityDepositsPanel
+            refreshSignal={depositsRefreshKey}
+            onCountChange={(pendingProofs) => setPendingDepositProofsCount(pendingProofs)}
+            onEntityProvisioned={() => {
+              fetchAgencies(0);
+              fetchRechargeAgents();
+              fetchSubmittedPartnerOffers();
+              setOffersRefreshKey((k) => k + 1);
               setDualTrackRefreshKey((k) => k + 1);
               window.dispatchEvent(new CustomEvent('famo-admin-agencies-badge-refresh'));
             }}
@@ -2106,11 +2204,12 @@ export default function AdminAgencies() {
         offer={reviewingPartnerOffer}
         open={Boolean(reviewingPartnerOffer)}
         onClose={() => setReviewingPartnerOffer(null)}
-        onReviewed={async ({ decision }) => {
+        onReviewed={async ({ decision, result }) => {
           await fetchSubmittedPartnerOffers();
           setOffersRefreshKey((k) => k + 1);
+          setDepositsRefreshKey((k) => k + 1);
           window.dispatchEvent(new CustomEvent('famo-admin-agencies-badge-refresh'));
-          if (decision === 'approved') {
+          if (decision === 'approved' && !result?.awaiting_deposit) {
             fetchAgencies(0);
             fetchRechargeAgents();
             setDualTrackRefreshKey((k) => k + 1);
