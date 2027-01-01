@@ -1544,3 +1544,22 @@ test('HQ Admin creation offer avoids dual-counter race & embeds direct prefilled
   assert.match(adminAgencies, /managingAgency\.owner\?\.profile_id/);
   assert.match(adminAgencies, /editAgent\.user_id \|\| editAgent\.owner_user_id/);
 });
+
+test('regional division portal includes agency/agent settings modal with direct prefilled upgrade request', () => {
+  const portal = fs.readFileSync(path.join(ROOT, 'src/pages/partner/RegionalDivisionPortal.jsx'), 'utf8');
+  assert.match(portal, /\bSettings\b/);
+  assert.match(portal, /settingsPartner/);
+  assert.match(portal, /recruitLaunchRequest/);
+  assert.match(portal, /launchDirectUpgrade/);
+  assert.match(portal, /setSettingsPartner\(\{ kind: 'agency', item: ag \}\)/);
+  assert.match(portal, /setSettingsPartner\(\{ kind: 'recharge_agent', item: ag \}\)/);
+  assert.match(portal, /Send Upgrade \/ Merge Request Directly/);
+  assert.match(portal, /launchRequest=\{recruitLaunchRequest\}/);
+  assert.match(portal, /onLaunchRequestHandled=\{\(\) => setRecruitLaunchRequest\(null\)\}/);
+
+  const recruit = fs.readFileSync(path.join(ROOT, 'src/components/partner/DivisionRecruitPartnersTab.jsx'), 'utf8');
+  assert.match(recruit, /launchRequest = null/);
+  assert.match(recruit, /onLaunchRequestHandled = null/);
+  assert.match(recruit, /lastHandledNonceRef/);
+  assert.match(recruit, /runUpgradeLookup/);
+});

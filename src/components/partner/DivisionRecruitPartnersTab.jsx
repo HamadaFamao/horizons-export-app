@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Copy,
@@ -63,8 +63,14 @@ export default function DivisionRecruitPartnersTab({
   isAr = false,
   canRecruit = false,
   onCreated,
+  launchRequest = null,
+  onLaunchRequestHandled = null,
 }) {
   const { toast } = useToast();
+  const onLaunchRequestHandledRef = useRef(onLaunchRequestHandled);
+  onLaunchRequestHandledRef.current = onLaunchRequestHandled;
+  const lastHandledNonceRef = useRef(null);
+
   const [createOpen, setCreateOpen] = useState(false);
   const [offerMode, setOfferMode] = useState('new'); // 'new' | 'upgrade'
   const [partnerType, setPartnerType] = useState('creator_management');
@@ -88,20 +94,12 @@ export default function DivisionRecruitPartnersTab({
     setCreateOpen(true);
   };
 
-  const handleLookupCandidate = async () => {
-    const pid = Number(String(recipientProfileId || '').replace(/[^0-9]/g, ''));
-    if (!Number.isInteger(pid) || pid <= 0) {
-      setFoundCandidate(null);
+  const runUpgradeLookup = useCallback(
+    async (pid, preferredType = null) => {
+      setLookupLoading(true);
+      setLookupError('');
       setExistingEntities(null);
-      setLookupError(isAr ? 'أدخل رقم معرّف (#ID) صحيح' : 'Enter a valid numeric #ID');
-      return;
-    }
-    setLookupLoading(true);
-    setLookupError('');
-    setFoundCandidate(null);
-    setExistingEntities(null);
-    try {
-      if (offerMode === 'upgrade') {
+      try {
         const res = await lookupPartnerUpgradeProfile(pid);
         setFoundCandidate(res.user);
         setExistingEntities(res.existing_entities);
@@ -109,7 +107,7 @@ export default function DivisionRecruitPartnersTab({
           ? res.existing_entities.available_upgrade_types
           : [];
         if (avail.length > 0) {
-          setPartnerType(avail[0]);
+          setPartnerType(preferredType && avail.includes(preferredType) ? preferredType : avail[0]);
         }
         if (!res.existing_entities?.has_any_partner) {
           setLookupError(
@@ -124,28 +122,73 @@ export default function DivisionRecruitPartnersTab({
               : 'This partner already has all available capabilities.'
           );
         }
-      } else {
-        const { data, error } = await supabase
-          .from('v_user_profile_public')
-          .select('id, profile_id, name, avatar_url, verified')
-          .eq('profile_id', pid)
-          .maybeSingle();
-        if (error || !data) {
-          setLookupError(isAr ? 'لم يتم العثور على مستخدم بهذا الرقم' : 'No user found with that #ID');
-        } else {
-          setFoundCandidate(data);
-        }
+      } catch (err) {
+        setLookupError(
+          err?.message === 'profile_not_found'
+            ? isAr
+              ? 'لم يتم العثور على مستخدم بهذا الرقم'
+              : 'No user found with that #ID'
+            : isAr
+              ? 'تعذر البحث عن المرشح'
+              : 'Failed to look up candidate'
+        );
+      } finally {
+        setLookupLoading(false);
       }
-    } catch (err) {
-      setLookupError(
-        err?.message === 'profile_not_found'
-          ? isAr
-            ? 'لم يتم العثور على مستخدم بهذا الرقم'
-            : 'No user found with that #ID'
-          : isAr
-            ? 'تعذر البحث عن المرشح'
-            : 'Failed to look up candidate'
-      );
+    },
+    [isAr]
+  );
+
+  useEffect(() => {
+    if (launchRequest?.nonce && launchRequest.nonce !== lastHandledNonceRef.current) {
+      lastHandledNonceRef.current = launchRequest.nonce;
+      const mode = launchRequest.mode === 'upgrade' ? 'upgrade' : 'new';
+      const cleanPid = String(launchRequest.prefillProfileId || '').replace(/[^0-9]/g, '');
+      setOfferMode(mode);
+      setPartnerType(launchRequest.partnerType || 'creator_management');
+      setRecipientProfileId(cleanPid);
+      setFoundCandidate(launchRequest.prefillCandidate || null);
+      setExistingEntities(null);
+      setLookupError('');
+      setNote('');
+      setCreateOpen(true);
+      onLaunchRequestHandledRef.current?.();
+      if (mode === 'upgrade' && cleanPid) {
+        void runUpgradeLookup(Number(cleanPid), launchRequest.partnerType || null);
+      }
+    }
+  }, [launchRequest, runUpgradeLookup]);
+
+  const handleLookupCandidate = async () => {
+    const pid = Number(String(recipientProfileId || '').replace(/[^0-9]/g, ''));
+    if (!Number.isInteger(pid) || pid <= 0) {
+      setFoundCandidate(null);
+      setExistingEntities(null);
+      setLookupError(isAr ? 'أدخل رقم معرّف (#ID) صحيح' : 'Enter a valid numeric #ID');
+      return;
+    }
+    if (offerMode === 'upgrade') {
+      setFoundCandidate(null);
+      await runUpgradeLookup(pid);
+      return;
+    }
+    setLookupLoading(true);
+    setLookupError('');
+    setFoundCandidate(null);
+    setExistingEntities(null);
+    try {
+      const { data, error } = await supabase
+        .from('v_user_profile_public')
+        .select('id, profile_id, name, avatar_url, verified')
+        .eq('profile_id', pid)
+        .maybeSingle();
+      if (error || !data) {
+        setLookupError(isAr ? 'لم يتم العثور على مستخدم بهذا الرقم' : 'No user found with that #ID');
+      } else {
+        setFoundCandidate(data);
+      }
+    } catch {
+      setLookupError(isAr ? 'تعذر البحث عن المرشح' : 'Failed to look up candidate');
     } finally {
       setLookupLoading(false);
     }

@@ -21,6 +21,7 @@ import {
   RefreshCw,
   Search,
   Send,
+  Settings,
   ShieldAlert,
   ShieldCheck,
   Store,
@@ -159,6 +160,8 @@ export default function RegionalDivisionPortal() {
   // Dedicated dialogs (NO stacked giant forms!)
   const [transferModalOpen, setTransferModalOpen] = useState(false);
   const [cashoutModalOpen, setCashoutModalOpen] = useState(false);
+  const [settingsPartner, setSettingsPartner] = useState(null); // { kind: 'agency' | 'recharge_agent', item }
+  const [recruitLaunchRequest, setRecruitLaunchRequest] = useState(null);
 
   // Collapsible visual Recharge Agent picker (CLOSED by default!)
   const [agentDropdownOpen, setAgentDropdownOpen] = useState(false);
@@ -211,6 +214,69 @@ export default function RegionalDivisionPortal() {
 
   const jumpToSection = (sectionKey) => {
     setActiveTab(sectionKey);
+    if (workspaceRef.current) {
+      workspaceRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const launchDirectUpgrade = (partnerObj) => {
+    if (!partnerObj?.item) return;
+    const { kind, item } = partnerObj;
+    let suggestedType = 'creator_management';
+    let profileId = null;
+    let candidate = null;
+
+    if (kind === 'agency') {
+      const rawType = String(item?.agency_type || '').toLowerCase();
+      const isHybrid =
+        rawType === 'hybrid' ||
+        (Boolean(item?.supports_creator_management) && Boolean(item?.supports_ad_agency));
+      suggestedType = isHybrid
+        ? 'recharge_agent'
+        : rawType === 'ad_agency' || item?.supports_ad_agency
+          ? 'creator_management'
+          : 'ad_agency';
+      profileId = item?.owner?.profile_id || null;
+      candidate = item?.owner
+        ? {
+            id: item.owner.id || null,
+            profile_id: item.owner.profile_id,
+            name: item.owner.name || item.name,
+            avatar_url: item.owner.avatar_url || null,
+            verified: Boolean(item.owner.verified),
+          }
+        : null;
+    } else if (kind === 'recharge_agent') {
+      suggestedType = 'creator_management';
+      profileId = item?.profile_id || null;
+      candidate = profileId
+        ? {
+            id: item.user_id || null,
+            profile_id: item.profile_id,
+            name: item.name,
+            avatar_url: item.avatar_url || null,
+            verified: Boolean(item.verified),
+          }
+        : null;
+    }
+
+    if (!profileId) {
+      toast({
+        variant: 'destructive',
+        title: isAr ? 'لا يوجد معرّف مالك (#ID) لهذا الكيان.' : 'Owner #ID is missing for this partner.',
+      });
+      return;
+    }
+
+    setSettingsPartner(null);
+    setActiveTab('recruit');
+    setRecruitLaunchRequest({
+      nonce: Date.now() + Math.random(),
+      mode: 'upgrade',
+      partnerType: suggestedType,
+      prefillProfileId: String(profileId),
+      prefillCandidate: candidate,
+    });
     if (workspaceRef.current) {
       workspaceRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
@@ -912,19 +978,31 @@ export default function RegionalDivisionPortal() {
                                 </Avatar>
                                 <span className="text-[11px] font-semibold truncate">{ag.owner?.name || '—'}</span>
                               </Link>
-                              {ag.owner?.id && (
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {ag.owner?.id && (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={messagingUserId === ag.owner.id}
+                                    onClick={() => void handleMessageUser(ag.owner.id, ag.owner.profile_id)}
+                                    className="h-7 px-2.5 text-[11px] border-indigo-200 text-indigo-700 gap-1 shrink-0"
+                                  >
+                                    <MessageCircle className="w-3 h-3" />
+                                    {isAr ? 'مراسلة' : 'Message'}
+                                  </Button>
+                                )}
                                 <Button
                                   type="button"
                                   size="sm"
                                   variant="outline"
-                                  disabled={messagingUserId === ag.owner.id}
-                                  onClick={() => void handleMessageUser(ag.owner.id, ag.owner.profile_id)}
-                                  className="h-7 px-2.5 text-[11px] border-indigo-200 text-indigo-700 gap-1 shrink-0"
+                                  onClick={() => setSettingsPartner({ kind: 'agency', item: ag })}
+                                  className="h-7 px-2.5 text-[11px] border-purple-300 text-purple-800 bg-purple-50/70 hover:bg-purple-100 gap-1 shrink-0 dark:border-purple-700 dark:bg-purple-950/40 dark:text-purple-200"
                                 >
-                                  <MessageCircle className="w-3 h-3" />
-                                  {isAr ? 'مراسلة' : 'Message'}
+                                  <Settings className="w-3 h-3" />
+                                  {isAr ? 'إعدادات' : 'Settings'}
                                 </Button>
-                              )}
+                              </div>
                             </div>
 
                             <div className="grid grid-cols-3 gap-1.5 text-center pt-1">
@@ -966,7 +1044,7 @@ export default function RegionalDivisionPortal() {
                                 <TableHead className="text-start">{isAr ? 'العمولة' : 'Comm.'}</TableHead>
                               </>
                             )}
-                            <TableHead className="text-start">{isAr ? 'تواصل' : 'Contact'}</TableHead>
+                            <TableHead className="text-start">{isAr ? 'إجراءات' : 'Actions'}</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -1023,12 +1101,24 @@ export default function RegionalDivisionPortal() {
                                   </>
                                 )}
                                 <TableCell>
-                                  {ag.owner?.id && (
-                                    <Button type="button" size="sm" variant="outline" disabled={messagingUserId === ag.owner.id} onClick={() => void handleMessageUser(ag.owner.id, ag.owner.profile_id)} className="h-7 px-2.5 text-[11px] gap-1">
-                                      <MessageCircle className="w-3 h-3" />
-                                      {isAr ? 'مراسلة' : 'Message'}
+                                  <div className="flex items-center gap-1.5">
+                                    {ag.owner?.id && (
+                                      <Button type="button" size="sm" variant="outline" disabled={messagingUserId === ag.owner.id} onClick={() => void handleMessageUser(ag.owner.id, ag.owner.profile_id)} className="h-7 px-2.5 text-[11px] gap-1">
+                                        <MessageCircle className="w-3 h-3" />
+                                        {isAr ? 'مراسلة' : 'Message'}
+                                      </Button>
+                                    )}
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => setSettingsPartner({ kind: 'agency', item: ag })}
+                                      className="h-7 px-2.5 text-[11px] border-purple-300 text-purple-800 bg-purple-50/70 hover:bg-purple-100 gap-1 dark:border-purple-700 dark:bg-purple-950/40 dark:text-purple-200"
+                                    >
+                                      <Settings className="w-3 h-3" />
+                                      {isAr ? 'إعدادات' : 'Settings'}
                                     </Button>
-                                  )}
+                                  </div>
                                 </TableCell>
                               </TableRow>
                             );
@@ -1079,19 +1169,31 @@ export default function RegionalDivisionPortal() {
                             {Number(ag.pending_proof_reviews_count || 0) > 0 && (
                               <Badge className="bg-rose-600 text-white text-[10px]">{ag.pending_proof_reviews_count}</Badge>
                             )}
-                            {ag.user_id && (
+                            <div className="flex items-center gap-1.5">
+                              {ag.user_id && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={messagingUserId === ag.user_id}
+                                  onClick={() => void handleMessageUser(ag.user_id, ag.profile_id)}
+                                  className="h-7 px-2.5 text-[11px] border-emerald-300 text-emerald-700 gap-1"
+                                >
+                                  <MessageCircle className="w-3 h-3" />
+                                  {isAr ? 'مراسلة' : 'Msg'}
+                                </Button>
+                              )}
                               <Button
                                 type="button"
                                 size="sm"
                                 variant="outline"
-                                disabled={messagingUserId === ag.user_id}
-                                onClick={() => void handleMessageUser(ag.user_id, ag.profile_id)}
-                                className="h-7 px-2.5 text-[11px] border-emerald-300 text-emerald-700 gap-1"
+                                onClick={() => setSettingsPartner({ kind: 'recharge_agent', item: ag })}
+                                className="h-7 px-2.5 text-[11px] border-purple-300 text-purple-800 bg-purple-50/70 hover:bg-purple-100 gap-1 dark:border-purple-700 dark:bg-purple-950/40 dark:text-purple-200"
                               >
-                                <MessageCircle className="w-3 h-3" />
-                                {isAr ? 'مراسلة' : 'Msg'}
+                                <Settings className="w-3 h-3" />
+                                {isAr ? 'إعدادات' : 'Settings'}
                               </Button>
-                            )}
+                            </div>
                           </div>
                         </div>
                       );
@@ -1113,6 +1215,8 @@ export default function RegionalDivisionPortal() {
                   isAr={isAr}
                   canRecruit={canRecruit}
                   onCreated={() => loadPortal(true)}
+                  launchRequest={recruitLaunchRequest}
+                  onLaunchRequestHandled={() => setRecruitLaunchRequest(null)}
                 />
               )}
 
@@ -1749,6 +1853,236 @@ export default function RegionalDivisionPortal() {
               {isAr ? 'تأكيد وإرسال الآن' : 'Confirm & Send Now'}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dedicated Modal C: Agency / Recharge Agent Settings & Direct Upgrade Request */}
+      <Dialog open={Boolean(settingsPartner)} onOpenChange={(o) => !o && setSettingsPartner(null)}>
+        <DialogContent className="max-w-md max-h-[90dvh] overflow-y-auto dark:bg-slate-900 dark:border-slate-800 dark:text-slate-100">
+          {settingsPartner?.item && (() => {
+            const { kind, item } = settingsPartner;
+            const isAgency = kind === 'agency';
+            const ownerUserId = isAgency ? item.owner?.id : item.user_id;
+            const ownerProfileId = isAgency ? item.owner?.profile_id : item.profile_id;
+            const ownerName = isAgency ? item.owner?.name || '—' : item.name || '—';
+            const ownerAvatar = isAgency ? item.owner?.avatar_url || '' : item.avatar_url || '';
+            const ownerVerified = Boolean(isAgency ? item.owner?.verified : item.verified);
+            const hasOffersPage =
+              isAgency &&
+              (Boolean(item.supports_ad_agency) ||
+                ['ad_agency', 'hybrid'].includes(String(item.agency_type || '').toLowerCase()));
+            const offersHref = hasOffersPage
+              ? `/ad-agency/offers/${encodeURIComponent(item.agency_code || item.id)}`
+              : null;
+            const availKey = String(item.availability_status || 'active_now').toLowerCase();
+
+            return (
+              <>
+                <DialogHeader>
+                  <DialogTitle className="flex items-center gap-2 text-base">
+                    <Settings className="w-5 h-5 text-purple-600" />
+                    {isAgency
+                      ? isAr
+                        ? 'إعدادات الوكالة'
+                        : 'Agency Settings'
+                      : isAr
+                        ? 'إعدادات وكيل الشحن'
+                        : 'Recharge Agent Settings'}
+                  </DialogTitle>
+                  <DialogDescription className="text-xs dark:text-slate-400">
+                    {isAr
+                      ? 'استعراض بيانات الشريك والتواصل أو إرسال طلب ترقية / دمج مباشرة دون البحث عن #ID.'
+                      : 'Manage partner details, message the owner, or send an Upgrade / Merge request directly without searching #ID.'}
+                  </DialogDescription>
+                </DialogHeader>
+
+                <div className="space-y-3 py-1">
+                  {/* Partner summary header */}
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 flex items-center justify-between gap-2.5 dark:border-slate-800 dark:bg-slate-950">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Avatar className={`w-11 h-11 shrink-0 border ${isAgency ? 'rounded-lg border-indigo-200' : 'border-emerald-300'}`}>
+                        <AvatarImage src={isAgency ? item.logo_url || '' : ownerAvatar} alt={item.name || ''} className="object-cover" />
+                        <AvatarFallback className={isAgency ? 'rounded-lg bg-indigo-50 text-indigo-700' : ''}>
+                          {isAgency ? <Building2 className="w-5 h-5" /> : (item.name || 'A').slice(0, 1).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0">
+                        <div className="text-sm font-extrabold text-slate-900 dark:text-slate-100 truncate">
+                          {item.name}
+                        </div>
+                        <div className="text-[11px] font-mono text-slate-500 truncate" dir="ltr">
+                          {isAgency
+                            ? `#${item.agency_code || '—'} • ${renderSpecialtyLabel(item.specialty_tag)}`
+                            : `#${item.profile_id || '—'}${item.country_code ? ` • ${item.country_code}` : ''}`}
+                        </div>
+                      </div>
+                    </div>
+                    {isAgency ? (
+                      renderAgencyTrackBadge(item)
+                    ) : (
+                      <Badge variant="outline" className={`text-[10px] shrink-0 ${AVAILABILITY_STYLES[availKey] || AVAILABILITY_STYLES.offline}`}>
+                        {renderAvailabilityLabel(availKey)}
+                      </Badge>
+                    )}
+                  </div>
+
+                  {/* Owner info */}
+                  {isAgency && item.owner && (
+                    <div className="rounded-xl border border-slate-200 p-2.5 flex items-center justify-between gap-2 dark:border-slate-800">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Avatar className="w-8 h-8 border border-slate-200 shrink-0">
+                          <AvatarImage src={ownerAvatar} alt={ownerName} />
+                          <AvatarFallback className="text-[10px]">{(ownerName || 'O').slice(0, 1).toUpperCase()}</AvatarFallback>
+                        </Avatar>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold flex items-center gap-1">
+                            <span className="truncate">{ownerName}</span>
+                            <VerifiedCheckBadge verified={ownerVerified} size="sm" />
+                          </div>
+                          <div className="text-[10px] font-mono text-slate-500" dir="ltr">
+                            #{ownerProfileId || '—'}
+                          </div>
+                        </div>
+                      </div>
+                      <Badge variant="outline" className="text-[10px] shrink-0">
+                        {isAr ? 'المالك' : 'Owner'}
+                      </Badge>
+                    </div>
+                  )}
+
+                  {/* KPI Chips */}
+                  {isAgency ? (
+                    <div className={`grid gap-2 text-center ${canViewAnalytics ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-1'}`}>
+                      <div className="rounded-lg border border-slate-200 bg-white p-2 dark:border-slate-800 dark:bg-slate-950">
+                        <div className="text-[10px] text-slate-400">{isAr ? 'الأعضاء' : 'Members'}</div>
+                        <div className="text-xs font-black">{formatNumber(item.members_count)}</div>
+                      </div>
+                      {canViewAnalytics && (
+                        <>
+                          <div className="rounded-lg border border-sky-200 bg-sky-50 p-2 dark:border-sky-900 dark:bg-sky-950/40">
+                            <div className="text-[10px] text-sky-700 dark:text-sky-300">{isAr ? 'جواهر الشهر' : 'Month Gems'}</div>
+                            <div className="text-xs font-black text-sky-900 dark:text-sky-100">{formatNumber(item.current_month_gems)}</div>
+                          </div>
+                          <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-2 dark:border-indigo-900 dark:bg-indigo-950/40">
+                            <div className="text-[10px] text-indigo-700 dark:text-indigo-300">{isAr ? 'الإجمالي' : 'All-Time'}</div>
+                            <div className="text-xs font-black text-indigo-900 dark:text-indigo-100">{formatNumber(item.all_time_gems)}</div>
+                          </div>
+                          <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-2 dark:border-emerald-900 dark:bg-emerald-950/40">
+                            <div className="text-[10px] text-emerald-700 dark:text-emerald-300">{isAr ? 'العمولة' : 'Comm.'}</div>
+                            <div className="text-xs font-black text-emerald-800 dark:text-emerald-200" dir="ltr">+{formatNumber(item.division_commission_coins)}</div>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2 text-center">
+                      <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-2 dark:border-emerald-900 dark:bg-emerald-950/40">
+                        <div className="text-[10px] text-emerald-700 dark:text-emerald-300">{isAr ? 'العمولة' : 'Commission'}</div>
+                        <div className="text-xs font-black text-emerald-800 dark:text-emerald-200" dir="ltr">+{formatNumber(item.division_commission_coins)} Coins</div>
+                      </div>
+                      <div className="rounded-lg border border-amber-200 bg-amber-50 p-2 dark:border-amber-900 dark:bg-amber-950/40">
+                        <div className="text-[10px] text-amber-700 dark:text-amber-300">{isAr ? 'إيصالات معلّقة' : 'Pending Proofs'}</div>
+                        <div className="text-xs font-black text-amber-900 dark:text-amber-100">{formatNumber(item.pending_proof_reviews_count || 0)}</div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Quick links */}
+                  <div className="flex flex-wrap gap-2">
+                    {ownerProfileId && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setSettingsPartner(null);
+                          navigate(`/user/${ownerProfileId}`);
+                        }}
+                        className="h-8 text-xs gap-1 flex-1"
+                      >
+                        <User className="w-3.5 h-3.5" />
+                        {isAr ? 'الملف الشخصي' : 'View Profile'}
+                      </Button>
+                    )}
+                    {ownerUserId && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={messagingUserId === ownerUserId}
+                        onClick={() => {
+                          setSettingsPartner(null);
+                          void handleMessageUser(ownerUserId, ownerProfileId);
+                        }}
+                        className="h-8 text-xs gap-1 flex-1"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        {isAr ? 'مراسلة المالك' : 'Message Owner'}
+                      </Button>
+                    )}
+                    {offersHref && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setSettingsPartner(null);
+                          navigate(offersHref);
+                        }}
+                        className="h-8 text-xs gap-1 flex-1 border-indigo-200 text-indigo-700"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        {isAr ? 'صفحة العروض' : 'Offers Page'}
+                      </Button>
+                    )}
+                  </div>
+
+                  {/* Direct Upgrade / Merge Action Card */}
+                  <div className="rounded-xl border border-purple-300 bg-purple-50/80 p-3 space-y-2.5 dark:border-purple-800 dark:bg-purple-950/35">
+                    <div className="flex items-start gap-2">
+                      <div className="p-1.5 rounded-lg bg-purple-600 text-white shrink-0">
+                        <Layers className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="text-xs font-extrabold text-purple-950 dark:text-purple-100">
+                          {isAr ? 'ترقية / دمج الشراكة' : 'Upgrade / Merge Partnership'}
+                        </div>
+                        <p className="text-[11px] text-purple-800/90 dark:text-purple-200/90 leading-relaxed">
+                          {isAr
+                            ? 'لا يلزم إعادة رفع الهوية أو السيلفي — يُكمل الشريك فقط بيانات النشاط المضاف ويُعتمد في نفس الكيان.'
+                            : 'No ID or selfie re-upload required — the partner only fills in details for the added capability.'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {canRecruit ? (
+                      <Button
+                        type="button"
+                        onClick={() => launchDirectUpgrade(settingsPartner)}
+                        disabled={!ownerProfileId}
+                        className="w-full h-9 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs gap-1.5 shadow-sm"
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                        {isAr ? 'إرسال طلب ترقية / دمج للوكالة مباشرة' : 'Send Upgrade / Merge Request Directly'}
+                      </Button>
+                    ) : (
+                      <p className="text-[11px] font-medium text-amber-800 dark:text-amber-300">
+                        {isAr
+                          ? 'تتطلب هذه العملية صلاحية استقطاب الشركاء من المدير الإقليمي.'
+                          : 'Partner recruitment permission is required to send upgrade requests.'}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <DialogFooter>
+                  <Button type="button" variant="outline" onClick={() => setSettingsPartner(null)}>
+                    {isAr ? 'إغلاق' : 'Close'}
+                  </Button>
+                </DialogFooter>
+              </>
+            );
+          })()}
         </DialogContent>
       </Dialog>
     </div>
