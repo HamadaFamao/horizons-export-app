@@ -1504,15 +1504,43 @@ test('partner upgrade & merge request flow: no KYC re-upload, entity-specific fi
 
   const adminOffers = fs.readFileSync(path.join(ROOT, 'src/components/admin/AdminPartnerOffersPanel.jsx'), 'utf8');
   assert.match(adminOffers, /lookupPartnerUpgradeProfile/);
-  assert.match(adminOffers, /openUpgradeRequest/);
+  assert.match(adminOffers, /launchRequest/);
+  assert.match(adminOffers, /onLaunchRequestHandledRef/);
+  assert.match(adminOffers, /lastHandledNonceRef/);
   assert.match(adminOffers, /offer_mode:\s*sendForm\.offer_mode/);
+  assert.ok(!adminOffers.includes('openUpgradeRequest'), 'Legacy openUpgradeRequest counter must be removed');
+  assert.ok(!adminOffers.includes('openSendRequest'), 'Legacy openSendRequest counter must be removed');
 
   const adminAgencies = fs.readFileSync(path.join(ROOT, 'src/pages/admin/AdminAgencies.jsx'), 'utf8');
-  assert.match(adminAgencies, /offersOpenUpgradeReq/);
+  assert.match(adminAgencies, /offerLaunchRequest/);
+  assert.match(adminAgencies, /launchPartnerOfferModal/);
+  assert.match(adminAgencies, /Send Creation Offer Form/);
+  assert.match(adminAgencies, /Send Upgrade \/ Merge Request/);
   assert.match(adminAgencies, /No KYC re-upload/);
 
   const reviewDialog = fs.readFileSync(path.join(ROOT, 'src/components/admin/PartnerOfferReviewDialog.jsx'), 'utf8');
   assert.match(reviewDialog, /existing_partner_snapshot/);
   assert.match(reviewDialog, /expected_first_month_members/);
   assert.match(reviewDialog, /ad_payment_methods/);
+});
+
+test('HQ Admin creation offer avoids dual-counter race & embeds direct prefilled upgrade inside agency settings', () => {
+  const adminOffers = fs.readFileSync(path.join(ROOT, 'src/components/admin/AdminPartnerOffersPanel.jsx'), 'utf8');
+  assert.match(adminOffers, /New Partner Creation Form \(#ID\)/);
+  assert.match(adminOffers, /Upgrade \/ Merge Request \(#ID\)/);
+  assert.match(adminOffers, /lastHandledNonceRef\.current/);
+  assert.match(adminOffers, /prefillUser/);
+  assert.match(adminOffers, /canSubmitOffer/);
+  assert.match(adminOffers, /Send Creation Offer Now/);
+  assert.match(adminOffers, /Send Upgrade \/ Merge Form Now/);
+  assert.ok(!adminOffers.includes('useEffect(() => {\n    if (openSendRequest > 0)'));
+  assert.ok(!adminOffers.includes('useEffect(() => {\n    if (openUpgradeRequest > 0)'));
+
+  const adminAgencies = fs.readFileSync(path.join(ROOT, 'src/pages/admin/AdminAgencies.jsx'), 'utf8');
+  assert.match(adminAgencies, /select\('id, name, profile_id, avatar_url, verified'\)/);
+  assert.match(adminAgencies, /onLaunchRequestHandled=\{\(\) => setOfferLaunchRequest\(null\)\}/);
+  assert.match(adminAgencies, /Send Upgrade \/ Merge Request \(Add Family \/ Ad Agency\)/);
+  assert.match(adminAgencies, /PARTNER_OFFER_TYPES\.RECHARGE_AGENT/);
+  assert.match(adminAgencies, /managingAgency\.owner\?\.profile_id/);
+  assert.match(adminAgencies, /editAgent\.user_id \|\| editAgent\.owner_user_id/);
 });

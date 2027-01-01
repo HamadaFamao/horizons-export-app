@@ -75,8 +75,8 @@ const TYPE_ICON = {
 
 export default function AdminPartnerOffersPanel({
   refreshSignal = 0,
-  openSendRequest = 0,
-  openUpgradeRequest = 0,
+  launchRequest = null,
+  onLaunchRequestHandled = null,
   onOffersCountChange = null,
   onEntityProvisioned = null,
 }) {
@@ -90,6 +90,9 @@ export default function AdminPartnerOffersPanel({
   onOffersCountChangeRef.current = onOffersCountChange;
   const onEntityProvisionedRef = useRef(onEntityProvisioned);
   onEntityProvisionedRef.current = onEntityProvisioned;
+  const onLaunchRequestHandledRef = useRef(onLaunchRequestHandled);
+  onLaunchRequestHandledRef.current = onLaunchRequestHandled;
+  const lastHandledNonceRef = useRef(null);
 
   const [offers, setOffers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -168,17 +171,49 @@ export default function AdminPartnerOffersPanel({
     loadOffers();
   }, [loadConfig, loadOffers, refreshSignal]);
 
-  useEffect(() => {
-    if (openSendRequest > 0) {
-      openSendModal(PARTNER_OFFER_TYPES.CREATOR_MANAGEMENT, 'new');
-    }
-  }, [openSendRequest]);
+  const openSendModal = useCallback((partnerType, mode = 'new', prefillUser = null) => {
+    const normalizedMode = mode === 'upgrade' ? 'upgrade' : 'new';
+    const fallbackType =
+      normalizedMode === 'upgrade'
+        ? PARTNER_OFFER_TYPES.AD_AGENCY
+        : PARTNER_OFFER_TYPES.CREATOR_MANAGEMENT;
+    const resolvedType =
+      normalizedMode === 'upgrade' && partnerType === PARTNER_OFFER_TYPES.REGIONAL_DIVISION
+        ? PARTNER_OFFER_TYPES.AD_AGENCY
+        : partnerType || fallbackType;
+    setSendResult(null);
+    setRecipientUser(prefillUser || null);
+    setUpgradeEntities(null);
+    setUpgradeLookupError('');
+    setSendForm({
+      offer_mode: normalizedMode,
+      partner_type: resolvedType,
+      offer_language: 'en',
+      offer_title: '',
+      expires_days: '30',
+      send_dm: true,
+      custom_referral_rate_pct: '',
+      custom_ad_commission_pct: '',
+      family_ad_rate_pct: '',
+      recharge_volume_rate_pct: '',
+      region_code: '',
+      country_codes_text: '',
+      note: '',
+    });
+    setSendOpen(true);
+  }, []);
 
   useEffect(() => {
-    if (openUpgradeRequest > 0) {
-      openSendModal(PARTNER_OFFER_TYPES.AD_AGENCY, 'upgrade');
+    if (launchRequest?.nonce && launchRequest.nonce !== lastHandledNonceRef.current) {
+      lastHandledNonceRef.current = launchRequest.nonce;
+      openSendModal(
+        launchRequest.partnerType,
+        launchRequest.mode || 'new',
+        launchRequest.prefillUser || null
+      );
+      onLaunchRequestHandledRef.current?.();
     }
-  }, [openUpgradeRequest]);
+  }, [launchRequest, openSendModal]);
 
   useEffect(() => {
     if (!sendOpen || sendForm.offer_mode !== 'upgrade' || !recipientUser?.profile_id) {
@@ -193,11 +228,23 @@ export default function AdminPartnerOffersPanel({
       .then((res) => {
         if (!active) return;
         setUpgradeEntities(res.existing_entities);
+        if (res.user?.id) {
+          setRecipientUser((prev) =>
+            prev && !prev.id
+              ? {
+                  ...prev,
+                  id: res.user.id,
+                  avatar_url: prev.avatar_url || res.user.avatar_url || null,
+                  verified: Boolean(prev.verified || res.user.verified),
+                }
+              : prev
+          );
+        }
         const avail = Array.isArray(res.existing_entities?.available_upgrade_types)
           ? res.existing_entities.available_upgrade_types
           : [];
-        if (avail.length > 0 && !avail.includes(sendForm.partner_type)) {
-          setSendForm((p) => ({ ...p, partner_type: avail[0] }));
+        if (avail.length > 0) {
+          setSendForm((p) => (avail.includes(p.partner_type) ? p : { ...p, partner_type: avail[0] }));
         }
         if (!res.existing_entities?.has_any_partner) {
           setUpgradeLookupError(
@@ -222,30 +269,17 @@ export default function AdminPartnerOffersPanel({
     return () => {
       active = false;
     };
-  }, [sendOpen, sendForm.offer_mode, recipientUser?.profile_id]);
+  }, [sendOpen, sendForm.offer_mode, recipientUser?.profile_id, ar]);
 
-  const openSendModal = (partnerType, mode = 'new') => {
-    setSendResult(null);
-    setRecipientUser(null);
-    setUpgradeEntities(null);
-    setUpgradeLookupError('');
-    setSendForm({
-      offer_mode: mode === 'upgrade' ? 'upgrade' : 'new',
-      partner_type: partnerType || PARTNER_OFFER_TYPES.CREATOR_MANAGEMENT,
-      offer_language: 'en',
-      offer_title: '',
-      expires_days: '30',
-      send_dm: true,
-      custom_referral_rate_pct: '',
-      custom_ad_commission_pct: '',
-      family_ad_rate_pct: '',
-      recharge_volume_rate_pct: '',
-      region_code: '',
-      country_codes_text: '',
-      note: '',
-    });
-    setSendOpen(true);
-  };
+  const canSubmitUpgrade =
+    sendForm.offer_mode !== 'upgrade' ||
+    (!upgradeLookupLoading &&
+      Boolean(upgradeEntities?.has_any_partner) &&
+      Array.isArray(upgradeEntities?.available_upgrade_types) &&
+      upgradeEntities.available_upgrade_types.includes(sendForm.partner_type));
+
+  const canSubmitOffer =
+    Boolean(recipientUser?.id || recipientUser?.profile_id) && canSubmitUpgrade;
 
   const handleCopy = async (text) => {
     try {
@@ -419,10 +453,30 @@ export default function AdminPartnerOffersPanel({
                 : 'Preview/print each partner type policy with live commission rates, or send an interactive application & KYC form straight to a prospective partner via private message.'}
             </p>
           </div>
-          <Button variant="outline" size="sm" onClick={() => { loadConfig(); loadOffers(); }} className="gap-1.5">
-            <RefreshCw className="w-3.5 h-3.5" />
-            {ar ? 'تحديث' : 'Refresh'}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => openSendModal(PARTNER_OFFER_TYPES.CREATOR_MANAGEMENT, 'new')}
+              className="bg-indigo-600 hover:bg-indigo-700 text-white gap-1.5"
+            >
+              <Send className="w-3.5 h-3.5" />
+              {ar ? 'إرسال طلب إنشاء وكالة (#ID)' : 'New Partner Creation Form (#ID)'}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => openSendModal(PARTNER_OFFER_TYPES.AD_AGENCY, 'upgrade')}
+              className="bg-purple-600 hover:bg-purple-700 text-white gap-1.5"
+            >
+              <Layers className="w-3.5 h-3.5" />
+              {ar ? 'إرسال طلب ترقية / دمج (#ID)' : 'Upgrade / Merge Request (#ID)'}
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => { loadConfig(); loadOffers(); }} className="gap-1.5">
+              <RefreshCw className="w-3.5 h-3.5" />
+              {ar ? 'تحديث' : 'Refresh'}
+            </Button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -719,12 +773,22 @@ export default function AdminPartnerOffersPanel({
         <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto dark:bg-slate-900 dark:border-slate-800 dark:text-slate-100">
           <DialogHeader>
             <DialogTitle>
-              {ar ? 'إرسال عرض سياسات ونموذج توثيق' : 'Send Partner Policy Offer & KYC Form'}
+              {sendForm.offer_mode === 'upgrade'
+                ? ar
+                  ? 'إرسال طلب ترقية / دمج لشريك قائم'
+                  : 'Send Partner Upgrade / Merge Request'
+                : ar
+                  ? 'إرسال نموذج إنشاء وكالة / شريك جديد'
+                  : 'Send Partner Creation & KYC Form'}
             </DialogTitle>
             <DialogDescription className="dark:text-slate-400">
-              {ar
-                ? 'سيتم إنشاء رابط خاص شامل الشروط ونسب العمولات وإرساله للمستلم عبر رسالة خاصة ورسائل فامو الرسمية.'
-                : 'Generates a private policy & application link and delivers it via DM + FAMO System Inbox.'}
+              {sendForm.offer_mode === 'upgrade'
+                ? ar
+                  ? 'بدون إعادة رفع الهوية أو السيلفي — يُكمل الشريك تفاصيل النشاط المضاف فقط ويُفعَّل في نفس الكيان بعد الاعتماد.'
+                  : 'No ID or selfie re-upload required — the partner completes only the added capability details for in-place activation.'
+                : ar
+                  ? 'سيتم إنشاء رابط خاص شامل الشروط ونسب العمولات وإرساله للمستلم عبر رسالة خاصة ورسائل فامو الرسمية.'
+                  : 'Generates a private policy & application link and delivers it via DM + FAMO System Inbox.'}
             </DialogDescription>
           </DialogHeader>
 
@@ -777,7 +841,10 @@ export default function AdminPartnerOffersPanel({
               <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
                 <button
                   type="button"
-                  onClick={() => setSendForm((p) => ({ ...p, offer_mode: 'new' }))}
+                  onClick={() => {
+                    setUpgradeLookupError('');
+                    setSendForm((p) => ({ ...p, offer_mode: 'new' }));
+                  }}
                   className={`rounded-lg py-1.5 text-xs font-bold transition ${
                     sendForm.offer_mode !== 'upgrade'
                       ? 'bg-indigo-600 text-white shadow-xs'
@@ -788,7 +855,16 @@ export default function AdminPartnerOffersPanel({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSendForm((p) => ({ ...p, offer_mode: 'upgrade' }))}
+                  onClick={() =>
+                    setSendForm((p) => ({
+                      ...p,
+                      offer_mode: 'upgrade',
+                      partner_type:
+                        p.partner_type === PARTNER_OFFER_TYPES.REGIONAL_DIVISION
+                          ? PARTNER_OFFER_TYPES.AD_AGENCY
+                          : p.partner_type,
+                    }))
+                  }
                   className={`rounded-lg py-1.5 text-xs font-bold transition ${
                     sendForm.offer_mode === 'upgrade'
                       ? 'bg-purple-600 text-white shadow-xs'
@@ -1008,9 +1084,29 @@ export default function AdminPartnerOffersPanel({
                 <Button type="button" variant="ghost" onClick={() => setSendOpen(false)} disabled={sending}>
                   {ar ? 'إلغاء' : 'Cancel'}
                 </Button>
-                <Button type="submit" disabled={sending} className="bg-indigo-600 hover:bg-indigo-700 text-white gap-1.5">
-                  {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                  {ar ? 'إرسال العرض الآن' : 'Send Offer Now'}
+                <Button
+                  type="submit"
+                  disabled={sending || !canSubmitOffer}
+                  className={
+                    sendForm.offer_mode === 'upgrade'
+                      ? 'bg-purple-600 hover:bg-purple-700 text-white gap-1.5'
+                      : 'bg-indigo-600 hover:bg-indigo-700 text-white gap-1.5'
+                  }
+                >
+                  {sending ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : sendForm.offer_mode === 'upgrade' ? (
+                    <Layers className="w-4 h-4" />
+                  ) : (
+                    <Send className="w-4 h-4" />
+                  )}
+                  {sendForm.offer_mode === 'upgrade'
+                    ? ar
+                      ? 'إرسال طلب الترقية / الدمج الآن'
+                      : 'Send Upgrade / Merge Form Now'
+                    : ar
+                      ? 'إرسال نموذج الإنشاء الآن'
+                      : 'Send Creation Offer Now'}
                 </Button>
               </DialogFooter>
             </form>

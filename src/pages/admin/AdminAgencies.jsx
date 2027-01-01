@@ -50,6 +50,7 @@ import AdminPartnerOffersPanel from '@/components/admin/AdminPartnerOffersPanel'
 import PartnerOfferReviewDialog from '@/components/admin/PartnerOfferReviewDialog';
 import { PartnerTypeBadge } from '@/components/partner/PartnerPolicyDocument';
 import {
+  PARTNER_OFFER_TYPES,
   adminListPartnerOffers,
   adminMergeAgencies,
   isArabicLocale,
@@ -161,8 +162,7 @@ export default function AdminAgencies() {
 
   // Partner Offers tab badges & triggers
   const [offersRefreshKey, setOffersRefreshKey] = useState(0);
-  const [offersOpenSendReq, setOffersOpenSendReq] = useState(0);
-  const [offersOpenUpgradeReq, setOffersOpenUpgradeReq] = useState(0);
+  const [offerLaunchRequest, setOfferLaunchRequest] = useState(null);
   const [submittedOffersCount, setSubmittedOffersCount] = useState(0);
   const [submittedPartnerOffers, setSubmittedPartnerOffers] = useState([]);
   const [reviewingPartnerOffer, setReviewingPartnerOffer] = useState(null);
@@ -226,12 +226,35 @@ export default function AdminAgencies() {
     }
   }, [searchParams]);
 
-  const handleTabChange = (nextTab) => {
-    setActiveTab(nextTab);
-    const next = new URLSearchParams(searchParams);
-    next.set('tab', nextTab);
-    setSearchParams(next, { replace: true });
-  };
+  const handleTabChange = useCallback(
+    (nextTab) => {
+      setActiveTab(nextTab);
+      const next = new URLSearchParams(searchParams);
+      next.set('tab', nextTab);
+      setSearchParams(next, { replace: true });
+    },
+    [searchParams, setSearchParams]
+  );
+
+  const launchPartnerOfferModal = useCallback(
+    ({ mode = 'new', partnerType, prefillUser = null } = {}) => {
+      const normalizedMode = mode === 'upgrade' ? 'upgrade' : 'new';
+      setManagingAgency(null);
+      setEditAgent(null);
+      handleTabChange('offers');
+      setOfferLaunchRequest({
+        nonce: Date.now() + Math.random(),
+        mode: normalizedMode,
+        partnerType:
+          partnerType ||
+          (normalizedMode === 'upgrade'
+            ? PARTNER_OFFER_TYPES.AD_AGENCY
+            : PARTNER_OFFER_TYPES.CREATOR_MANAGEMENT),
+        prefillUser: prefillUser || null,
+      });
+    },
+    [handleTabChange]
+  );
 
   const fetchAgencies = async (currentPage = page) => {
     setLoading(true);
@@ -269,7 +292,7 @@ export default function AdminAgencies() {
       if (ownerIds.length > 0) {
         const { data: owners, error: ownersErr } = await supabase
           .from('v_user_profile_public')
-          .select('id, name, profile_id')
+          .select('id, name, profile_id, avatar_url, verified')
           .in('id', ownerIds);
         if (ownersErr) throw ownersErr;
         (owners || []).forEach((o) => {
@@ -1311,22 +1334,26 @@ export default function AdminAgencies() {
           <Button
             size="sm"
             variant="outline"
-            onClick={() => {
-              handleTabChange('offers');
-              setOffersOpenSendReq((n) => n + 1);
-            }}
+            onClick={() =>
+              launchPartnerOfferModal({
+                mode: 'new',
+                partnerType: PARTNER_OFFER_TYPES.CREATOR_MANAGEMENT,
+              })
+            }
             className="border-emerald-300 text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-200 dark:hover:bg-emerald-950/50"
           >
             <Send className="h-4 w-4 me-1" />
-            {isAr ? 'إرسال عرض ونموذج توثيق' : 'Send Offer & Form'}
+            {isAr ? 'إرسال نموذج إنشاء وكالة' : 'Send Creation Offer Form'}
           </Button>
           <Button
             size="sm"
             variant="outline"
-            onClick={() => {
-              handleTabChange('offers');
-              setOffersOpenUpgradeReq((n) => n + 1);
-            }}
+            onClick={() =>
+              launchPartnerOfferModal({
+                mode: 'upgrade',
+                partnerType: PARTNER_OFFER_TYPES.AD_AGENCY,
+              })
+            }
             className="border-purple-300 text-purple-800 hover:bg-purple-50 dark:border-purple-800 dark:text-purple-200 dark:hover:bg-purple-950/50"
           >
             <Layers className="h-4 w-4 me-1" />
@@ -2062,8 +2089,8 @@ export default function AdminAgencies() {
         <TabsContent value="offers" className="mt-4">
           <AdminPartnerOffersPanel
             refreshSignal={offersRefreshKey}
-            openSendRequest={offersOpenSendReq}
-            openUpgradeRequest={offersOpenUpgradeReq}
+            launchRequest={offerLaunchRequest}
+            onLaunchRequestHandled={() => setOfferLaunchRequest(null)}
             onEntityProvisioned={() => {
               fetchAgencies(0);
               fetchRechargeAgents();
@@ -2317,6 +2344,38 @@ export default function AdminAgencies() {
               {editAgent?.owner_name || editAgent?.name} (#{editAgent?.profile_id || '—'})
             </DialogDescription>
           </DialogHeader>
+          {editAgent && editAgent.is_active !== false && editAgent.profile_id && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-purple-200 bg-purple-50/70 dark:border-purple-800/80 dark:bg-purple-950/30 p-2.5">
+              <div className="text-[11px] font-medium text-purple-900 dark:text-purple-200">
+                {isAr
+                  ? 'إرسال عرض إضافة عائلة أو وكالة إعلان لهذا الوكيل مباشرة بدون البحث عن #ID.'
+                  : 'Send a merge/upgrade offer directly to this agent without looking up #ID.'}
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() =>
+                  launchPartnerOfferModal({
+                    mode: 'upgrade',
+                    partnerType: PARTNER_OFFER_TYPES.CREATOR_MANAGEMENT,
+                    prefillUser: {
+                      id: editAgent.user_id || editAgent.owner_user_id || null,
+                      profile_id: editAgent.profile_id,
+                      name: editAgent.owner_name || editAgent.name || 'Agent',
+                      avatar_url: editAgent.avatar_url || null,
+                      verified: false,
+                    },
+                  })
+                }
+                className="h-7 text-xs bg-purple-600 hover:bg-purple-700 text-white gap-1 shrink-0"
+              >
+                <Layers className="w-3 h-3" />
+                {isAr
+                  ? 'إرسال طلب ترقية / دمج (إضافة عائلة / وكالة إعلان)'
+                  : 'Send Upgrade / Merge Request (Add Family / Ad Agency)'}
+              </Button>
+            </div>
+          )}
           <form onSubmit={handleSaveAgentEdit} className="space-y-4 py-1 text-xs">
             <div className="space-y-1">
               <Label>{t('phase6.admin.agent_name', { defaultValue: 'Agent Name' })}</Label>
@@ -2461,6 +2520,39 @@ export default function AdminAgencies() {
                     >
                       <GitMerge className="w-3 h-3" />
                       {isAr ? 'دمج مع وكالة أخرى' : 'Merge with Agency'}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={
+                        merging ||
+                        updating ||
+                        (!managingAgency.owner?.profile_id && !managingAgency.owner_user_id)
+                      }
+                      onClick={() => {
+                        const track = normalizeAgencyTrack(managingAgency.agency_type);
+                        const suggestedType =
+                          track === AGENCY_TRACKS.CREATOR_MANAGEMENT
+                            ? PARTNER_OFFER_TYPES.AD_AGENCY
+                            : track === AGENCY_TRACKS.AD_AGENCY
+                              ? PARTNER_OFFER_TYPES.CREATOR_MANAGEMENT
+                              : PARTNER_OFFER_TYPES.RECHARGE_AGENT;
+                        launchPartnerOfferModal({
+                          mode: 'upgrade',
+                          partnerType: suggestedType,
+                          prefillUser: {
+                            id: managingAgency.owner_user_id || managingAgency.owner?.id || null,
+                            profile_id: managingAgency.owner?.profile_id || null,
+                            name: managingAgency.owner?.name || managingAgency.name || 'Partner',
+                            avatar_url: managingAgency.owner?.avatar_url || null,
+                            verified: Boolean(managingAgency.owner?.verified),
+                          },
+                        });
+                      }}
+                      className="h-7 text-xs bg-purple-600 hover:bg-purple-700 text-white gap-1"
+                    >
+                      <Send className="w-3 h-3" />
+                      {isAr ? 'إرسال طلب ترقية / دمج للشريك' : 'Send Upgrade / Merge Request'}
                     </Button>
                   </div>
                 )}
