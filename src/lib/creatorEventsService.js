@@ -101,11 +101,20 @@ export async function adminRevokeCreatorEventPass(passId) {
   return callEventRpc('admin_revoke_creator_event_pass', { p_pass_id: passId });
 }
 
-export async function adminUpdateCreatorEventSettings({ cardDaily, stripDaily, heroDaily }) {
+export async function adminUpdateCreatorEventSettings({
+  cardDaily,
+  stripDaily,
+  heroDaily,
+  aiArtworkEnabled = null,
+}) {
   return callEventRpc('admin_update_creator_event_settings', {
     p_card_daily: Number(cardDaily),
     p_strip_daily: Number(stripDaily),
     p_hero_daily: Number(heroDaily),
+    p_ai_artwork_enabled:
+      aiArtworkEnabled === null || aiArtworkEnabled === undefined
+        ? null
+        : Boolean(aiArtworkEnabled),
   });
 }
 
@@ -131,6 +140,20 @@ export async function generateAiEventDesign(payload = {}) {
     // Graceful local heuristic fallback
   }
   return buildLocalAiEventDesign(payload);
+}
+
+/**
+ * Vendor-agnostic AI background artwork generator.
+ * Never returns or exposes external provider names to the UI.
+ */
+export async function generateAiEventBackground(payload = {}) {
+  const { data, error } = await supabase.functions.invoke('event-ai-background', {
+    body: payload,
+  });
+  if (error) {
+    return { success: false, code: 'service_unavailable' };
+  }
+  return data || { success: false, code: 'generation_failed' };
 }
 
 export async function uploadCreatorEventArtwork(userId, file) {

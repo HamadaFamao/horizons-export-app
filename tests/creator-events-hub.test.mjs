@@ -183,3 +183,25 @@ test('Events v3 fixes: no template name pill, typography studio, cohesive strip 
   assert.doesNotMatch(en.eventsHub.sections.allEvents, /Cards/i);
   assert.doesNotMatch(ar.eventsHub.sections.allEvents, /كروت/);
 });
+
+test('Vendor-agnostic AI background artwork hook & deferred enhancement entry exist with zero vendor names in UI', () => {
+  const mig = read('supabase/migrations/20270102090000_events_ai_artwork_api_and_deferred_log.sql');
+  assert.match(mig, /ai_artwork_enabled/);
+  assert.match(mig, /ai-poster-and-background-generator-api/);
+  assert.match(mig, /DROP FUNCTION IF EXISTS public\.admin_update_creator_event_settings\(integer, integer, integer\)/);
+
+  const fn = read('supabase/functions/event-ai-background/index.ts');
+  assert.match(fn, /AI_IMAGE_PROVIDER/);
+  assert.match(fn, /AI_IMAGE_API_KEY/);
+  assert.match(fn, /image_url/);
+
+  const modal = read('src/components/events/CreateCreatorEventModal.jsx');
+  assert.match(modal, /generateAiEventBackground/);
+  assert.doesNotMatch(modal, /Gemini|Imagen|OpenAI|Flux|Ideogram|Canva|Nano Banana/i);
+
+  const page = read('src/pages/EventsPage.jsx');
+  assert.doesNotMatch(page, /Gemini|Imagen|OpenAI|Flux|Ideogram|Canva|Nano Banana/i);
+
+  const admin = read('src/pages/admin/AdminCreatorEvents.jsx');
+  assert.match(admin, /aiArtworkEnabled/);
+});

@@ -105,10 +105,11 @@ export default function AdminCreatorEvents() {
   const [passReason, setPassReason] = useState('');
   const [grantingPass, setGrantingPass] = useState(false);
 
-  // Pricing form
+  // Pricing & AI settings form
   const [priceCard, setPriceCard] = useState('500');
   const [priceStrip, setPriceStrip] = useState('1500');
   const [priceHero, setPriceHero] = useState('2500');
+  const [aiArtworkEnabled, setAiArtworkEnabled] = useState(false);
   const [savingPrices, setSavingPrices] = useState(false);
 
   // Official Event Modal
@@ -136,6 +137,7 @@ export default function AdminCreatorEvents() {
         setPriceCard(String(res.settings.card_daily_coins ?? 500));
         setPriceStrip(String(res.settings.card_strip_daily_coins ?? 1500));
         setPriceHero(String(res.settings.hero_banner_daily_coins ?? 2500));
+        setAiArtworkEnabled(Boolean(res.settings.ai_artwork_enabled));
       }
     } catch (err) {
       toast({ variant: 'destructive', title: err.message });
@@ -291,6 +293,7 @@ export default function AdminCreatorEvents() {
         cardDaily: Number(priceCard),
         stripDaily: Number(priceStrip),
         heroDaily: Number(priceHero),
+        aiArtworkEnabled,
       });
       toast({ title: isAr ? 'تم حفظ الأسعار الجديدة' : 'Pricing updated' });
       await loadQueue();
@@ -694,6 +697,28 @@ export default function AdminCreatorEvents() {
                 <Label className="text-xs font-bold">{isAr ? 'بانر عريض في الصدارة (يومياً)' : 'Hero Wide Banner (per day)'}</Label>
                 <Input type="number" min={0} value={priceHero} onChange={(e) => setPriceHero(e.target.value)} />
               </div>
+
+              <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 space-y-1.5 dark:border-indigo-900 dark:bg-indigo-950/30">
+                <label className="flex items-center justify-between gap-3 cursor-pointer">
+                  <div>
+                    <div className="text-xs font-extrabold text-indigo-950 dark:text-indigo-200">
+                      {isAr ? 'تفعيل توليد الخلفيات والبوسترات بالذكاء الاصطناعي' : 'Enable AI Background & Poster Generation'}
+                    </div>
+                    <p className="text-[11px] text-indigo-900/75 dark:text-indigo-300/80">
+                      {isAr
+                        ? 'يتم تبديل المزوّد من إعدادات الخادم السرية (AI_IMAGE_PROVIDER / AI_IMAGE_API_KEY) دون أي تعديل على الواجهة.'
+                        : 'Providers are swapped exclusively via backend secrets (AI_IMAGE_PROVIDER / AI_IMAGE_API_KEY) with zero UI changes.'}
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={aiArtworkEnabled}
+                    onChange={(e) => setAiArtworkEnabled(e.target.checked)}
+                    className="h-4 w-4 accent-indigo-600 shrink-0"
+                  />
+                </label>
+              </div>
+
               <Button type="submit" disabled={savingPrices} className="bg-indigo-600 hover:bg-indigo-500 text-white">
                 {savingPrices && <Loader2 className="w-4 h-4 animate-spin me-1.5" />}
                 {isAr ? 'حفظ الأسعار' : 'Save Pricing'}

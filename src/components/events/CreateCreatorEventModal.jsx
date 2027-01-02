@@ -50,6 +50,7 @@ import {
 } from '@/lib/creatorEventsTemplates';
 import {
   adminCreateOfficialEvent,
+  generateAiEventBackground,
   generateAiEventDesign,
   submitCreatorEvent,
   uploadCreatorEventArtwork,
@@ -158,6 +159,7 @@ export default function CreateCreatorEventModal({
   const [uploadingGuest, setUploadingGuest] = useState(false);
   const [uploadingCardIdx, setUploadingCardIdx] = useState(-1);
   const [generatingAi, setGeneratingAi] = useState(false);
+  const [generatingBg, setGeneratingBg] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const activePass = useMemo(
@@ -325,6 +327,40 @@ export default function CreateCreatorEventModal({
       });
     } finally {
       setGeneratingAi(false);
+    }
+  };
+
+  const handleGenerateAiBackground = async () => {
+    if (generatingBg || !settings?.ai_artwork_enabled) return;
+    setGeneratingBg(true);
+    try {
+      const res = await generateAiEventBackground({
+        title: title.trim(),
+        subtitle: subtitle.trim(),
+        event_category: eventCategory,
+        display_format: effectiveFormat,
+        mood: aiDesignConfig?.visual_style || '',
+      });
+      if (res?.success && res?.image_url) {
+        setCoverImageUrl(res.image_url);
+        setDesignMode('custom_upload');
+        setShowTextOverlay(true);
+        toast({
+          title: isAr ? 'تم توليد الخلفية الفنية بنجاح!' : 'AI background generated!',
+        });
+      } else {
+        toast({
+          variant: 'destructive',
+          title: isAr ? 'خدمة توليد الخلفيات غير متاحة حالياً' : 'AI background service is currently unavailable',
+        });
+      }
+    } catch {
+      toast({
+        variant: 'destructive',
+        title: isAr ? 'تعذّر توليد الخلفية حالياً' : 'Could not generate background right now',
+      });
+    } finally {
+      setGeneratingBg(false);
     }
   };
 
@@ -587,6 +623,26 @@ export default function CreateCreatorEventModal({
                 {generatingAi ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wand2 className="w-3.5 h-3.5" />}
                 <span>{isAr ? 'توزيع وتنسيق العناصر بالذكاء الاصطناعي (AI)' : 'AI Auto-Design & Layout'}</span>
               </Button>
+
+              {/* Vendor-Agnostic AI Background Artwork Trigger */}
+              {settings?.ai_artwork_enabled ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={generatingBg}
+                  onClick={() => void handleGenerateAiBackground()}
+                  className="mt-1.5 w-full rounded-full border-indigo-300 text-indigo-700 hover:bg-indigo-50 dark:border-indigo-700 dark:text-indigo-200 dark:hover:bg-indigo-950/50 text-xs font-bold gap-1.5"
+                >
+                  {generatingBg ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImagePlus className="w-3.5 h-3.5" />}
+                  <span>{isAr ? 'توليد خلفية فنية بالذكاء الاصطناعي' : 'Generate AI Background Artwork'}</span>
+                </Button>
+              ) : (
+                <div className="mt-1.5 flex w-full items-center justify-center gap-1.5 rounded-full border border-dashed border-slate-300 bg-slate-100/80 py-1.5 px-3 text-[11px] font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+                  <ImagePlus className="w-3.5 h-3.5 opacity-70" />
+                  <span>{isAr ? 'توليد خلفيات بالذكاء الاصطناعي · قريباً' : 'AI Background Generator · Coming Soon'}</span>
+                </div>
+              )}
             </div>
 
             {!officialMode && (
