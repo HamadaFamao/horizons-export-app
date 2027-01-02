@@ -349,7 +349,7 @@ export function buildPresentationTranslationBundle() {
         tableTitles: ['Creator Monetization Tier Requirements', 'Sample Fixed Gem Payout Tiers'],
         rows: {
           t1Name: 'Tier 1: Post Gifts',
-          t1Req: '{{t1Followers}} followers + {{t1Views}} views (or Lvl {{t1RoomLevel}} room)',
+          t1Req: '{{t1Followers}} followers + {{t1Views}} views (or Voice Room LVL {{t1RoomLevel}})',
           t1Benefit: 'Receive gifts on posts',
           t2Name: 'Tier 2: View Rewards',
           t2Req: '{{t2Followers}} followers + {{t2Views}} views',
@@ -739,7 +739,7 @@ export function buildPresentationTranslationBundle() {
         tableTitles: ['متطلبات مستويات ربح المبدعين', 'أمثلة من فئات سحب الجواهر الثابتة'],
         rows: {
           t1Name: 'المستوى 1: هدايا المنشورات',
-          t1Req: '{{t1Followers}} متابع + {{t1Views}} مشاهدة (أو غرفة {{t1RoomLevel}})',
+          t1Req: '{{t1Followers}} متابع + {{t1Views}} مشاهدة (أو غرفة صوتية LVL {{t1RoomLevel}})',
           t1Benefit: 'استقبال الهدايا على المنشورات',
           t2Name: 'المستوى 2: مكافآت المشاهدات',
           t2Req: '{{t2Followers}} متابع + {{t2Views}} مشاهدة',

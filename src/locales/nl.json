@@ -13768,7 +13768,7 @@
         ],
         "rows": {
           "t1Name": "Niveau 1: Cadeaus posten",
-          "t1Req": "{{t1Followers}}-volgers + {{t1Views}}-weergaven (of Lvl {{t1RoomLevel}}-kamer)",
+          "t1Req": "{{t1Followers}} volgers + {{t1Views}} views (of Voice Room LVL {{t1RoomLevel}})",
           "t1Benefit": "Ontvang geschenken op berichten",
           "t2Name": "Niveau 2: Beloningen bekijken",
           "t2Req": "{{t2Followers}}-volgers + {{t2Views}}-weergaven",

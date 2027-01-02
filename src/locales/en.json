@@ -13785,7 +13785,7 @@
         ],
         "rows": {
           "t1Name": "Tier 1: Post Gifts",
-          "t1Req": "{{t1Followers}} followers + {{t1Views}} views (or Lvl {{t1RoomLevel}} room)",
+          "t1Req": "{{t1Followers}} followers + {{t1Views}} views (or Voice Room LVL {{t1RoomLevel}})",
           "t1Benefit": "Receive gifts on posts",
           "t2Name": "Tier 2: View Rewards",
           "t2Req": "{{t2Followers}} followers + {{t2Views}} views",

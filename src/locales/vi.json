@@ -13768,7 +13768,7 @@
         ],
         "rows": {
           "t1Name": "Cấp 1: Đăng quà tặng",
-          "t1Req": "Người theo dõi {{t1Followers}} + lượt xem {{t1Views}} (hoặc phòng Lvl {{t1RoomLevel}})",
+          "t1Req": "{{t1Followers}} người theo dõi + {{t1Views}} lượt xem (hoặc Phòng Thoại LVL {{t1RoomLevel}})",
           "t1Benefit": "Nhận quà trên bài viết",
           "t2Name": "Cấp 2: Xem phần thưởng",
           "t2Req": "Người theo dõi {{t2Followers}} + lượt xem {{t2Views}}",

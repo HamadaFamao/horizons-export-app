@@ -13768,7 +13768,7 @@
         ],
         "rows": {
           "t1Name": "Nivel 1: Publicar obsequios",
-          "t1Req": "Seguidores {{t1Followers}} + vistas {{t1Views}} (o sala Lvl {{t1RoomLevel}})",
+          "t1Req": "{{t1Followers}} seguidores + {{t1Views}} vistas (o Voice Room LVL {{t1RoomLevel}})",
           "t1Benefit": "Recibe regalos en publicaciones",
           "t2Name": "Nivel 2: Ver recompensas",
           "t2Req": "Seguidores de {{t2Followers}} + vistas de {{t2Views}}",

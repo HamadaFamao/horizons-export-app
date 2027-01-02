@@ -13768,7 +13768,7 @@
         ],
         "rows": {
           "t1Name": "1. Aşama: Hediye Gönderin",
-          "t1Req": "{{t1Followers}} takipçiler + {{t1Views}} görüntülemeler (veya Lvl {{t1RoomLevel}} odası)",
+          "t1Req": "{{t1Followers}} takipçi + {{t1Views}} görüntüleme (veya Ses Odası LVL {{t1RoomLevel}})",
           "t1Benefit": "Gönderilerde hediyeler alın",
           "t2Name": "2. Kademe: Ödülleri Görüntüle",
           "t2Req": "{{t2Followers}} takipçiler + {{t2Views}} görüntülemeler",

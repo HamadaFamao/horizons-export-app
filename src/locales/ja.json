@@ -13768,7 +13768,7 @@
         ],
         "rows": {
           "t1Name": "レベル 1: ギフトを投稿する",
-          "t1Req": "{{t1Followers}} フォロワー + {{t1Views}} ビュー (またはレベル {{t1RoomLevel}} ルーム)",
+          "t1Req": "{{t1Followers}} フォロワー + {{t1Views}} ビュー (または Voice Room LVL {{t1RoomLevel}})",
           "t1Benefit": "投稿でギフトを受け取る",
           "t2Name": "レベル 2: 報酬を見る",
           "t2Req": "{{t2Followers}} フォロワー + {{t2Views}} ビュー",

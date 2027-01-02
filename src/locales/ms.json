@@ -13768,7 +13768,7 @@
         ],
         "rows": {
           "t1Name": "Peringkat 1: Hantar Hadiah",
-          "t1Req": "Pengikut {{t1Followers}} + paparan {{t1Views}} (atau bilik Lvl {{t1RoomLevel}})",
+          "t1Req": "{{t1Followers}} pengikut + {{t1Views}} tontonan (atau Bilik Suara LVL {{t1RoomLevel}})",
           "t1Benefit": "Terima hadiah pada siaran",
           "t2Name": "Tahap 2: Lihat Ganjaran",
           "t2Req": "Pengikut {{t2Followers}} + paparan {{t2Views}}",

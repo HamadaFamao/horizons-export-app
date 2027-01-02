@@ -13768,7 +13768,7 @@
         ],
         "rows": {
           "t1Name": "Livello 1: Pubblica regali",
-          "t1Req": "Follower {{t1Followers}} + visualizzazioni {{t1Views}} (o stanza Lvl {{t1RoomLevel}})",
+          "t1Req": "{{t1Followers}} follower + {{t1Views}} visualizzazioni (o Voice Room LVL {{t1RoomLevel}})",
           "t1Benefit": "Ricevi regali sui post",
           "t2Name": "Livello 2: Visualizza i premi",
           "t2Req": "Follower {{t2Followers}} + visualizzazioni {{t2Views}}",

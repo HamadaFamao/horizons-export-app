@@ -13768,7 +13768,7 @@
         ],
         "rows": {
           "t1Name": "टियर 1: उपहार पोस्ट करें",
-          "t1Req": "{{t1Followers}} अनुयायी + {{t1Views}} दृश्य (या Lvl {{t1RoomLevel}} कमरा)",
+          "t1Req": "{{t1Followers}} फॉलोअर्स + {{t1Views}} व्यूज (या वॉयस रूम LVL {{t1RoomLevel}})",
           "t1Benefit": "पोस्ट पर उपहार प्राप्त करें",
           "t2Name": "टियर 2: पुरस्कार देखें",
           "t2Req": "{{t2Followers}} अनुयायी + {{t2Views}} दृश्य",

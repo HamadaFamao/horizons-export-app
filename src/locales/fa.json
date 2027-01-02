@@ -13768,7 +13768,7 @@
         ],
         "rows": {
           "t1Name": "ردیف 1: ارسال هدایا",
-          "t1Req": "دنبال کنندگان {{t1Followers}} + بازدیدهای {{t1Views}} (یا اتاق Lvl {{t1RoomLevel}})",
+          "t1Req": "{{t1Followers}} دنبال کننده + {{t1Views}} بازدید (یا Voice Room LVL {{t1RoomLevel}})",
           "t1Benefit": "در پست ها هدایایی دریافت کنید",
           "t2Name": "سطح 2: مشاهده جوایز",
           "t2Req": "دنبال کنندگان {{t2Followers}} + بازدیدهای {{t2Views}}",

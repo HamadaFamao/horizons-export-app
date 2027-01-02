@@ -13768,7 +13768,7 @@
         ],
         "rows": {
           "t1Name": "Poziom 1: Przesyłaj prezenty",
-          "t1Req": "Obserwatorzy {{t1Followers}} + widoki {{t1Views}} (lub pokój Lvl {{t1RoomLevel}})",
+          "t1Req": "{{t1Followers}} obserwujących + {{t1Views}} wyświetleń (lub Voice Room LVL {{t1RoomLevel}})",
           "t1Benefit": "Otrzymuj prezenty w postach",
           "t2Name": "Poziom 2: Zobacz nagrody",
           "t2Req": "Obserwatorzy {{t2Followers}} + wyświetlenia {{t2Views}}",

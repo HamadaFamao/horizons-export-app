@@ -13768,7 +13768,7 @@
         ],
         "rows": {
           "t1Name": "Stufe 1: Geschenke posten",
-          "t1Req": "{{t1Followers}}-Follower + {{t1Views}}-Ansichten (oder Lvl-{{t1RoomLevel}}-Raum)",
+          "t1Req": "{{t1Followers}} Follower + {{t1Views}} Aufrufe (oder Voice Room LVL {{t1RoomLevel}})",
           "t1Benefit": "Erhalten Sie Geschenke für Beiträge",
           "t2Name": "Stufe 2: Belohnungen anzeigen",
           "t2Req": "{{t2Followers}} Follower + {{t2Views}} Aufrufe",

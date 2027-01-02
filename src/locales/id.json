@@ -13768,7 +13768,7 @@
         ],
         "rows": {
           "t1Name": "Tingkat 1: Posting Hadiah",
-          "t1Req": "{{t1Followers}} pengikut + tampilan {{t1Views}} (atau ruang Lvl {{t1RoomLevel}})",
+          "t1Req": "{{t1Followers}} pengikut + {{t1Views}} penayangan (atau Ruang Suara LVL {{t1RoomLevel}})",
           "t1Benefit": "Terima hadiah di postingan",
           "t2Name": "Tingkat 2: Lihat Hadiah",
           "t2Req": "{{t2Followers}} pengikut + {{t2Views}} penayangan",

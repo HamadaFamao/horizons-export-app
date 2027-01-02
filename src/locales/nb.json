@@ -13768,7 +13768,7 @@
         ],
         "rows": {
           "t1Name": "Nivå 1: Legg inn gaver",
-          "t1Req": "{{t1Followers}}-følgere + {{t1Views}}-visninger (eller Lvl {{t1RoomLevel}}-rom)",
+          "t1Req": "{{t1Followers}} følgere + {{t1Views}} visninger (eller Voice Room LVL {{t1RoomLevel}})",
           "t1Benefit": "Motta gaver på innlegg",
           "t2Name": "Nivå 2: Se belønninger",
           "t2Req": "{{t2Followers}} følgere + {{t2Views}} visninger",

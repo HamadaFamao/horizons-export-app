@@ -13768,7 +13768,7 @@
         ],
         "rows": {
           "t1Name": "Niveau 1 : publier des cadeaux",
-          "t1Req": "Abonnés {{t1Followers}} + vues {{t1Views}} (ou salle Lvl {{t1RoomLevel}})",
+          "t1Req": "{{t1Followers}} abonnés + {{t1Views}} vues (ou Voice Room LVL {{t1RoomLevel}})",
           "t1Benefit": "Recevez des cadeaux sur les publications",
           "t2Name": "Niveau 2 : Afficher les récompenses",
           "t2Req": "Abonnés {{t2Followers}} + vues {{t2Views}}",

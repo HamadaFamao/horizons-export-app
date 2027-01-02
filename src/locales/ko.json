@@ -13768,7 +13768,7 @@
         ],
         "rows": {
           "t1Name": "Tier 1: 선물 게시",
-          "t1Req": "{{t1Followers}} 팔로어 + {{t1Views}} 조회수(또는 Lvl {{t1RoomLevel}} 방)",
+          "t1Req": "팔로워 {{t1Followers}}명 + 조회수 {{t1Views}}(또는 Voice Room LVL {{t1RoomLevel}})",
           "t1Benefit": "게시물을 통해 선물을 받으세요",
           "t2Name": "Tier 2: 보상 보기",
           "t2Req": "{{t2Followers}} 팔로어 + {{t2Views}} 조회수",

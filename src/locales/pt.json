@@ -13768,7 +13768,7 @@
         ],
         "rows": {
           "t1Name": "Camada 1: Postar presentes",
-          "t1Req": "Seguidores {{t1Followers}} + visualizações {{t1Views}} (ou sala nível {{t1RoomLevel}})",
+          "t1Req": "{{t1Followers}} seguidores + {{t1Views}} visualizações (ou Voice Room LVL {{t1RoomLevel}})",
           "t1Benefit": "Receba presentes em postagens",
           "t2Name": "Camada 2: Ver recompensas",
           "t2Req": "Seguidores {{t2Followers}} + visualizações {{t2Views}}",

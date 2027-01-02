@@ -13785,7 +13785,7 @@
         ],
         "rows": {
           "t1Name": "المستوى 1: هدايا المنشورات",
-          "t1Req": "{{t1Followers}} متابع + {{t1Views}} مشاهدة (أو غرفة {{t1RoomLevel}})",
+          "t1Req": "{{t1Followers}} متابع + {{t1Views}} مشاهدة (أو غرفة صوتية LVL {{t1RoomLevel}})",
           "t1Benefit": "استقبال الهدايا على المنشورات",
           "t2Name": "المستوى 2: مكافآت المشاهدات",
           "t2Req": "{{t2Followers}} متابع + {{t2Views}} مشاهدة",

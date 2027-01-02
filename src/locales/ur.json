@@ -13768,7 +13768,7 @@
         ],
         "rows": {
           "t1Name": "ٹائر 1: تحائف پوسٹ کریں۔",
-          "t1Req": "{{t1Followers}} پیروکار + {{t1Views}} آراء (یا Lvl {{t1RoomLevel}} کمرہ)",
+          "t1Req": "{{t1Followers}} پیروکار + {{t1Views}} ملاحظات (یا وائس روم LVL {{t1RoomLevel}})",
           "t1Benefit": "پوسٹس پر تحائف وصول کریں۔",
           "t2Name": "ٹائر 2: انعامات دیکھیں",
           "t2Req": "{{t2Followers}} پیروکار + {{t2Views}} ملاحظات",

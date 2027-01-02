@@ -13768,7 +13768,7 @@
         ],
         "rows": {
           "t1Name": "第一层：邮寄礼物",
-          "t1Req": "{{t1Followers}} 关注者 + {{t1Views}} 观看次数（或 Lvl {{t1RoomLevel}} 房间）",
+          "t1Req": "{{t1Followers}} 位关注者 + {{t1Views}} 次观看（或语音室 LVL {{t1RoomLevel}}）",
           "t1Benefit": "通过帖子领取礼物",
           "t2Name": "第 2 级：查看奖励",
           "t2Req": "{{t2Followers}} 关注者 + {{t2Views}} 观看次数",
