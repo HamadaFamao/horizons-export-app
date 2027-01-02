@@ -128,6 +128,18 @@ export async function regionalDivisionListAssignedEvents(status = 'all') {
   });
 }
 
+export async function listMyCreatorEventNotifications(limit = 40) {
+  return callEventRpc('list_my_creator_event_notifications', {
+    p_limit: Number(limit || 40),
+  });
+}
+
+export async function markMyCreatorEventNotificationsRead(ids = null) {
+  return callEventRpc('mark_my_creator_event_notifications_read', {
+    p_ids: Array.isArray(ids) && ids.length > 0 ? ids : null,
+  });
+}
+
 export async function generateAiEventDesign(payload = {}) {
   try {
     const { data, error } = await supabase.functions.invoke('event-ai-designer', {

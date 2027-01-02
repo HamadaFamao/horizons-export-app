@@ -14233,6 +14233,21 @@
     "empty": {
       "title": "Aucun événement en vedette ne correspond pour le moment",
       "subtitle": "Soyez le premier créateur à mettre en avant votre prochaine salle vocale, émission en direct ou épisode vidéo."
+    },
+    "notifications": {
+      "title": "Notifications d'événements",
+      "buttonAria": "Notifications d'événements",
+      "markAllRead": "Marquer comme lu",
+      "markedAllRead": "Toutes les notifications d'événements marquées comme lues",
+      "emptyTitle": "Aucune notification d'événement pour l'instant",
+      "emptySubtitle": "Les approbations d'événements, les rappels en direct, les alertes de révision et les laissez-passer cadeaux apparaissent ici.",
+      "unreadLabel": "Non lu",
+      "badgeApproved": "Approuvé",
+      "badgeRejected": "Rejeté",
+      "badgeLive": "En direct",
+      "badgeGiftPass": "Pass Cadeau",
+      "badgeReview": "Examen",
+      "badgeUpdate": "Mise à jour"
     }
   },
   "liveLeaderboard": {

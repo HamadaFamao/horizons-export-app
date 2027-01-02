@@ -14233,6 +14233,21 @@
     "empty": {
       "title": "Er komen momenteel geen aanbevolen evenementen overeen",
       "subtitle": "Wees de eerste maker die je aanstaande stemkamer, liveshow of video-aflevering onder de aandacht brengt."
+    },
+    "notifications": {
+      "title": "Gebeurtenismeldingen",
+      "buttonAria": "Gebeurtenismeldingen",
+      "markAllRead": "Markeer gelezen",
+      "markedAllRead": "Alle gebeurtenismeldingen gemarkeerd als gelezen",
+      "emptyTitle": "Nog geen evenementmeldingen",
+      "emptySubtitle": "Goedkeuringen voor evenementen, live herinneringen, beoordelingswaarschuwingen en cadeaubonnen worden hier weergegeven.",
+      "unreadLabel": "Ongelezen",
+      "badgeApproved": "Goedgekeurd",
+      "badgeRejected": "Afgewezen",
+      "badgeLive": "Leef",
+      "badgeGiftPass": "Cadeaupas",
+      "badgeReview": "Beoordeling",
+      "badgeUpdate": "Update"
     }
   },
   "liveLeaderboard": {

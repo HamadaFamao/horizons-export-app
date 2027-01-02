@@ -14250,6 +14250,21 @@
     "empty": {
       "title": "No featured events match right now",
       "subtitle": "Be the first creator to spotlight your upcoming voice room, live show, or video episode."
+    },
+    "notifications": {
+      "title": "Events Notifications",
+      "buttonAria": "Events notifications",
+      "markAllRead": "Mark Read",
+      "markedAllRead": "All event notifications marked as read",
+      "emptyTitle": "No event notifications yet",
+      "emptySubtitle": "Event approvals, live reminders, review alerts, and gift passes appear here.",
+      "unreadLabel": "Unread",
+      "badgeApproved": "Approved",
+      "badgeRejected": "Rejected",
+      "badgeLive": "Live",
+      "badgeGiftPass": "Gift Pass",
+      "badgeReview": "Review",
+      "badgeUpdate": "Update"
     }
   },
   "liveLeaderboard": {

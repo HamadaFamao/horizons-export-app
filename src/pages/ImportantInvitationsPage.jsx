@@ -200,20 +200,25 @@ export default function ImportantInvitationsPage() {
   };
 
   const filteredNotifs = useMemo(() => {
+    const nonEvent = notifications.filter(
+      (n) => !String(n?.entity_type || '').startsWith('creator_event')
+    );
     const base =
       filter === 'invites'
-        ? notifications.filter((n) => AGENCY_INVITE_TYPES.has(n.type))
+        ? nonEvent.filter((n) => AGENCY_INVITE_TYPES.has(n.type))
         : filter === 'delegations'
-          ? notifications.filter((n) => DELEGATION_TYPES.has(n.type))
+          ? nonEvent.filter((n) => DELEGATION_TYPES.has(n.type))
           : filter === 'approvals'
-            ? notifications.filter((n) => APPROVAL_TYPES.has(n.type))
-            : notifications;
+            ? nonEvent.filter((n) => APPROVAL_TYPES.has(n.type))
+            : nonEvent;
     return [...base].sort(
       (a, b) => new Date(b?.created_at || 0) - new Date(a?.created_at || 0)
     );
   }, [notifications, filter]);
 
-  const unreadCount = notifications.filter((n) => !n.is_read).length;
+  const unreadCount = notifications.filter(
+    (n) => !n.is_read && !String(n?.entity_type || '').startsWith('creator_event')
+  ).length;
   const totalPending =
     celebInvites.length + teamInvites.length + delegations.length + familyInvites.length;
 

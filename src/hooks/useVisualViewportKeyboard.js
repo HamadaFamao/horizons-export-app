@@ -188,7 +188,7 @@ export function useKeepFocusedInputVisible(
 
     ensureVirtualKeyboardOverlay();
     const vv = window.visualViewport;
-    let rafId = null;
+    let lastViewportHeight = measureViewportKeyboard().viewportHeight;
 
     const ensureFocusedVisible = () => {
       const container = scrollContainerRef?.current;
@@ -197,22 +197,35 @@ export function useKeepFocusedInputVisible(
         return;
       }
 
-      if (window.innerWidth < 768 && window.scrollY !== 0) {
-        window.scrollTo(0, 0);
-      }
-
       const { offsetTop: vvTop, viewportHeight: visibleH } = measureViewportKeyboard();
+      lastViewportHeight = visibleH;
       const vvBottom = vvTop + visibleH;
       const containerRect = container.getBoundingClientRect();
-      const safeBottom = Math.min(vvBottom, containerRect.bottom) - (extraOffset + 20);
+      const safeBottom = Math.min(vvBottom, containerRect.bottom) - (extraOffset + 12);
       const safeTop = Math.max(vvTop, containerRect.top) + 12;
+      const availableH = Math.max(0, safeBottom - safeTop);
       const rect = el.getBoundingClientRect();
+      const deadband = 8;
 
-      if (rect.bottom > safeBottom) {
-        const delta = rect.bottom - safeBottom + 16;
-        container.scrollTop += delta;
-      } else if (rect.top < safeTop) {
-        const delta = safeTop - rect.top + 12;
+      if (rect.height >= availableH && availableH > 0) {
+        // Tall multi-line textarea: align top near safeTop without oscillating
+        if (rect.top < safeTop - deadband) {
+          container.scrollTop = Math.max(0, container.scrollTop - (safeTop - rect.top));
+        } else if (rect.top > safeBottom - 44) {
+          container.scrollTop += rect.top - safeTop;
+        }
+        return;
+      }
+
+      if (rect.bottom > safeBottom + deadband) {
+        const rawDelta = rect.bottom - safeBottom + 12;
+        const maxSafeDelta = Math.max(0, rect.top - safeTop);
+        const delta = Math.min(rawDelta, maxSafeDelta);
+        if (delta > deadband) {
+          container.scrollTop += delta;
+        }
+      } else if (rect.top < safeTop - deadband) {
+        const delta = safeTop - rect.top + 8;
         container.scrollTop = Math.max(0, container.scrollTop - delta);
       }
     };
@@ -221,32 +234,30 @@ export function useKeepFocusedInputVisible(
     const scheduleEnsure = () => {
       ensureFocusedVisible();
       while (timers.length) clearTimeout(timers.pop());
-      for (const delay of [80, 200, 380, 650]) {
+      for (const delay of [80, 220, 420]) {
         timers.push(setTimeout(ensureFocusedVisible, delay));
       }
     };
 
-    const handleInput = () => {
-      if (rafId) cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(ensureFocusedVisible);
+    const handleViewportResize = () => {
+      const nextH = measureViewportKeyboard().viewportHeight;
+      if (Math.abs(nextH - lastViewportHeight) > 16) {
+        lastViewportHeight = nextH;
+        ensureFocusedVisible();
+      }
     };
 
-    vv?.addEventListener('resize', ensureFocusedVisible);
-    vv?.addEventListener('scroll', ensureFocusedVisible);
+    vv?.addEventListener('resize', handleViewportResize);
     window.navigator?.virtualKeyboard?.addEventListener('geometrychange', scheduleEnsure);
-    window.addEventListener('resize', ensureFocusedVisible);
+    window.addEventListener('resize', handleViewportResize);
     document.addEventListener('focusin', scheduleEnsure);
-    document.addEventListener('input', handleInput);
 
     return () => {
-      if (rafId) cancelAnimationFrame(rafId);
       while (timers.length) clearTimeout(timers.pop());
-      vv?.removeEventListener('resize', ensureFocusedVisible);
-      vv?.removeEventListener('scroll', ensureFocusedVisible);
+      vv?.removeEventListener('resize', handleViewportResize);
       window.navigator?.virtualKeyboard?.removeEventListener('geometrychange', scheduleEnsure);
-      window.removeEventListener('resize', ensureFocusedVisible);
+      window.removeEventListener('resize', handleViewportResize);
       document.removeEventListener('focusin', scheduleEnsure);
-      document.removeEventListener('input', handleInput);
     };
   }, [scrollContainerRef, enabled, extraOffset]);
 }

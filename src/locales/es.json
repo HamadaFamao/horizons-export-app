@@ -14233,6 +14233,21 @@
     "empty": {
       "title": "Ningún evento destacado coincide en este momento",
       "subtitle": "Sé el primer creador en destacar tu próxima sala de voz, programa en vivo o episodio de video."
+    },
+    "notifications": {
+      "title": "Notificaciones de eventos",
+      "buttonAria": "Notificaciones de eventos",
+      "markAllRead": "Marcar como leído",
+      "markedAllRead": "Todas las notificaciones de eventos marcadas como leídas",
+      "emptyTitle": "Aún no hay notificaciones de eventos",
+      "emptySubtitle": "Aquí aparecen las aprobaciones de eventos, recordatorios en vivo, alertas de revisión y pases de regalo.",
+      "unreadLabel": "No leído",
+      "badgeApproved": "Aprobado",
+      "badgeRejected": "Rechazado",
+      "badgeLive": "en vivo",
+      "badgeGiftPass": "Pase de regalo",
+      "badgeReview": "Revisión",
+      "badgeUpdate": "Actualizar"
     }
   },
   "liveLeaderboard": {

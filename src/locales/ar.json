@@ -14250,6 +14250,21 @@
     "empty": {
       "title": "لا توجد فعاليات مطابقة حالياً",
       "subtitle": "كن أول مبدع يسلّط الضوء على غرفته الصوتية أو بثه المباشر أو حلقته القادمة."
+    },
+    "notifications": {
+      "title": "إشعارات الفعاليات",
+      "buttonAria": "إشعارات الفعاليات",
+      "markAllRead": "قراءة الكل",
+      "markedAllRead": "تم تحديد جميع إشعارات الفعاليات كمقروءة",
+      "emptyTitle": "لا توجد إشعارات فعاليات بعد",
+      "emptySubtitle": "تحديثات الفعاليات، الموافقات، التذكيرات، والقسائم المهداة تظهر هنا.",
+      "unreadLabel": "غير مقروء",
+      "badgeApproved": "تمت الموافقة",
+      "badgeRejected": "مرفوضة",
+      "badgeLive": "مباشر",
+      "badgeGiftPass": "قسيمة مهداة",
+      "badgeReview": "مراجعة",
+      "badgeUpdate": "تحديث"
     }
   },
   "liveLeaderboard": {

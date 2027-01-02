@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import {
   Bell,
   CalendarDays,
+  CheckCheck,
   Clock,
   Film,
   Gift,
@@ -33,11 +34,15 @@ import {
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/lib/supabaseClient';
+import { localizeNotificationRow } from '@/lib/localizeSystemNotification';
 import {
   creatorCancelPendingEvent,
   creatorMarkEventLive,
   getCreatorEventsPublicFeed,
   getMyCreatorEventsStudio,
+  listMyCreatorEventNotifications,
+  markMyCreatorEventNotificationsRead,
   toggleCreatorEventReminder,
 } from '@/lib/creatorEventsService';
 import { fairRotateEventsByDay } from '@/lib/creatorEventsTemplates';
@@ -94,10 +99,16 @@ export default function EventsPage() {
   });
   const [createOpen, setCreateOpen] = useState(false);
   const [myEventsOpen, setMyEventsOpen] = useState(false);
+  const [notifsOpen, setNotifsOpen] = useState(false);
+  const [eventNotifs, setEventNotifs] = useState([]);
+  const [eventNotifsUnread, setEventNotifsUnread] = useState(0);
+  const [eventNotifsLoading, setEventNotifsLoading] = useState(false);
+  const [markingNotifsRead, setMarkingNotifsRead] = useState(false);
   const [detailEvent, setDetailEvent] = useState(null);
   const [busyActionId, setBusyActionId] = useState(null);
 
   useModalBackClose(myEventsOpen, () => setMyEventsOpen(false), 'my-events');
+  useModalBackClose(notifsOpen, () => setNotifsOpen(false), 'events-notifs');
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(searchInput.trim()), 250);
@@ -166,6 +177,24 @@ export default function EventsPage() {
     }
   }, [user?.id]);
 
+  const loadEventNotifs = useCallback(async () => {
+    if (!user?.id) {
+      setEventNotifs([]);
+      setEventNotifsUnread(0);
+      return;
+    }
+    setEventNotifsLoading(true);
+    try {
+      const res = await listMyCreatorEventNotifications(40);
+      setEventNotifs(Array.isArray(res?.items) ? res.items : []);
+      setEventNotifsUnread(Number(res?.unread_count || 0));
+    } catch {
+      // Non-blocking
+    } finally {
+      setEventNotifsLoading(false);
+    }
+  }, [user?.id]);
+
   useEffect(() => {
     void loadFeed(false);
   }, [loadFeed]);
@@ -173,6 +202,130 @@ export default function EventsPage() {
   useEffect(() => {
     void loadStudio();
   }, [loadStudio]);
+
+  useEffect(() => {
+    void loadEventNotifs();
+    if (!user?.id) return undefined;
+    const channel = supabase
+      .channel(`creator-event-notifs:${user.id}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` },
+        (payload) => {
+          const et = String(payload?.new?.entity_type || payload?.old?.entity_type || '');
+          if (!et || et.startsWith('creator_event')) {
+            void loadEventNotifs();
+          }
+        }
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user?.id, loadEventNotifs]);
+
+  const handleMarkAllEventNotifsRead = async () => {
+    if (markingNotifsRead || eventNotifsUnread <= 0) return;
+    setMarkingNotifsRead(true);
+    try {
+      await markMyCreatorEventNotificationsRead(null);
+      setEventNotifs((prev) => prev.map((n) => ({ ...n, is_read: true })));
+      setEventNotifsUnread(0);
+      toast({
+        title: t('eventsHub.notifications.markedAllRead', {
+          defaultValue: isAr ? 'تم تحديد جميع إشعارات الفعاليات كمقروءة' : 'All event notifications marked as read',
+        }),
+      });
+    } catch (err) {
+      toast({ variant: 'destructive', title: err.message });
+    } finally {
+      setMarkingNotifsRead(false);
+    }
+  };
+
+  const handleEventNotifClick = async (n) => {
+    if (!n) return;
+    if (!n.is_read) {
+      try {
+        await markMyCreatorEventNotificationsRead([n.id]);
+        setEventNotifs((prev) =>
+          prev.map((item) => (item.id === n.id ? { ...item, is_read: true } : item))
+        );
+        setEventNotifsUnread((c) => Math.max(0, c - 1));
+      } catch {
+        // Non-blocking
+      }
+    }
+    const et = String(n.entity_type || '');
+    setNotifsOpen(false);
+    if (et === 'creator_event_review') {
+      const isHqAdmin =
+        Boolean(user?.isadmin) ||
+        ['admin', 'manager', 'super_admin'].includes(String(user?.admin_role || '').toLowerCase()) ||
+        ['manager', 'super_admin'].includes(String(user?.staff_role || '').toLowerCase());
+      navigate(isHqAdmin ? '/admin/events' : '/partner/division');
+      return;
+    }
+    if (et === 'creator_event_gift_pass') {
+      setCreateOpen(true);
+      return;
+    }
+    if (
+      et === 'creator_event_approved' ||
+      et === 'creator_event_rejected' ||
+      et === 'creator_event_stopped' ||
+      et === 'creator_event_refund'
+    ) {
+      setMyEventsOpen(true);
+      return;
+    }
+    if (et === 'creator_event_live') {
+      void loadFeed(true);
+      const found =
+        n.entity_id && allPublicEvents.find((ev) => String(ev.id) === String(n.entity_id));
+      if (found) {
+        setDetailEvent(found);
+      }
+    }
+  };
+
+  const getEventNotifBadgeMeta = (entityType) => {
+    const et = String(entityType || '');
+    if (et === 'creator_event_approved') {
+      return {
+        label: t('eventsHub.notifications.badgeApproved', { defaultValue: isAr ? 'تمت الموافقة' : 'Approved' }),
+        className: 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300',
+      };
+    }
+    if (et === 'creator_event_rejected' || et === 'creator_event_stopped') {
+      return {
+        label: t('eventsHub.notifications.badgeRejected', { defaultValue: isAr ? 'تحديث' : 'Rejected' }),
+        className: 'border-red-300 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/50 dark:text-red-300',
+      };
+    }
+    if (et === 'creator_event_live') {
+      return {
+        label: t('eventsHub.notifications.badgeLive', { defaultValue: isAr ? 'مباشر' : 'Live' }),
+        className: 'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300',
+      };
+    }
+    if (et === 'creator_event_gift_pass') {
+      return {
+        label: t('eventsHub.notifications.badgeGiftPass', { defaultValue: isAr ? 'قسيمة مهداة' : 'Gift Pass' }),
+        className: 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300',
+      };
+    }
+    if (et === 'creator_event_review') {
+      return {
+        label: t('eventsHub.notifications.badgeReview', { defaultValue: isAr ? 'مراجعة' : 'Review' }),
+        className: 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300',
+      };
+    }
+    return {
+      label: t('eventsHub.notifications.badgeUpdate', { defaultValue: isAr ? 'تحديث' : 'Update' }),
+      className: 'border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
+    };
+  };
 
   const allPublicEvents = useMemo(
     () => [...feed.hero_banners, ...feed.card_strips, ...feed.event_cards],
@@ -352,6 +505,29 @@ export default function EventsPage() {
                 </Button>
               )}
 
+              {user && (
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                  onClick={() => {
+                    setNotifsOpen(true);
+                    void loadEventNotifs();
+                  }}
+                  aria-label={t('eventsHub.notifications.buttonAria', {
+                    defaultValue: isAr ? 'إشعارات الفعاليات' : 'Events notifications',
+                  })}
+                  className="relative h-8 w-8 rounded-full"
+                >
+                  <Bell className="w-3.5 h-3.5" />
+                  {eventNotifsUnread > 0 && (
+                    <span className="absolute -top-1 -end-1 min-w-[16px] h-4 px-1 rounded-full bg-red-600 text-white text-[9px] font-black flex items-center justify-center shadow">
+                      {eventNotifsUnread > 99 ? '99+' : eventNotifsUnread}
+                    </span>
+                  )}
+                </Button>
+              )}
+
               <Button
                 type="button"
                 size="sm"
@@ -372,7 +548,7 @@ export default function EventsPage() {
                 type="button"
                 size="icon"
                 variant="outline"
-                onClick={() => void Promise.all([loadFeed(true), loadStudio()])}
+                onClick={() => void Promise.all([loadFeed(true), loadStudio(), loadEventNotifs()])}
                 disabled={refreshing}
                 className="h-8 w-8 rounded-full"
                 aria-label={isAr ? 'تحديث' : 'Refresh'}
@@ -593,6 +769,126 @@ export default function EventsPage() {
         onToggleRemind={handleToggleRemind}
         onShare={handleShare}
       />
+
+      {/* Dedicated Events Notifications Modal */}
+      <Dialog open={notifsOpen} onOpenChange={setNotifsOpen}>
+        <DialogContent
+          dir={dir}
+          className="w-[95vw] max-w-lg max-h-[85dvh] overflow-y-auto rounded-2xl p-0 dark:bg-slate-900 dark:border-slate-800 [&>button:last-child]:hidden"
+        >
+          <div className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95">
+            <DialogHeader className="text-start">
+              <DialogTitle className="flex items-center gap-2 text-base font-extrabold">
+                <Bell className="w-4 h-4 text-indigo-500" />
+                <span>
+                  {t('eventsHub.notifications.title', {
+                    defaultValue: isAr ? 'إشعارات الفعاليات' : 'Events Notifications',
+                  })}
+                </span>
+                {eventNotifsUnread > 0 && (
+                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-600 px-1.5 text-[10px] font-black text-white">
+                    {eventNotifsUnread > 99 ? '99+' : eventNotifsUnread}
+                  </span>
+                )}
+              </DialogTitle>
+            </DialogHeader>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {eventNotifsUnread > 0 && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={markingNotifsRead}
+                  onClick={() => void handleMarkAllEventNotifsRead()}
+                  className="h-7 rounded-full text-[11px] gap-1 px-2.5"
+                >
+                  <CheckCheck className="w-3.5 h-3.5" />
+                  <span>
+                    {t('eventsHub.notifications.markAllRead', {
+                      defaultValue: isAr ? 'قراءة الكل' : 'Mark Read',
+                    })}
+                  </span>
+                </Button>
+              )}
+              <button
+                type="button"
+                onClick={() => setNotifsOpen(false)}
+                aria-label={isAr ? 'إغلاق' : 'Close'}
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          <div className="p-3.5 space-y-2">
+            {eventNotifsLoading && eventNotifs.length === 0 ? (
+              <div className="py-10 flex justify-center">
+                <Loader2 className="w-6 h-6 animate-spin text-indigo-500" />
+              </div>
+            ) : eventNotifs.length === 0 ? (
+              <div className="py-10 px-4 text-center space-y-1.5">
+                <Bell className="mx-auto w-7 h-7 text-slate-300 dark:text-slate-600" />
+                <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
+                  {t('eventsHub.notifications.emptyTitle', {
+                    defaultValue: isAr ? 'لا توجد إشعارات فعاليات بعد' : 'No event notifications yet',
+                  })}
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {t('eventsHub.notifications.emptySubtitle', {
+                    defaultValue: isAr
+                      ? 'تحديثات الفعاليات، الموافقات، التذكيرات، والقسائم المهداة تظهر هنا.'
+                      : 'Event approvals, live reminders, review alerts, and gift passes appear here.',
+                  })}
+                </p>
+              </div>
+            ) : (
+              eventNotifs.map((n) => {
+                const badgeMeta = getEventNotifBadgeMeta(n.entity_type);
+                return (
+                  <button
+                    key={n.id}
+                    type="button"
+                    onClick={() => void handleEventNotifClick(n)}
+                    className={`w-full text-start rounded-xl border p-3 transition space-y-1.5 ${
+                      n.is_read
+                        ? 'border-slate-200 bg-white hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-950 dark:hover:bg-slate-900'
+                        : 'border-indigo-300 bg-indigo-50/60 hover:bg-indigo-50 dark:border-indigo-500/40 dark:bg-indigo-950/25'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge variant="outline" className={`text-[10px] ${badgeMeta.className}`}>
+                        {badgeMeta.label}
+                      </Badge>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] text-slate-400">
+                          {new Date(n.created_at).toLocaleString(locale, {
+                            month: 'short',
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </span>
+                        {!n.is_read && (
+                          <span
+                            aria-label={t('eventsHub.notifications.unreadLabel', {
+                              defaultValue: isAr ? 'غير مقروء' : 'Unread',
+                            })}
+                            className="h-2 w-2 rounded-full bg-red-500 shrink-0"
+                          />
+                        )}
+                      </div>
+                    </div>
+                    <p className="text-xs font-medium leading-relaxed text-slate-800 dark:text-slate-100">
+                      {localizeNotificationRow(n, t)}
+                    </p>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Creator's Own Events & Status Modal */}
       <Dialog open={myEventsOpen} onOpenChange={setMyEventsOpen}>

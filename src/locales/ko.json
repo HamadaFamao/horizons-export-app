@@ -14233,6 +14233,21 @@
     "empty": {
       "title": "지금은 일치하는 추천 이벤트가 없습니다.",
       "subtitle": "다가오는 보이스룸, 라이브 쇼, 비디오 에피소드를 조명하는 최초의 크리에이터가 되어 보세요."
+    },
+    "notifications": {
+      "title": "이벤트 알림",
+      "buttonAria": "이벤트 알림",
+      "markAllRead": "마크 리드",
+      "markedAllRead": "모든 이벤트 알림이 읽음으로 표시됨",
+      "emptyTitle": "아직 이벤트 알림이 없습니다.",
+      "emptySubtitle": "이벤트 승인, 실시간 알림, 리뷰 알림, 선물권이 여기에 표시됩니다.",
+      "unreadLabel": "읽지 않음",
+      "badgeApproved": "승인됨",
+      "badgeRejected": "거부됨",
+      "badgeLive": "라이브",
+      "badgeGiftPass": "기프트 패스",
+      "badgeReview": "검토",
+      "badgeUpdate": "업데이트"
     }
   },
   "liveLeaderboard": {

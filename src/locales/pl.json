@@ -14233,6 +14233,21 @@
     "empty": {
       "title": "Żadne polecane wydarzenia nie pasują w tej chwili",
       "subtitle": "Bądź pierwszym twórcą, który wyróżni Twój nadchodzący pokój głosowy, występ na żywo lub odcinek wideo."
+    },
+    "notifications": {
+      "title": "Powiadomienia o wydarzeniach",
+      "buttonAria": "Powiadomienia o wydarzeniach",
+      "markAllRead": "Zaznacz Przeczytaj",
+      "markedAllRead": "Wszystkie powiadomienia o wydarzeniach oznaczone jako przeczytane",
+      "emptyTitle": "Nie ma jeszcze powiadomień o wydarzeniach",
+      "emptySubtitle": "Tutaj pojawiają się zatwierdzenia wydarzeń, przypomnienia na żywo, powiadomienia o recenzjach i karnety podarunkowe.",
+      "unreadLabel": "Nieprzeczytane",
+      "badgeApproved": "Zatwierdzone",
+      "badgeRejected": "Odrzucony",
+      "badgeLive": "Na żywo",
+      "badgeGiftPass": "Karta podarunkowa",
+      "badgeReview": "Recenzja",
+      "badgeUpdate": "Aktualizacja"
     }
   },
   "liveLeaderboard": {

@@ -14233,6 +14233,21 @@
     "empty": {
       "title": "Tiada acara yang ditampilkan sepadan sekarang",
       "subtitle": "Jadilah pencipta pertama yang menonjolkan bilik suara, rancangan langsung atau episod video anda yang akan datang."
+    },
+    "notifications": {
+      "title": "Pemberitahuan Acara",
+      "buttonAria": "Pemberitahuan acara",
+      "markAllRead": "Tanda Baca",
+      "markedAllRead": "Semua pemberitahuan acara ditandai sebagai dibaca",
+      "emptyTitle": "Tiada pemberitahuan acara lagi",
+      "emptySubtitle": "Kelulusan acara, peringatan langsung, makluman ulasan dan pas hadiah dipaparkan di sini.",
+      "unreadLabel": "Belum dibaca",
+      "badgeApproved": "Diluluskan",
+      "badgeRejected": "ditolak",
+      "badgeLive": "Langsung",
+      "badgeGiftPass": "Pas Hadiah",
+      "badgeReview": "Semakan",
+      "badgeUpdate": "Kemas kini"
     }
   },
   "liveLeaderboard": {

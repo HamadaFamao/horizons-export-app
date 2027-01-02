@@ -94,10 +94,11 @@ export default function NoteCreateModal({
   const {
     isMobileViewport,
     viewportHeight,
+    offsetTop,
     isKeyboardOpen,
     isTextInputFocused,
   } = useVisualViewportKeyboard();
-  useKeepFocusedInputVisible(formScrollRef, { enabled: open, extraOffset: 24 });
+  useKeepFocusedInputVisible(formScrollRef, { enabled: open, extraOffset: 16 });
 
   const revokeAllPreviews = (items) => {
     (items || []).forEach((item) => {
@@ -342,36 +343,44 @@ export default function NoteCreateModal({
         style={
           isMobileViewport
             ? {
-                maxHeight: `${Math.max(260, viewportHeight - 16)}px`,
+                top: `${Math.max(0, offsetTop)}px`,
+                left: '0px',
+                right: '0px',
+                transform: 'none',
+                width: '100%',
+                maxWidth: '100%',
+                height: `${Math.max(260, viewportHeight)}px`,
+                maxHeight: `${Math.max(260, viewportHeight)}px`,
+                borderRadius: '0px',
               }
             : undefined
         }
-        className="sm:max-w-2xl z-[115] bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-800 max-h-[92dvh] flex flex-col p-0 overflow-hidden"
+        className="sm:max-w-2xl z-[115] bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-800 max-h-[92dvh] flex flex-col gap-0 p-0 overflow-hidden"
       >
-        <DialogHeader className="px-6 pt-6 pb-3 border-b border-slate-200 dark:border-slate-800 text-start sm:text-start">
-          <DialogTitle className="flex items-center gap-2 text-lg text-slate-900 dark:text-slate-100">
-            <Plus className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0" />
+        <DialogHeader className="px-4 pt-3 pb-2.5 sm:px-6 sm:pt-6 sm:pb-3 border-b border-slate-200 dark:border-slate-800 text-start sm:text-start shrink-0">
+          <DialogTitle className="flex items-center gap-2 text-base sm:text-lg text-slate-900 dark:text-slate-100 pe-7">
+            <Plus className="w-4 h-4 sm:w-5 sm:h-5 text-rose-600 dark:text-rose-400 shrink-0" />
             <span>
               {t('adminProjectNotes.createModal.title', { defaultValue: 'Create Project Note' })}
             </span>
           </DialogTitle>
-          <DialogDescription className="text-slate-600 dark:text-slate-400">
-            {t('adminProjectNotes.createModal.subtitle', {
-              defaultValue: 'Log a bug, task, feature, or improvement with automatic FAMO tracking code.',
-            })}
-          </DialogDescription>
+          {!(isMobileViewport && (isKeyboardOpen || isTextInputFocused)) && (
+            <DialogDescription className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+              {t('adminProjectNotes.createModal.subtitle', {
+                defaultValue: 'Log a bug, task, feature, or improvement with automatic FAMO tracking code.',
+              })}
+            </DialogDescription>
+          )}
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col">
           <div
             ref={formScrollRef}
-            className={`flex-1 overflow-y-auto px-6 py-4 space-y-4 ${
-              isMobileViewport && (isKeyboardOpen || isTextInputFocused) ? 'pb-28' : ''
-            }`}
+            className="flex-1 overflow-y-auto overscroll-contain px-4 py-3 sm:px-6 sm:py-4 space-y-3 sm:space-y-4"
           >
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="space-y-1.5 sm:col-span-1">
-                <Label htmlFor="note-create-section" className="text-slate-800 dark:text-slate-200">
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              <div className="space-y-1">
+                <Label htmlFor="note-create-section" className="text-xs sm:text-sm text-slate-800 dark:text-slate-200 truncate block">
                   {t('adminProjectNotes.fields.section', { defaultValue: 'Section' })}{' '}
                   <span className="text-rose-600 dark:text-rose-400">*</span>
                 </Label>
@@ -381,7 +390,7 @@ export default function NoteCreateModal({
                   onChange={(e) => setSection(e.target.value)}
                   disabled={submitting}
                   required
-                  className="flex h-10 w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500"
+                  className="flex h-9 sm:h-10 w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500"
                 >
                   {PROJECT_NOTE_SECTIONS.map((sec) => (
                     <option key={sec.id} value={sec.value}>
@@ -391,8 +400,8 @@ export default function NoteCreateModal({
                 </select>
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="note-create-type" className="text-slate-800 dark:text-slate-200">
+              <div className="space-y-1">
+                <Label htmlFor="note-create-type" className="text-xs sm:text-sm text-slate-800 dark:text-slate-200 truncate block">
                   {t('adminProjectNotes.fields.type', { defaultValue: 'Type' })}
                 </Label>
                 <select
@@ -400,7 +409,7 @@ export default function NoteCreateModal({
                   value={noteType}
                   onChange={(e) => setNoteType(e.target.value)}
                   disabled={submitting}
-                  className="flex h-10 w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500"
+                  className="flex h-9 sm:h-10 w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500"
                 >
                   {PROJECT_NOTE_TYPES.map((tp) => (
                     <option key={tp.id} value={tp.value}>
@@ -410,8 +419,8 @@ export default function NoteCreateModal({
                 </select>
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="note-create-priority" className="text-slate-800 dark:text-slate-200">
+              <div className="space-y-1">
+                <Label htmlFor="note-create-priority" className="text-xs sm:text-sm text-slate-800 dark:text-slate-200 truncate block">
                   {t('adminProjectNotes.fields.priority', { defaultValue: 'Priority' })}
                 </Label>
                 <select
@@ -419,7 +428,7 @@ export default function NoteCreateModal({
                   value={priority}
                   onChange={(e) => setPriority(e.target.value)}
                   disabled={submitting}
-                  className="flex h-10 w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500"
+                  className="flex h-9 sm:h-10 w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500"
                 >
                   {PROJECT_NOTE_PRIORITIES.map((pr) => (
                     <option key={pr.id} value={pr.value}>
@@ -449,11 +458,38 @@ export default function NoteCreateModal({
                 placeholder={t('adminProjectNotes.fields.titlePlaceholder', {
                   defaultValue: 'Concise summary of the bug, task, or feature...',
                 })}
-                className="bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
+                className="text-base sm:text-sm bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
               />
             </div>
 
-            {/* Live debounced duplicate detection warning panel */}
+            <div className="space-y-1.5">
+              <Label
+                htmlFor="note-create-description"
+                className="text-slate-800 dark:text-slate-200"
+              >
+                {t('adminProjectNotes.fields.description', { defaultValue: 'Description' })}{' '}
+                <span className="text-rose-600 dark:text-rose-400">*</span>
+              </Label>
+              <Textarea
+                id="note-create-description"
+                value={description}
+                onChange={(e) => {
+                  setDescription(e.target.value);
+                  if (formError) setFormError('');
+                }}
+                disabled={submitting}
+                required
+                minLength={2}
+                maxLength={8000}
+                rows={4}
+                placeholder={t('adminProjectNotes.fields.descriptionPlaceholder', {
+                  defaultValue: 'Steps to reproduce, expected behavior, or task requirements...',
+                })}
+                className="text-base sm:text-sm resize-y bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
+              />
+            </div>
+
+            {/* Live debounced duplicate detection warning panel (below Description to prevent typing shift) */}
             {(checkingDuplicates || duplicates.length > 0) && (
               <div className="rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50/90 dark:bg-amber-950/40 p-3 space-y-2">
                 <div className="flex items-center justify-between gap-2">
@@ -550,33 +586,6 @@ export default function NoteCreateModal({
               </div>
             )}
 
-            <div className="space-y-1.5">
-              <Label
-                htmlFor="note-create-description"
-                className="text-slate-800 dark:text-slate-200"
-              >
-                {t('adminProjectNotes.fields.description', { defaultValue: 'Description' })}{' '}
-                <span className="text-rose-600 dark:text-rose-400">*</span>
-              </Label>
-              <Textarea
-                id="note-create-description"
-                value={description}
-                onChange={(e) => {
-                  setDescription(e.target.value);
-                  if (formError) setFormError('');
-                }}
-                disabled={submitting}
-                required
-                minLength={2}
-                maxLength={8000}
-                rows={4}
-                placeholder={t('adminProjectNotes.fields.descriptionPlaceholder', {
-                  defaultValue: 'Steps to reproduce, expected behavior, or task requirements...',
-                })}
-                className="bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
-              />
-            </div>
-
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="note-create-assignee" className="text-slate-800 dark:text-slate-200">
@@ -614,7 +623,7 @@ export default function NoteCreateModal({
                   placeholder={t('adminProjectNotes.fields.referenceCodePlaceholder', {
                     defaultValue: 'e.g. Phase 10.29 / PR #123 / Room ID',
                   })}
-                  className="bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
+                  className="text-base sm:text-sm bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
                 />
               </div>
             </div>
@@ -636,7 +645,7 @@ export default function NoteCreateModal({
                 placeholder={t('adminProjectNotes.fields.affectedUrlPlaceholder', {
                   defaultValue: 'https://... or /admin/rooms',
                 })}
-                className="bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
+                className="text-base sm:text-sm bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
               />
             </div>
 
@@ -737,7 +746,7 @@ export default function NoteCreateModal({
             )}
           </div>
 
-          <DialogFooter className="px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 gap-2">
+          <DialogFooter className="px-4 py-2.5 sm:px-6 sm:py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 flex-row justify-end gap-2 shrink-0">
             <Button
               type="button"
               variant="outline"

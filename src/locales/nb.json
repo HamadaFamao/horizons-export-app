@@ -14233,6 +14233,21 @@
     "empty": {
       "title": "Ingen fremhevede arrangementer samsvarer akkurat nå",
       "subtitle": "Vær den første skaperen som setter søkelyset på det kommende talerommet, live-showet eller videoepisoden din."
+    },
+    "notifications": {
+      "title": "Hendelsesvarsler",
+      "buttonAria": "Varsler om hendelser",
+      "markAllRead": "Merk Les",
+      "markedAllRead": "Alle hendelsesvarsler er merket som lest",
+      "emptyTitle": "Ingen hendelsesvarsler ennå",
+      "emptySubtitle": "Begivenhetsgodkjenninger, live-påminnelser, anmeldelsesvarsler og gavekort vises her.",
+      "unreadLabel": "Ulest",
+      "badgeApproved": "Godkjent",
+      "badgeRejected": "Avvist",
+      "badgeLive": "Live",
+      "badgeGiftPass": "Gavekort",
+      "badgeReview": "Gjennomgå",
+      "badgeUpdate": "Oppdater"
     }
   },
   "liveLeaderboard": {

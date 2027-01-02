@@ -14233,6 +14233,21 @@
     "empty": {
       "title": "目前没有匹配的特色活动",
       "subtitle": "成为第一个关注您即将推出的语音室、现场表演或视频剧集的创作者。"
+    },
+    "notifications": {
+      "title": "活动通知",
+      "buttonAria": "活动通知",
+      "markAllRead": "马克·里德",
+      "markedAllRead": "所有事件通知标记为已读",
+      "emptyTitle": "还没有活动通知",
+      "emptySubtitle": "此处显示活动批准、实时提醒、评论提醒和礼品通行证。",
+      "unreadLabel": "未读",
+      "badgeApproved": "已批准",
+      "badgeRejected": "被拒绝",
+      "badgeLive": "直播",
+      "badgeGiftPass": "礼品通行证",
+      "badgeReview": "评论",
+      "badgeUpdate": "更新"
     }
   },
   "liveLeaderboard": {

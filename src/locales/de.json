@@ -14233,6 +14233,21 @@
     "empty": {
       "title": "Derzeit stimmen keine ausgewählten Veranstaltungen überein",
       "subtitle": "Seien Sie der erste YouTuber, der Ihren bevorstehenden Sprachraum, Ihre Live-Show oder Ihre Video-Episode ins Rampenlicht stellt."
+    },
+    "notifications": {
+      "title": "Ereignisbenachrichtigungen",
+      "buttonAria": "Benachrichtigungen über Ereignisse",
+      "markAllRead": "Mark Read",
+      "markedAllRead": "Alle Ereignisbenachrichtigungen wurden als gelesen markiert",
+      "emptyTitle": "Noch keine Veranstaltungsbenachrichtigungen",
+      "emptySubtitle": "Hier werden Veranstaltungsgenehmigungen, Live-Erinnerungen, Bewertungsbenachrichtigungen und Geschenkkarten angezeigt.",
+      "unreadLabel": "Ungelesen",
+      "badgeApproved": "Genehmigt",
+      "badgeRejected": "Abgelehnt",
+      "badgeLive": "Lebe",
+      "badgeGiftPass": "Geschenkpass",
+      "badgeReview": "Rezension",
+      "badgeUpdate": "Aktualisieren"
     }
   },
   "liveLeaderboard": {

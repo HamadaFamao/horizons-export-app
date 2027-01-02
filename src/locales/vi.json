@@ -14233,6 +14233,21 @@
     "empty": {
       "title": "Không có sự kiện nổi bật nào phù hợp ngay bây giờ",
       "subtitle": "Hãy là người sáng tạo đầu tiên làm nổi bật phòng lồng tiếng, chương trình trực tiếp hoặc tập video sắp tới của bạn."
+    },
+    "notifications": {
+      "title": "Thông báo sự kiện",
+      "buttonAria": "Thông báo sự kiện",
+      "markAllRead": "Đánh dấu đã đọc",
+      "markedAllRead": "Tất cả thông báo sự kiện được đánh dấu là đã đọc",
+      "emptyTitle": "Chưa có thông báo sự kiện nào",
+      "emptySubtitle": "Phê duyệt sự kiện, lời nhắc trực tiếp, cảnh báo đánh giá và thẻ quà tặng xuất hiện ở đây.",
+      "unreadLabel": "Chưa đọc",
+      "badgeApproved": "Đã được phê duyệt",
+      "badgeRejected": "Bị từ chối",
+      "badgeLive": "Trực tiếp",
+      "badgeGiftPass": "Thẻ quà tặng",
+      "badgeReview": "Xem lại",
+      "badgeUpdate": "Cập nhật"
     }
   },
   "liveLeaderboard": {

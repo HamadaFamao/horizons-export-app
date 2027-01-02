@@ -14233,6 +14233,21 @@
     "empty": {
       "title": "Tidak ada acara unggulan yang cocok saat ini",
       "subtitle": "Jadilah pembuat konten pertama yang menyoroti ruang suara, acara langsung, atau episode video Anda yang akan datang."
+    },
+    "notifications": {
+      "title": "Pemberitahuan Acara",
+      "buttonAria": "Pemberitahuan acara",
+      "markAllRead": "Tandai Baca",
+      "markedAllRead": "Semua pemberitahuan acara ditandai sebagai telah dibaca",
+      "emptyTitle": "Belum ada pemberitahuan acara",
+      "emptySubtitle": "Persetujuan acara, pengingat langsung, peringatan ulasan, dan tiket hadiah muncul di sini.",
+      "unreadLabel": "Belum dibaca",
+      "badgeApproved": "Disetujui",
+      "badgeRejected": "Ditolak",
+      "badgeLive": "Hidup",
+      "badgeGiftPass": "Tiket Hadiah",
+      "badgeReview": "Ulasan",
+      "badgeUpdate": "Memperbarui"
     }
   },
   "liveLeaderboard": {

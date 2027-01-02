@@ -14233,6 +14233,21 @@
     "empty": {
       "title": "Şu anda eşleşen öne çıkan etkinlik yok",
       "subtitle": "Yaklaşan ses odanızı, canlı şovunuzu veya video bölümünüzü öne çıkaran ilk içerik oluşturucu olun."
+    },
+    "notifications": {
+      "title": "Etkinlik Bildirimleri",
+      "buttonAria": "Etkinlik bildirimleri",
+      "markAllRead": "Okundu Olarak İşaretle",
+      "markedAllRead": "Okundu olarak işaretlenen tüm etkinlik bildirimleri",
+      "emptyTitle": "Henüz etkinlik bildirimi yok",
+      "emptySubtitle": "Etkinlik onayları, canlı hatırlatıcılar, inceleme uyarıları ve hediye geçişleri burada görünür.",
+      "unreadLabel": "Okunmamış",
+      "badgeApproved": "Onaylandı",
+      "badgeRejected": "Reddedildi",
+      "badgeLive": "Canlı",
+      "badgeGiftPass": "Hediye Kartı",
+      "badgeReview": "İncele",
+      "badgeUpdate": "Güncelleme"
     }
   },
   "liveLeaderboard": {

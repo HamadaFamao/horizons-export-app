@@ -14233,6 +14233,21 @@
     "empty": {
       "title": "現在一致する注目のイベントはありません",
       "subtitle": "今後のボイス ルーム、ライブ ショー、またはビデオ エピソードにスポットライトを当てる最初のクリエイターになりましょう。"
+    },
+    "notifications": {
+      "title": "イベントのお知らせ",
+      "buttonAria": "イベント通知",
+      "markAllRead": "既読マークを付ける",
+      "markedAllRead": "既読としてマークされたすべてのイベント通知",
+      "emptyTitle": "イベント通知はまだありません",
+      "emptySubtitle": "イベントの承認、ライブリマインダー、レビューアラート、ギフトパスがここに表示されます。",
+      "unreadLabel": "未読",
+      "badgeApproved": "承認済み",
+      "badgeRejected": "拒否されました",
+      "badgeLive": "ライブ",
+      "badgeGiftPass": "ギフトパス",
+      "badgeReview": "レビュー",
+      "badgeUpdate": "アップデート"
     }
   },
   "liveLeaderboard": {

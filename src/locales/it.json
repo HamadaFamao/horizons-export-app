@@ -14233,6 +14233,21 @@
     "empty": {
       "title": "Nessun evento in primo piano corrisponde al momento",
       "subtitle": "Sii il primo creatore a mettere in risalto la tua prossima stanza vocale, spettacolo dal vivo o episodio video."
+    },
+    "notifications": {
+      "title": "Notifiche eventi",
+      "buttonAria": "Notifiche eventi",
+      "markAllRead": "Segna letto",
+      "markedAllRead": "Tutte le notifiche degli eventi contrassegnate come lette",
+      "emptyTitle": "Nessuna notifica di eventi ancora",
+      "emptySubtitle": "Le approvazioni degli eventi, i promemoria in tempo reale, gli avvisi di revisione e i pass regalo vengono visualizzati qui.",
+      "unreadLabel": "Non letto",
+      "badgeApproved": "Approvato",
+      "badgeRejected": "Rifiutato",
+      "badgeLive": "Vivi",
+      "badgeGiftPass": "Passaporto regalo",
+      "badgeReview": "Recensione",
+      "badgeUpdate": "Aggiornamento"
     }
   },
   "liveLeaderboard": {
