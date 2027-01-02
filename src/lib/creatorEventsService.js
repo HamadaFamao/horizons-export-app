@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabaseClient';
+import { buildLocalAiEventDesign } from '@/lib/creatorEventsTemplates';
 
 function buildEventRpcError(code, message, payload = null) {
   const err = new Error(message || code || 'events_rpc_failed');
@@ -116,6 +117,20 @@ export async function regionalDivisionListAssignedEvents(status = 'all') {
   return callEventRpc('regional_division_list_assigned_events', {
     p_status: status || 'all',
   });
+}
+
+export async function generateAiEventDesign(payload = {}) {
+  try {
+    const { data, error } = await supabase.functions.invoke('event-ai-designer', {
+      body: payload,
+    });
+    if (!error && data?.success && data?.design) {
+      return data.design;
+    }
+  } catch {
+    // Graceful local heuristic fallback
+  }
+  return buildLocalAiEventDesign(payload);
 }
 
 export async function uploadCreatorEventArtwork(userId, file) {

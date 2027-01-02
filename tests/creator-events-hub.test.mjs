@@ -108,3 +108,37 @@ test('CreateCreatorEventModal loads async getAllCountries safely without useMemo
   assert.match(modal, /getAllCountries\(\)[\s\S]*\.then\(/);
   assert.match(modal, /Array\.isArray\(list\)/);
 });
+
+test('Events v2 fixes: Home showcase link, 702x220 AI banner, real profile, 1d default, ends_at, required room & back-close', () => {
+  const managed = read('src/components/home/ManagedHomeShowcase.jsx');
+  assert.match(managed, /item\.key === 'events'\s*\?\s*'\/events'/);
+
+  const modal = read('src/components/events/CreateCreatorEventModal.jsx');
+  assert.doesNotMatch(modal, /user_metadata\?\.name/);
+  assert.match(modal, /useState\(1\)/);
+  assert.match(modal, /endsAtLocal/);
+  assert.match(modal, /maxAllowedDays/);
+  assert.match(modal, /generateAiEventDesign/);
+  assert.match(modal, /useModalBackClose/);
+  assert.match(modal, /eventCategory === 'voice_room' && !officialMode && !targetRoomId/);
+
+  const surface = read('src/components/events/EventArtworkSurface.jsx');
+  assert.match(surface, /aspect-\[702\/220\]/);
+  assert.match(surface, /ai_design_config/);
+  assert.match(surface, /layoutPreset/);
+  assert.match(surface, /whitespace-nowrap/);
+
+  const detail = read('src/components/events/EventDetailModal.jsx');
+  assert.match(detail, /useModalBackClose/);
+  assert.match(detail, /aria-label=\{isAr \? 'إغلاق' : 'Close'\}/);
+
+  const page = read('src/pages/EventsPage.jsx');
+  assert.match(page, /useModalBackClose/);
+  assert.match(page, /creatorProfile=\{studioData\.creator_profile\}/);
+
+  const mig = read('supabase/migrations/20270102070000_creator_events_v2_ux_ai_expiry.sql');
+  assert.match(mig, /ai_design_config/);
+  assert.match(mig, /voice_room_required/);
+  assert.match(mig, /COALESCE\(e\.ends_at, e\.starts_at \+ interval '2 hours'\) > now\(\)/);
+  assert.match(mig, /creator_profile/);
+});

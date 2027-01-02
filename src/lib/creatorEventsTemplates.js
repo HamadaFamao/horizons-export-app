@@ -65,15 +65,93 @@ export const EVENT_FORMATS = [
     id: 'hero_banner',
     labelEn: 'Hero Wide Banner',
     labelAr: 'بانر عريض في الصدارة',
-    descEn: 'Featured cinematic banner carousel at the top of Events.',
-    descAr: 'بانر سينمائي عريض في السلايدر الرئيسي أعلى صفحة الفعاليات.',
-    ratio: '16:9',
+    descEn: 'Featured cinematic wide ribbon carousel at the top of Events.',
+    descAr: 'بانر سينمائي عريض (702×220) أعلى صفحة الفعاليات.',
+    ratio: '702×220 px',
     defaultDailyCoins: 2500,
-    aspectClass: 'aspect-[16/9]',
+    aspectClass: 'aspect-[702/220]',
   },
 ];
 
 export const EVENT_FORMAT_MAP = Object.fromEntries(EVENT_FORMATS.map((f) => [f.id, f]));
+
+export const EVENT_LAYOUT_PRESETS = [
+  {
+    id: 'spotlight_split',
+    labelEn: 'Spotlight Split',
+    labelAr: 'توزيع متوازن',
+    descEn: 'Portrait spotlight on one side, bold headline on the other.',
+    descAr: 'صورة المضيف بإضاءة محيطية مع العنوان في الجهة المقابلة.',
+  },
+  {
+    id: 'center_premiere',
+    labelEn: 'Center Premiere',
+    labelAr: 'عرض مركزي',
+    descEn: 'Symmetrical cinema-stage headline with centered glow.',
+    descAr: 'تصميم سينمائي متماثل مع عنوان مركزي بارز.',
+  },
+  {
+    id: 'magazine_ribbon',
+    labelEn: 'Magazine Ribbon',
+    labelAr: 'شريط عصري',
+    descEn: 'Editorial diagonal stripe with crisp framed host portrait.',
+    descAr: 'خط مائل تحريري أنيق مع إطار بارز لصورة المضيف.',
+  },
+  {
+    id: 'host_duet',
+    labelEn: 'Host × Guest Duet',
+    labelAr: 'ثنائي المضيف والضيف',
+    descEn: 'Dual overlapping portrait medallions for collaborations.',
+    descAr: 'إطار مزدوج للمضيف والضيف مثالي للحلقات والحوارات.',
+  },
+];
+
+export function buildLocalAiEventDesign(input = {}) {
+  const cat = String(input.event_category || 'voice_room');
+  const isAr = String(input.event_language || 'en').toLowerCase().startsWith('ar');
+  const hasGuest = Boolean(input.has_guest);
+
+  const template_id =
+    cat === 'live_stream'
+      ? 'neon_stage'
+      : cat === 'video_episode'
+        ? 'golden_premiere'
+        : 'velvet_voice';
+
+  const layout_preset = hasGuest
+    ? 'host_duet'
+    : input.display_format === 'hero_banner'
+      ? 'spotlight_split'
+      : 'center_premiere';
+
+  const accent_color =
+    cat === 'live_stream' ? '#fb7185' : cat === 'video_episode' ? '#fbbf24' : '#38bdf8';
+
+  const badge_text = isAr
+    ? cat === 'live_stream'
+      ? 'سهرة مباشرة'
+      : cat === 'video_episode'
+        ? 'عرض حصري'
+        : 'لقاء صوتي مميز'
+    : cat === 'live_stream'
+      ? 'LIVE SPECIAL'
+      : cat === 'video_episode'
+        ? 'PREMIERE EPISODE'
+        : 'VOICE LOUNGE';
+
+  return {
+    template_id,
+    layout_preset,
+    accent_color,
+    badge_text,
+    suggested_subtitle: isAr
+      ? 'انضم الآن وشاركنا أجمل اللحظات'
+      : 'Join live guests, surprises & real-time moments',
+    headline_align: layout_preset === 'center_premiere' ? 'center' : 'start',
+    visual_style: cat === 'video_episode' ? 'cinema_frame' : cat === 'live_stream' ? 'spotlight_beams' : 'glow_waves',
+    source: 'heuristic',
+  };
+}
 
 export const EVENT_TEMPLATES = [
   {

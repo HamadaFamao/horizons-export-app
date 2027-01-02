@@ -93,9 +93,11 @@ export function HomeShowcaseView({
           const href =
             item.key === 'championships'
               ? '/championships'
-              : item.key === 'games' && (!rawDest || rawDest === '/rooms')
-                ? '/games'
-                : homeLiveDestination(item, rawDest, qaLive);
+              : item.key === 'events'
+                ? '/events'
+                : item.key === 'games' && (!rawDest || rawDest === '/rooms')
+                  ? '/games'
+                  : homeLiveDestination(item, rawDest, qaLive);
           const photo = Boolean(item.image_url);
           const cta =
             item.key === 'live'

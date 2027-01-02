@@ -16,10 +16,12 @@ import {
   Search,
   Sparkles,
   Trash2,
+  X,
   Zap,
 } from 'lucide-react';
 import AppHeader from '@/components/AppHeader';
 import LiveSchedulesSection from '@/components/broadcast/LiveSchedulesSection';
+import useModalBackClose from '@/hooks/useModalBackClose';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -81,6 +83,7 @@ export default function EventsPage() {
   const [busyRemindId, setBusyRemindId] = useState(null);
 
   const [studioData, setStudioData] = useState({
+    creator_profile: null,
     settings: null,
     coin_balance: 0,
     available_passes: [],
@@ -92,6 +95,8 @@ export default function EventsPage() {
   const [myEventsOpen, setMyEventsOpen] = useState(false);
   const [detailEvent, setDetailEvent] = useState(null);
   const [busyActionId, setBusyActionId] = useState(null);
+
+  useModalBackClose(myEventsOpen, () => setMyEventsOpen(false), 'my-events');
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(searchInput.trim()), 250);
@@ -134,6 +139,7 @@ export default function EventsPage() {
   const loadStudio = useCallback(async () => {
     if (!user?.id) {
       setStudioData({
+        creator_profile: null,
         settings: null,
         coin_balance: 0,
         available_passes: [],
@@ -146,6 +152,7 @@ export default function EventsPage() {
     try {
       const res = await getMyCreatorEventsStudio();
       setStudioData({
+        creator_profile: res?.creator_profile || null,
         settings: res?.settings || null,
         coin_balance: Number(res?.coin_balance || 0),
         available_passes: res?.available_passes || [],
@@ -166,7 +173,6 @@ export default function EventsPage() {
     void loadStudio();
   }, [loadStudio]);
 
-  // Deep-link ?event=<id>
   const allPublicEvents = useMemo(
     () => [...feed.hero_banners, ...feed.card_strips, ...feed.event_cards],
     [feed]
@@ -297,7 +303,6 @@ export default function EventsPage() {
     }
   };
 
-  // Strict public filter tabs: NO admin-gifted tab!
   const filterTabs = [
     { id: 'all', label: t('eventsHub.filters.all', { defaultValue: 'All' }), icon: Sparkles, count: feed.counts?.all },
     { id: 'voice_room', label: t('eventsHub.filters.voiceRooms', { defaultValue: 'Voice Rooms' }), icon: Mic, count: feed.counts?.voice_room },
@@ -320,37 +325,26 @@ export default function EventsPage() {
         dir={dir}
         className="min-h-[100dvh] bg-gradient-to-b from-slate-50 via-white to-slate-100 pb-20 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900"
       >
-        <div className="mx-auto max-w-6xl space-y-6 px-3 py-4 sm:px-6 sm:py-6">
-          {/* Masthead */}
-          <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
-                <CalendarDays className="w-3.5 h-3.5" />
-                <span>{t('eventsHub.eyebrow', { defaultValue: 'FAMO Live Stage' })}</span>
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                {t('eventsHub.title', { defaultValue: 'Upcoming Events' })}
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                {t('eventsHub.subtitle', {
-                  defaultValue: 'Featured voice rooms, live shows, and video premieres curated for the community.',
-                })}
-              </p>
-            </div>
+        <div className="mx-auto max-w-6xl space-y-3.5 px-3 py-2.5 sm:space-y-4 sm:px-6 sm:py-4">
+          {/* Ultra-Compact Single-Row Top Bar */}
+          <header className="flex items-center justify-between gap-2">
+            <h1 className="flex items-center gap-1.5 text-lg sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
+              <CalendarDays className="w-5 h-5 text-indigo-500 shrink-0" />
+              <span className="truncate">{t('eventsHub.title', { defaultValue: 'Events' })}</span>
+            </h1>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               {user && (
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={() => setMyEventsOpen(true)}
-                  className="rounded-full gap-1.5 text-xs font-bold"
+                  className="h-8 rounded-full gap-1 px-2.5 text-[11px] font-bold"
                 >
-                  <CalendarDays className="w-3.5 h-3.5" />
                   <span>{t('eventsHub.myEvents', { defaultValue: 'My Events' })}</span>
                   {studioData.my_events.length > 0 && (
-                    <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">
+                    <Badge variant="secondary" className="h-4 px-1 text-[10px]">
                       {studioData.my_events.length}
                     </Badge>
                   )}
@@ -361,13 +355,13 @@ export default function EventsPage() {
                 type="button"
                 size="sm"
                 onClick={handleOpenCreate}
-                className="rounded-full bg-gradient-to-r from-indigo-600 via-fuchsia-600 to-amber-500 text-white hover:opacity-95 text-xs font-extrabold gap-1.5 shadow-md"
+                className="h-8 rounded-full bg-gradient-to-r from-indigo-600 via-fuchsia-600 to-amber-500 text-white hover:opacity-95 px-3 text-[11px] font-extrabold gap-1 shadow-sm"
               >
-                <Plus className="w-4 h-4" />
-                <span>{t('eventsHub.createEvent', { defaultValue: 'Create Event' })}</span>
+                <Plus className="w-3.5 h-3.5" />
+                <span>{t('eventsHub.createEvent', { defaultValue: 'Create' })}</span>
                 {studioData.available_passes.length > 0 && (
-                  <span className="ms-0.5 inline-flex items-center gap-0.5 rounded-full bg-white/25 px-1.5 py-0.5 text-[10px]">
-                    <Gift className="w-3 h-3" />
+                  <span className="inline-flex items-center gap-0.5 rounded-full bg-white/25 px-1 text-[10px]">
+                    <Gift className="w-2.5 h-2.5" />
                     {studioData.available_passes.length}
                   </span>
                 )}
@@ -387,7 +381,7 @@ export default function EventsPage() {
             </div>
           </header>
 
-          {/* Section 1: Hero Wide Banner Carousel */}
+          {/* Section 1: Compact 702×220 Hero Wide Banner Carousel */}
           <EventHeroCarousel
             items={feed.hero_banners}
             isAr={isAr}
@@ -401,8 +395,8 @@ export default function EventsPage() {
           />
 
           {/* Section 2: Smart Filter Pills + Search */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {filterTabs.map((tab) => {
                 const Icon = tab.icon;
                 const active = !onlyReminded && category === tab.id;
@@ -414,14 +408,14 @@ export default function EventsPage() {
                       setOnlyReminded(false);
                       setCategory(tab.id);
                     }}
-                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-all ${
+                    className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-all ${
                       active
                         ? 'border-slate-900 bg-slate-900 text-white shadow-sm dark:border-white dark:bg-white dark:text-slate-950'
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
                     }`}
                   >
-                    <Icon className="w-3.5 h-3.5" />
-                    <span>{tab.label}</span>
+                    <Icon className="w-3 h-3 shrink-0" />
+                    <span className="whitespace-nowrap">{tab.label}</span>
                     {Number(tab.count || 0) > 0 && (
                       <span className="opacity-70 text-[10px]">({tab.count})</span>
                     )}
@@ -433,47 +427,47 @@ export default function EventsPage() {
                 <button
                   type="button"
                   onClick={() => setOnlyReminded((v) => !v)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-all ${
+                  className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-all ${
                     onlyReminded
                       ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
                       : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
                   }`}
                 >
-                  <Bell className="w-3.5 h-3.5" />
-                  <span>{t('eventsHub.filters.myReminders', { defaultValue: 'My Reminders' })}</span>
+                  <Bell className="w-3 h-3 shrink-0" />
+                  <span className="whitespace-nowrap">{t('eventsHub.filters.myReminders', { defaultValue: 'My Reminders' })}</span>
                 </button>
               )}
             </div>
 
-            <div className="relative w-full sm:w-64 shrink-0">
+            <div className="relative w-full sm:w-56 shrink-0">
               <Search className="pointer-events-none absolute top-1/2 start-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <Input
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder={t('eventsHub.searchPlaceholder', { defaultValue: 'Search events or creators...' })}
-                className="h-9 rounded-full ps-9 text-xs bg-white dark:bg-slate-900"
+                className="h-8 rounded-full ps-8 text-xs bg-white dark:bg-slate-900"
               />
             </div>
           </div>
 
           {loading ? (
-            <div className="flex min-h-[180px] items-center justify-center">
-              <Loader2 className="h-7 w-7 animate-spin text-indigo-500" />
+            <div className="flex min-h-[140px] items-center justify-center">
+              <Loader2 className="h-6 w-6 animate-spin text-indigo-500" />
             </div>
           ) : (
             <>
               {/* Section 3: Happening Soon Strip */}
               {feed.happening_soon.length > 0 && category === 'all' && !onlyReminded && (
-                <section className="space-y-3">
-                  <div className="flex items-center gap-2">
+                <section className="space-y-2">
+                  <div className="flex items-center gap-1.5">
                     <Zap className="w-4 h-4 text-rose-500" />
-                    <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
+                    <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
                       {t('eventsHub.sections.happeningSoon', { defaultValue: 'Happening Soon' })}
                     </h2>
                   </div>
-                  <div className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  <div className="flex gap-2.5 overflow-x-auto pb-1 snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {feed.happening_soon.map((ev) => (
-                      <div key={`soon-${ev.id}`} className="w-[180px] sm:w-[210px] shrink-0 snap-start">
+                      <div key={`soon-${ev.id}`} className="w-[165px] sm:w-[195px] shrink-0 snap-start">
                         <EventCard
                           event={ev}
                           isAr={isAr}
@@ -492,7 +486,7 @@ export default function EventsPage() {
 
               {/* Section 4: Interactive Card Strips */}
               {feed.card_strips.length > 0 && (
-                <div className="space-y-4">
+                <div className="space-y-3.5">
                   {feed.card_strips.map((strip) => (
                     <EventCardStripShelf
                       key={strip.id}
@@ -510,11 +504,11 @@ export default function EventsPage() {
 
               {/* Section 5: Interactive Event Cards Grid */}
               {feed.event_cards.length > 0 && (
-                <section className="space-y-3">
-                  <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
+                <section className="space-y-2.5">
+                  <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
                     {t('eventsHub.sections.allEvents', { defaultValue: 'Featured Event Cards' })}
                   </h2>
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
                     {feed.event_cards.map((ev) => (
                       <EventCard
                         key={ev.id}
@@ -533,8 +527,8 @@ export default function EventsPage() {
               )}
 
               {!hasAnyShowcase && (
-                <div className="rounded-3xl border border-dashed border-slate-300 bg-white/70 p-8 text-center dark:border-slate-800 dark:bg-slate-900/50">
-                  <Sparkles className="mx-auto mb-2 h-8 w-8 text-amber-500/80" />
+                <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 p-6 text-center dark:border-slate-800 dark:bg-slate-900/50">
+                  <Sparkles className="mx-auto mb-1.5 h-7 w-7 text-amber-500/80" />
                   <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">
                     {t('eventsHub.empty.title', { defaultValue: 'No featured events match right now' })}
                   </h3>
@@ -547,7 +541,7 @@ export default function EventsPage() {
                     type="button"
                     size="sm"
                     onClick={handleOpenCreate}
-                    className="mt-4 rounded-full bg-indigo-600 text-white hover:bg-indigo-500 gap-1.5"
+                    className="mt-3 rounded-full bg-indigo-600 text-white hover:bg-indigo-500 gap-1.5"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>{t('eventsHub.createEvent', { defaultValue: 'Create Event' })}</span>
@@ -558,8 +552,8 @@ export default function EventsPage() {
           )}
 
           {/* Section 6: Free Upcoming Scheduled Lives Strip */}
-          <section className="rounded-3xl border border-slate-200 bg-white/90 p-3 sm:p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
-            <div className="mb-2 flex items-center justify-between px-1">
+          <section className="rounded-2xl border border-slate-200 bg-white/90 p-3 sm:p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
+            <div className="mb-1.5 flex items-center justify-between px-1">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                 <Radio className="w-3 h-3 text-rose-500" />
                 <span>{t('eventsHub.sections.freeScheduledLives', { defaultValue: 'Free Upcoming Scheduled Lives' })}</span>
@@ -570,12 +564,13 @@ export default function EventsPage() {
         </div>
       </main>
 
-      {/* Create Event Modal */}
+      {/* Create Event Studio Modal */}
       <CreateCreatorEventModal
         open={createOpen}
         onOpenChange={setCreateOpen}
         isAr={isAr}
         settings={studioData.settings || feed.settings}
+        creatorProfile={studioData.creator_profile}
         coinBalance={studioData.coin_balance}
         availablePasses={studioData.available_passes}
         myRooms={studioData.my_rooms}
@@ -602,46 +597,56 @@ export default function EventsPage() {
       <Dialog open={myEventsOpen} onOpenChange={setMyEventsOpen}>
         <DialogContent
           dir={dir}
-          className="max-w-2xl max-h-[88dvh] overflow-y-auto dark:bg-slate-900 dark:border-slate-800"
+          className="w-[95vw] max-w-2xl max-h-[88dvh] overflow-y-auto rounded-2xl p-0 dark:bg-slate-900 dark:border-slate-800 [&>button:last-child]:hidden"
         >
-          <DialogHeader className="text-start">
-            <DialogTitle className="flex items-center gap-2 text-base font-extrabold">
-              <CalendarDays className="w-4 h-4 text-indigo-500" />
-              <span>{t('eventsHub.myEvents', { defaultValue: 'My Events' })}</span>
-            </DialogTitle>
-          </DialogHeader>
+          <div className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95">
+            <DialogHeader className="text-start">
+              <DialogTitle className="flex items-center gap-2 text-base font-extrabold">
+                <CalendarDays className="w-4 h-4 text-indigo-500" />
+                <span>{t('eventsHub.myEvents', { defaultValue: 'My Events' })}</span>
+              </DialogTitle>
+            </DialogHeader>
+            <button
+              type="button"
+              onClick={() => setMyEventsOpen(false)}
+              aria-label={isAr ? 'إغلاق' : 'Close'}
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
 
-          {studioData.available_passes.length > 0 && (
-            <div className="rounded-xl border border-emerald-300 bg-emerald-50/80 p-3 text-xs dark:border-emerald-800 dark:bg-emerald-950/30">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-bold text-emerald-800 dark:text-emerald-200">
-                  <Gift className="w-4 h-4" />
-                  {isAr
-                    ? `لديك ${studioData.available_passes.length} قسيمة فعالية مهداة من الإدارة`
-                    : `You have ${studioData.available_passes.length} complimentary admin pass(es)`}
-                </span>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => {
-                    setMyEventsOpen(false);
-                    setCreateOpen(true);
-                  }}
-                  className="h-7 rounded-full bg-emerald-600 text-white text-[11px]"
-                >
-                  {isAr ? 'استخدمها الآن' : 'Use Now'}
-                </Button>
+          <div className="space-y-3 p-4">
+            {studioData.available_passes.length > 0 && (
+              <div className="rounded-xl border border-emerald-300 bg-emerald-50/80 p-3 text-xs dark:border-emerald-800 dark:bg-emerald-950/30">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-bold text-emerald-800 dark:text-emerald-200">
+                    <Gift className="w-4 h-4" />
+                    {isAr
+                      ? `لديك ${studioData.available_passes.length} قسيمة فعالية مهداة من الإدارة`
+                      : `You have ${studioData.available_passes.length} complimentary admin pass(es)`}
+                  </span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => {
+                      setMyEventsOpen(false);
+                      setCreateOpen(true);
+                    }}
+                    className="h-7 rounded-full bg-emerald-600 text-white text-[11px]"
+                  >
+                    {isAr ? 'استخدمها الآن' : 'Use Now'}
+                  </Button>
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {studioData.my_events.length === 0 ? (
-            <p className="py-8 text-center text-xs text-slate-500">
-              {isAr ? 'لم تقم بإنشاء أي فعاليات بعد.' : 'You have not created any events yet.'}
-            </p>
-          ) : (
-            <div className="space-y-3">
-              {studioData.my_events.map((ev) => (
+            {studioData.my_events.length === 0 ? (
+              <p className="py-8 text-center text-xs text-slate-500">
+                {isAr ? 'لم تقم بإنشاء أي فعاليات بعد.' : 'You have not created any events yet.'}
+              </p>
+            ) : (
+              studioData.my_events.map((ev) => (
                 <div
                   key={ev.id}
                   className="rounded-2xl border border-slate-200 bg-white p-3 space-y-2 dark:border-slate-800 dark:bg-slate-950"
@@ -705,9 +710,9 @@ export default function EventsPage() {
                     </div>
                   </div>
                 </div>
-              ))}
-            </div>
-          )}
+              ))
+            )}
+          </div>
         </DialogContent>
       </Dialog>
     </>
