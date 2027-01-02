@@ -40,6 +40,7 @@ import {
   getMyCreatorEventsStudio,
   toggleCreatorEventReminder,
 } from '@/lib/creatorEventsService';
+import { fairRotateEventsByDay } from '@/lib/creatorEventsTemplates';
 import EventHeroCarousel from '@/components/events/EventHeroCarousel';
 import EventCardStripShelf from '@/components/events/EventCardStripShelf';
 import EventCard from '@/components/events/EventCard';
@@ -119,10 +120,10 @@ export default function EventsPage() {
           search: debouncedSearch,
         });
         setFeed({
-          hero_banners: res?.hero_banners || [],
-          card_strips: res?.card_strips || [],
-          event_cards: res?.event_cards || [],
-          happening_soon: res?.happening_soon || [],
+          hero_banners: fairRotateEventsByDay(res?.hero_banners || []),
+          card_strips: fairRotateEventsByDay(res?.card_strips || []),
+          event_cards: fairRotateEventsByDay(res?.event_cards || []),
+          happening_soon: fairRotateEventsByDay(res?.happening_soon || []),
           counts: res?.counts || {},
           settings: res?.settings || null,
         });
@@ -506,7 +507,7 @@ export default function EventsPage() {
               {feed.event_cards.length > 0 && (
                 <section className="space-y-2.5">
                   <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
-                    {t('eventsHub.sections.allEvents', { defaultValue: 'Featured Event Cards' })}
+                    {t('eventsHub.sections.allEvents', { defaultValue: 'Featured Events' })}
                   </h2>
                   <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
                     {feed.event_cards.map((ev) => (

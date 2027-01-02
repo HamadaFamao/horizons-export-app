@@ -35,12 +35,17 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
 import { getAllCountries } from '@/lib/countries';
 import {
+  EVENT_ACCENT_COLORS,
   EVENT_CATEGORIES,
   EVENT_DURATION_OPTIONS,
+  EVENT_FONT_OPTIONS,
   EVENT_FORMATS,
   EVENT_LANGUAGES,
   EVENT_LAYOUT_PRESETS,
   EVENT_TEMPLATES,
+  EVENT_TEXT_COLORS,
+  EVENT_TEXT_POSITIONS,
+  EVENT_TITLE_SIZES,
   computeEventTotalCoins,
 } from '@/lib/creatorEventsTemplates';
 import {
@@ -95,6 +100,7 @@ export default function CreateCreatorEventModal({
   const { toast } = useToast();
   const fileInputRef = useRef(null);
   const guestInputRef = useRef(null);
+  const variantSeedRef = useRef(0);
   const [countries, setCountries] = useState([]);
 
   useModalBackClose(open, () => { if (!submitting) onOpenChange(false); }, 'event-studio');
@@ -123,9 +129,12 @@ export default function CreateCreatorEventModal({
   const [templateId, setTemplateId] = useState('neon_stage');
   const [aiDesignConfig, setAiDesignConfig] = useState({
     layout_preset: 'spotlight_split',
+    font_family: 'Cairo',
+    title_size: 'lg',
+    text_color: '#ffffff',
     accent_color: '#38bdf8',
-    badge_text: '',
     headline_align: 'start',
+    text_position: 'center',
     visual_style: 'glow_waves',
   });
   const [showTextOverlay, setShowTextOverlay] = useState(true);
@@ -275,6 +284,8 @@ export default function CreateCreatorEventModal({
   const handleAiAutoDesign = async () => {
     if (generatingAi) return;
     setGeneratingAi(true);
+    const seed = variantSeedRef.current;
+    variantSeedRef.current += 1;
     try {
       const design = await generateAiEventDesign({
         title: title.trim(),
@@ -282,23 +293,35 @@ export default function CreateCreatorEventModal({
         event_category: eventCategory,
         display_format: effectiveFormat,
         event_language: eventLanguage,
+        design_mode: designMode,
+        current_template_id: templateId,
+        variant_seed: seed,
         has_guest: Boolean(guestName.trim() || guestAvatarUrl),
       });
-      setDesignMode('template');
-      if (design.template_id) setTemplateId(design.template_id);
-      setAiDesignConfig({
-        layout_preset: design.layout_preset || 'spotlight_split',
-        accent_color: design.accent_color || '#38bdf8',
-        badge_text: design.badge_text || '',
-        headline_align: design.headline_align || 'start',
-        visual_style: design.visual_style || 'glow_waves',
-      });
+      if (designMode === 'custom_upload') {
+        setShowTextOverlay(true);
+      } else if (design.template_id) {
+        setTemplateId(design.template_id);
+      }
+      setAiDesignConfig((prev) => ({
+        ...prev,
+        layout_preset: design.layout_preset || prev.layout_preset,
+        font_family: design.font_family || prev.font_family,
+        title_size: design.title_size || prev.title_size,
+        text_color: design.text_color || prev.text_color,
+        accent_color: design.accent_color || prev.accent_color,
+        headline_align: design.headline_align || prev.headline_align,
+        text_position: design.text_position || prev.text_position,
+        visual_style: design.visual_style || prev.visual_style,
+      }));
       if (!subtitle.trim() && design.suggested_subtitle) {
         setSubtitle(design.suggested_subtitle);
       }
       toast({
-        title: isAr ? 'تم تنسيق التصميم بالذكاء الاصطناعي!' : 'AI design layout applied!',
-        description: design.source === 'ai' ? undefined : (isAr ? 'تم تطبيق التنسيق الذكي المتوازن.' : 'Smart balanced layout applied.'),
+        title: isAr ? `تم تطبيق تنسيق جديد (#${seed + 1})` : `New AI style applied (#${seed + 1})`,
+        description: isAr
+          ? 'اضغط مرة أخرى لتجربة نمط وألوان وخطوط مختلفة.'
+          : 'Tap again to cycle through fresh fonts, colors & layouts.',
       });
     } finally {
       setGeneratingAi(false);
@@ -982,6 +1005,119 @@ export default function CreateCreatorEventModal({
                         : 'Show title text overlay over artwork (turn off if your image already has text)'}
                     </span>
                   </label>
+                </div>
+              )}
+
+              {/* Hands-on Typography & Color Customizer */}
+              {(designMode === 'template' || showTextOverlay) && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 space-y-2.5 dark:border-slate-800 dark:bg-slate-950/60">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-bold text-slate-500">{isAr ? 'نوع الخط' : 'Font'}</span>
+                      <select
+                        value={aiDesignConfig.font_family || 'Cairo'}
+                        onChange={(e) => setAiDesignConfig((p) => ({ ...p, font_family: e.target.value }))}
+                        className="h-8 w-full rounded-lg border border-slate-300 bg-white px-2 text-[11px] font-semibold dark:border-slate-700 dark:bg-slate-900"
+                      >
+                        {EVENT_FONT_OPTIONS.map((f) => (
+                          <option key={f.id} value={f.id}>{isAr ? f.labelAr : f.labelEn}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-bold text-slate-500">{isAr ? 'حجم العنوان' : 'Title Size'}</span>
+                      <div className="flex gap-1">
+                        {EVENT_TITLE_SIZES.map((sz) => (
+                          <button
+                            key={sz.id}
+                            type="button"
+                            onClick={() => setAiDesignConfig((p) => ({ ...p, title_size: sz.id }))}
+                            className={`flex-1 h-8 rounded-lg border text-[11px] font-bold ${
+                              (aiDesignConfig.title_size || 'lg') === sz.id
+                                ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-950'
+                                : 'bg-white border-slate-300 text-slate-600 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-300'
+                            }`}
+                          >
+                            {isAr ? sz.labelAr : sz.labelEn}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-bold text-slate-500">{isAr ? 'لون النص' : 'Text Color'}</span>
+                      <div className="flex items-center gap-1.5">
+                        {EVENT_TEXT_COLORS.map((c) => (
+                          <button
+                            key={c.hex}
+                            type="button"
+                            title={c.label}
+                            onClick={() => setAiDesignConfig((p) => ({ ...p, text_color: c.hex }))}
+                            className={`h-6 w-6 rounded-full border-2 transition-transform ${
+                              (aiDesignConfig.text_color || '#ffffff') === c.hex ? 'scale-110 border-indigo-500 ring-2 ring-indigo-300' : 'border-slate-300'
+                            }`}
+                            style={{ backgroundColor: c.hex }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-bold text-slate-500">{isAr ? 'لون الإضاءة والتمييز' : 'Accent Glow'}</span>
+                      <div className="flex items-center gap-1.5">
+                        {EVENT_ACCENT_COLORS.map((c) => (
+                          <button
+                            key={c.hex}
+                            type="button"
+                            title={c.label}
+                            onClick={() => setAiDesignConfig((p) => ({ ...p, accent_color: c.hex }))}
+                            className={`h-6 w-6 rounded-full border-2 transition-transform ${
+                              (aiDesignConfig.accent_color || '#38bdf8') === c.hex ? 'scale-110 border-slate-900 dark:border-white ring-2 ring-slate-300' : 'border-white/60'
+                            }`}
+                            style={{ backgroundColor: c.hex }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-1">
+                      {['start', 'center', 'end'].map((al) => (
+                        <button
+                          key={al}
+                          type="button"
+                          onClick={() => setAiDesignConfig((p) => ({ ...p, headline_align: al }))}
+                          className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${
+                            (aiDesignConfig.headline_align || 'start') === al
+                              ? 'bg-indigo-600 text-white border-indigo-600'
+                              : 'bg-white border-slate-300 text-slate-600 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-300'
+                          }`}
+                        >
+                          {al === 'start' ? (isAr ? 'بداية' : 'Start') : al === 'center' ? (isAr ? 'وسط' : 'Center') : isAr ? 'نهاية' : 'End'}
+                        </button>
+                      ))}
+                    </div>
+                    {effectiveFormat !== 'hero_banner' && (
+                      <div className="flex items-center gap-1">
+                        {EVENT_TEXT_POSITIONS.map((pos) => (
+                          <button
+                            key={pos.id}
+                            type="button"
+                            onClick={() => setAiDesignConfig((p) => ({ ...p, text_position: pos.id }))}
+                            className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${
+                              (aiDesignConfig.text_position || 'bottom') === pos.id
+                                ? 'bg-fuchsia-600 text-white border-fuchsia-600'
+                                : 'bg-white border-slate-300 text-slate-600 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-300'
+                            }`}
+                          >
+                            {isAr ? pos.labelAr : pos.labelEn}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
             </div>

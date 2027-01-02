@@ -66,14 +66,14 @@ export default function EventDetailModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         dir={isAr ? 'rtl' : 'ltr'}
-        className="w-[95vw] max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl p-0 gap-0 border border-slate-200 dark:border-slate-800 dark:bg-slate-900 [&>button:last-child]:hidden"
+        className="w-[95vw] max-w-lg max-h-[90dvh] overflow-y-auto overflow-x-hidden rounded-2xl p-0 gap-0 border border-slate-200 dark:border-slate-800 dark:bg-slate-900 [&>button:last-child]:hidden"
       >
         {/* Prominent High-Contrast Close Button */}
         <button
           type="button"
           onClick={() => onOpenChange(false)}
           aria-label={isAr ? 'إغلاق' : 'Close'}
-          className="absolute top-3 end-3 z-40 flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-black/75 text-white shadow-lg backdrop-blur-md transition-transform hover:scale-105 hover:bg-black"
+          className="absolute top-2.5 end-2.5 z-40 flex h-8 w-8 items-center justify-center rounded-full border border-white/30 bg-black/75 text-white shadow-lg backdrop-blur-md transition-transform hover:scale-105 hover:bg-black"
         >
           <X className="h-4 w-4" />
         </button>
@@ -83,6 +83,7 @@ export default function EventDetailModal({
           variant={event.display_format === 'hero_banner' ? 'hero' : 'card'}
           isAr={isAr}
           nowMs={nowMs}
+          reserveCloseSpace={true}
           className={
             event.display_format === 'hero_banner'
               ? '!rounded-none !aspect-[702/220] min-h-[140px]'
@@ -194,8 +195,15 @@ export default function EventDetailModal({
                 {event.strip_cards.map((card, i) => (
                   <div
                     key={card.id || i}
-                    className="rounded-xl border border-slate-200 p-2 text-xs dark:border-slate-800"
+                    className="rounded-xl border border-slate-200 p-2 text-xs dark:border-slate-800 overflow-hidden"
                   >
+                    {card.image_url && (
+                      <img
+                        src={card.image_url}
+                        alt={card.title || ''}
+                        className="mb-1.5 h-20 w-full rounded-lg object-cover"
+                      />
+                    )}
                     <div className="font-bold truncate">{card.title || `#${i + 1}`}</div>
                     {card.subtitle && (
                       <div className="text-[11px] text-slate-500 truncate">{card.subtitle}</div>

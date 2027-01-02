@@ -142,3 +142,44 @@ test('Events v2 fixes: Home showcase link, 702x220 AI banner, real profile, 1d d
   assert.match(mig, /COALESCE\(e\.ends_at, e\.starts_at \+ interval '2 hours'\) > now\(\)/);
   assert.match(mig, /creator_profile/);
 });
+
+test('Events v3 fixes: no template name pill, typography studio, cohesive strip shelf, full review gallery & fair rotation', () => {
+  const surface = read('src/components/events/EventArtworkSurface.jsx');
+  assert.doesNotMatch(surface, /tpl\.labelAr/);
+  assert.doesNotMatch(surface, /tpl\.labelEn/);
+  assert.match(surface, /font_family/);
+  assert.match(surface, /title_size/);
+  assert.match(surface, /text_color/);
+  assert.match(surface, /hideTopPills/);
+  assert.match(surface, /reserveCloseSpace/);
+
+  const strip = read('src/components/events/EventCardStripShelf.jsx');
+  assert.match(strip, /gap-1\.5/);
+  assert.match(strip, /hideTopPills=\{true\}/);
+
+  const gallery = read('src/components/events/EventReviewAssetsGallery.jsx');
+  assert.match(gallery, /strip_cards/);
+  assert.match(gallery, /cover_image_url/);
+  assert.match(gallery, /guest_avatar_url/);
+  assert.match(gallery, /lightbox/);
+
+  const admin = read('src/pages/admin/AdminCreatorEvents.jsx');
+  assert.match(admin, /EventReviewAssetsGallery/);
+
+  const div = read('src/components/partner/DivisionEventsReviewTab.jsx');
+  assert.match(div, /EventReviewAssetsGallery/);
+
+  const page = read('src/pages/EventsPage.jsx');
+  assert.match(page, /fairRotateEventsByDay/);
+
+  const mig3 = read('supabase/migrations/20270102080000_creator_events_v3_fair_rotation.sql');
+  assert.match(mig3, /DATE_TRUNC\('day', b\.starts_at\) ASC, b\.sort_boost DESC, random\(\)/);
+
+  const localesDir = path.join(ROOT, 'src/locales');
+  const en = JSON.parse(fs.readFileSync(path.join(localesDir, 'en.json'), 'utf8'));
+  const ar = JSON.parse(fs.readFileSync(path.join(localesDir, 'ar.json'), 'utf8'));
+  assert.equal(en.eventsHub.sections.allEvents, 'Featured Events');
+  assert.equal(ar.eventsHub.sections.allEvents, 'فعاليات مختارة');
+  assert.doesNotMatch(en.eventsHub.sections.allEvents, /Cards/i);
+  assert.doesNotMatch(ar.eventsHub.sections.allEvents, /كروت/);
+});

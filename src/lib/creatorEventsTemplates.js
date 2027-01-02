@@ -106,51 +106,107 @@ export const EVENT_LAYOUT_PRESETS = [
   },
 ];
 
+export const EVENT_FONT_OPTIONS = [
+  { id: 'Cairo', labelEn: 'Cairo (Bold Modern)', labelAr: 'القاهرة (عصري عريض)' },
+  { id: 'Tajawal', labelEn: 'Tajawal (Clean)', labelAr: 'تجوال (واضح وأنيق)' },
+  { id: 'Changa', labelEn: 'Changa (Geometric)', labelAr: 'شانجا (هندسي قوي)' },
+  { id: 'Amiri', labelEn: 'Amiri (Classic)', labelAr: 'أميري (كلاسيكي فاخر)' },
+  { id: 'Outfit', labelEn: 'Outfit (Studio)', labelAr: 'Outfit (لاتيني عصري)' },
+];
+
+export const EVENT_TITLE_SIZES = [
+  { id: 'sm', labelEn: 'S', labelAr: 'صغير' },
+  { id: 'md', labelEn: 'M', labelAr: 'وسط' },
+  { id: 'lg', labelEn: 'L', labelAr: 'كبير' },
+];
+
+export const EVENT_TEXT_COLORS = [
+  { hex: '#ffffff', label: 'White' },
+  { hex: '#fde68a', label: 'Gold' },
+  { hex: '#a5f3fc', label: 'Cyan' },
+  { hex: '#fecdd3', label: 'Rose' },
+  { hex: '#0f172a', label: 'Ink' },
+];
+
+export const EVENT_ACCENT_COLORS = [
+  { hex: '#38bdf8', label: 'Sky' },
+  { hex: '#fb7185', label: 'Coral' },
+  { hex: '#fbbf24', label: 'Amber' },
+  { hex: '#a78bfa', label: 'Violet' },
+  { hex: '#34d399', label: 'Emerald' },
+];
+
+export const EVENT_TEXT_POSITIONS = [
+  { id: 'top', labelEn: 'Top', labelAr: 'أعلى' },
+  { id: 'center', labelEn: 'Center', labelAr: 'وسط' },
+  { id: 'bottom', labelEn: 'Bottom', labelAr: 'أسفل' },
+];
+
+const LOCAL_AI_VARIANTS = [
+  { template_id: 'neon_stage', layout_preset: 'spotlight_split', font_family: 'Cairo', title_size: 'lg', text_color: '#ffffff', accent_color: '#38bdf8', headline_align: 'start', text_position: 'center', visual_style: 'spotlight_beams' },
+  { template_id: 'royal_gala', layout_preset: 'center_premiere', font_family: 'Amiri', title_size: 'lg', text_color: '#fde68a', accent_color: '#fbbf24', headline_align: 'center', text_position: 'center', visual_style: 'cinema_frame' },
+  { template_id: 'arena_clash', layout_preset: 'magazine_ribbon', font_family: 'Changa', title_size: 'lg', text_color: '#ffffff', accent_color: '#fb7185', headline_align: 'start', text_position: 'bottom', visual_style: 'geometric_grid' },
+  { template_id: 'golden_premiere', layout_preset: 'spotlight_split', font_family: 'Tajawal', title_size: 'md', text_color: '#fde68a', accent_color: '#fbbf24', headline_align: 'start', text_position: 'center', visual_style: 'cinema_frame' },
+  { template_id: 'velvet_voice', layout_preset: 'host_duet', font_family: 'Cairo', title_size: 'md', text_color: '#a5f3fc', accent_color: '#a78bfa', headline_align: 'start', text_position: 'bottom', visual_style: 'glow_waves' },
+  { template_id: 'clean_editorial', layout_preset: 'magazine_ribbon', font_family: 'Outfit', title_size: 'lg', text_color: '#fecdd3', accent_color: '#34d399', headline_align: 'center', text_position: 'center', visual_style: 'geometric_grid' },
+];
+
 export function buildLocalAiEventDesign(input = {}) {
-  const cat = String(input.event_category || 'voice_room');
+  const seed = Math.max(0, Math.floor(Number(input.variant_seed || 0)));
   const isAr = String(input.event_language || 'en').toLowerCase().startsWith('ar');
-  const hasGuest = Boolean(input.has_guest);
-
-  const template_id =
-    cat === 'live_stream'
-      ? 'neon_stage'
-      : cat === 'video_episode'
-        ? 'golden_premiere'
-        : 'velvet_voice';
-
-  const layout_preset = hasGuest
-    ? 'host_duet'
-    : input.display_format === 'hero_banner'
-      ? 'spotlight_split'
-      : 'center_premiere';
-
-  const accent_color =
-    cat === 'live_stream' ? '#fb7185' : cat === 'video_episode' ? '#fbbf24' : '#38bdf8';
-
-  const badge_text = isAr
-    ? cat === 'live_stream'
-      ? 'سهرة مباشرة'
-      : cat === 'video_episode'
-        ? 'عرض حصري'
-        : 'لقاء صوتي مميز'
-    : cat === 'live_stream'
-      ? 'LIVE SPECIAL'
-      : cat === 'video_episode'
-        ? 'PREMIERE EPISODE'
-        : 'VOICE LOUNGE';
-
+  let pick = LOCAL_AI_VARIANTS[seed % LOCAL_AI_VARIANTS.length];
+  if (input.current_template_id && pick.template_id === input.current_template_id) {
+    pick = LOCAL_AI_VARIANTS[(seed + 1) % LOCAL_AI_VARIANTS.length];
+  }
   return {
-    template_id,
-    layout_preset,
-    accent_color,
-    badge_text,
+    ...pick,
+    layout_preset: input.has_guest && seed % 2 === 1 ? 'host_duet' : pick.layout_preset,
     suggested_subtitle: isAr
-      ? 'انضم الآن وشاركنا أجمل اللحظات'
+      ? 'انضم الآن وشاركنا أجمل اللحظات المباشرة'
       : 'Join live guests, surprises & real-time moments',
-    headline_align: layout_preset === 'center_premiere' ? 'center' : 'start',
-    visual_style: cat === 'video_episode' ? 'cinema_frame' : cat === 'live_stream' ? 'spotlight_beams' : 'glow_waves',
     source: 'heuristic',
   };
+}
+
+/**
+ * Fair same-day rotation:
+ * - live_now events stay at the very front (shuffled among themselves)
+ * - upcoming events are grouped by local calendar day (YYYY-MM-DD ascending)
+ * - within each day bucket, Fisher-Yates shuffle ensures every concurrent
+ *   event gets fair top exposure on every visit or reload.
+ */
+export function fairRotateEventsByDay(items = []) {
+  if (!Array.isArray(items) || items.length <= 1) return Array.isArray(items) ? items : [];
+  const buckets = new Map();
+
+  for (const item of items) {
+    let key = '9999-99-99';
+    if (item?.status === 'live_now') {
+      key = '0000-00-00';
+    } else if (item?.starts_at) {
+      const d = new Date(item.starts_at);
+      if (!Number.isNaN(d.getTime())) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        key = `${y}-${m}-${day}`;
+      }
+    }
+    if (!buckets.has(key)) buckets.set(key, []);
+    buckets.get(key).push(item);
+  }
+
+  const orderedKeys = [...buckets.keys()].sort();
+  const result = [];
+  for (const key of orderedKeys) {
+    const arr = [...buckets.get(key)];
+    for (let i = arr.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    result.push(...arr);
+  }
+  return result;
 }
 
 export const EVENT_TEMPLATES = [

@@ -21,7 +21,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
-import EventArtworkSurface from '@/components/events/EventArtworkSurface';
+import EventReviewAssetsGallery from '@/components/events/EventReviewAssetsGallery';
 import {
   regionalDivisionListAssignedEvents,
   reviewCreatorEvent,
@@ -136,16 +136,9 @@ export default function DivisionEventsReviewTab({ isAr = false, locale = 'en', o
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {events.map((ev) => (
             <div key={ev.id} className="rounded-2xl border border-slate-200 bg-white p-3 space-y-2.5 dark:border-slate-800 dark:bg-slate-950">
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
-                <div className="sm:col-span-5">
-                  <EventArtworkSurface
-                    event={ev}
-                    variant={ev.display_format === 'hero_banner' ? 'hero' : 'card'}
-                    isAr={isAr}
-                    className={ev.display_format === 'hero_banner' ? '!aspect-[16/10]' : '!aspect-[4/5]'}
-                  />
-                </div>
-                <div className="sm:col-span-7 space-y-1.5 min-w-0">
+              <div className="space-y-2.5">
+                <EventReviewAssetsGallery event={ev} isAr={isAr} locale={locale} />
+                <div className="space-y-1.5 min-w-0">
                   <div className="flex flex-wrap items-center gap-1">
                     <Badge variant="outline" className={`text-[10px] ${STATUS_STYLE[ev.status] || ''}`}>
                       {ev.status.replace('_', ' ')}

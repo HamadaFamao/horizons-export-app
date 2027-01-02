@@ -33,7 +33,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
 import { supabase } from '@/lib/supabaseClient';
-import EventArtworkSurface from '@/components/events/EventArtworkSurface';
+import EventReviewAssetsGallery from '@/components/events/EventReviewAssetsGallery';
 import CreateCreatorEventModal from '@/components/events/CreateCreatorEventModal';
 import { EVENT_FORMATS, EVENT_LANGUAGES } from '@/lib/creatorEventsTemplates';
 import {
@@ -433,17 +433,10 @@ export default function AdminCreatorEvents() {
               {data.events.map((ev) => (
                 <Card key={ev.id} className="overflow-hidden dark:bg-slate-900 dark:border-slate-800">
                   <CardContent className="p-3 sm:p-4 space-y-3">
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
-                      <div className="sm:col-span-5">
-                        <EventArtworkSurface
-                          event={ev}
-                          variant={ev.display_format === 'hero_banner' ? 'hero' : 'card'}
-                          isAr={isAr}
-                          className={ev.display_format === 'hero_banner' ? '!aspect-[16/10]' : '!aspect-[4/5]'}
-                        />
-                      </div>
+                    <div className="space-y-3">
+                      <EventReviewAssetsGallery event={ev} isAr={isAr} locale={locale} />
 
-                      <div className="sm:col-span-7 flex flex-col gap-2 min-w-0">
+                      <div className="flex flex-col gap-2 min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <Badge variant="outline" className={`text-[10px] ${STATUS_BADGES[ev.status] || ''}`}>
                             {ev.status.replace('_', ' ')}
