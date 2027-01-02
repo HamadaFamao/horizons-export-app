@@ -101,3 +101,10 @@ test('all 21 locale JSON files include eventsHub, header.events & admin nav crea
     assert.ok(json?.s4?.admin?.layout?.nav?.creatorEvents, `${file} missing s4.admin.layout.nav.creatorEvents`);
   }
 });
+
+test('CreateCreatorEventModal loads async getAllCountries safely without useMemo crash', () => {
+  const modal = read('src/components/events/CreateCreatorEventModal.jsx');
+  assert.doesNotMatch(modal, /useMemo\(\(\) => getAllCountries/);
+  assert.match(modal, /getAllCountries\(\)[\s\S]*\.then\(/);
+  assert.match(modal, /Array\.isArray\(list\)/);
+});

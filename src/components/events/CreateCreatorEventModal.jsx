@@ -80,7 +80,23 @@ export default function CreateCreatorEventModal({
   const { toast } = useToast();
   const fileInputRef = useRef(null);
   const guestInputRef = useRef(null);
-  const countries = useMemo(() => getAllCountries(), []);
+  const [countries, setCountries] = useState([]);
+
+  useEffect(() => {
+    let alive = true;
+    getAllCountries()
+      .then((list) => {
+        if (alive && Array.isArray(list)) setCountries(list);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const safePasses = Array.isArray(availablePasses) ? availablePasses : [];
+  const safeRooms = Array.isArray(myRooms) ? myRooms : [];
+  const safePosts = Array.isArray(myPosts) ? myPosts : [];
 
   const [selectedPassId, setSelectedPassId] = useState(initialPassId || '');
   const [displayFormat, setDisplayFormat] = useState('card');
@@ -454,7 +470,7 @@ export default function CreateCreatorEventModal({
                   >
                     {isAr ? 'الدفع بالعملات' : 'Pay with Coins'}
                   </button>
-                  {availablePasses.map((pass) => (
+                  {safePasses.map((pass) => (
                     <button
                       key={pass.id}
                       type="button"
@@ -858,7 +874,7 @@ export default function CreateCreatorEventModal({
                   <option value="">{isAr ? 'عالمي / تلقائي' : 'Global / Auto'}</option>
                   {countries.map((c) => (
                     <option key={c.code} value={c.code}>
-                      {c.name} ({c.code})
+                      {isAr && c.nameAr ? c.nameAr : c.name} ({c.code})
                     </option>
                   ))}
                 </select>
@@ -891,7 +907,7 @@ export default function CreateCreatorEventModal({
                     className="h-10 w-full rounded-md border border-slate-300 bg-white px-2.5 text-xs dark:border-slate-700 dark:bg-slate-950"
                   >
                     <option value="">{isAr ? '-- اختر غرفة --' : '-- Choose room --'}</option>
-                    {myRooms.map((r) => (
+                    {safeRooms.map((r) => (
                       <option key={r.id} value={r.id}>
                         {r.title} {r.public_room_id ? `(#${r.public_room_id})` : ''}
                       </option>
@@ -909,7 +925,7 @@ export default function CreateCreatorEventModal({
                     className="h-10 w-full rounded-md border border-slate-300 bg-white px-2.5 text-xs dark:border-slate-700 dark:bg-slate-950"
                   >
                     <option value="">{isAr ? '-- اختر منشوراً --' : '-- Choose post --'}</option>
-                    {myPosts.map((po) => (
+                    {safePosts.map((po) => (
                       <option key={po.id} value={po.id}>
                         #{po.id} {po.caption ? `- ${po.caption}` : ''}
                       </option>
