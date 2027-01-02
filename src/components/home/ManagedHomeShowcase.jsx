@@ -12,7 +12,7 @@ import {
   CalendarDays,
   Clapperboard,
   Trophy,
-  Gift,
+  Crown,
   HeartHandshake,
   ArrowUpRight,
   Compass,
@@ -32,7 +32,7 @@ const icons = {
   events: CalendarDays,
   studio: Clapperboard,
   championships: Trophy,
-  rewards: Gift,
+  rewards: Crown,
   families: HeartHandshake,
   business: Building2,
   ads: Megaphone,
@@ -95,28 +95,44 @@ export function HomeShowcaseView({
               ? '/championships'
               : item.key === 'events'
                 ? '/events'
-                : item.key === 'games' && (!rawDest || rawDest === '/rooms')
-                  ? '/games'
-                  : homeLiveDestination(item, rawDest, qaLive);
+                : item.key === 'rewards'
+                  ? '/live-leaderboard'
+                  : item.key === 'games' && (!rawDest || rawDest === '/rooms')
+                    ? '/games'
+                    : homeLiveDestination(item, rawDest, qaLive);
           const photo = Boolean(item.image_url);
           const cta =
             item.key === 'live'
               ? isAr
                 ? 'البث والاستوديوهات'
                 : 'Live & Studios'
-              : visualText(item, 'cta', isAr);
+              : item.key === 'rewards'
+                ? t('liveLeaderboard.showcaseCta', {
+                    defaultValue: isAr ? 'المتصدرون' : 'Live Leaders',
+                  })
+                : visualText(item, 'cta', isAr);
           const itemTitle =
             item.key === 'live'
               ? isAr
                 ? 'البث والاستوديوهات'
                 : 'Live & Studios'
-              : visualText(item, 'title', isAr);
+              : item.key === 'rewards'
+                ? t('liveLeaderboard.showcaseTitle', {
+                    defaultValue: isAr ? 'متصدرو البث' : 'Live Leaders',
+                  })
+                : visualText(item, 'title', isAr);
           const itemDescription =
             item.key === 'live'
               ? isAr
                 ? 'البث المباشر، البودكاست، الألعاب وصناعة المحتوى في مكان واحد.'
                 : 'Live streams, Podcast studio, Gaming, Audio & Creator tools.'
-              : visualText(item, 'description', isAr);
+              : item.key === 'rewards'
+                ? t('liveLeaderboard.showcaseDescription', {
+                    defaultValue: isAr
+                      ? 'نجوم البث المباشر، أبطال PK وكبار الداعمين.'
+                      : 'Top live hosts, PK champions & top supporters.',
+                  })
+                : visualText(item, 'description', isAr);
 
           const props = {
             'data-visual-id': item.id,

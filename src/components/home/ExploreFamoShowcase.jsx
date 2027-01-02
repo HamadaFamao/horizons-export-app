@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Flame, Gamepad2, Mic, Radio, CalendarDays, Trophy, Gift, HeartHandshake, ArrowUpRight, ChevronDown } from 'lucide-react';
+import { Flame, Gamepad2, Mic, Radio, CalendarDays, Trophy, Crown, HeartHandshake, ArrowUpRight, ChevronDown } from 'lucide-react';
 
 const districts = [
   {id:'crush',icon:Flame,title:'Famo Crush',arTitle:'نبض فامو',category:'Private dating game',arCategory:'تعارف بهوية مستقلة',copy:'Playful matching with 100% privacy.',arCopy:'تعارف ممتع بهوية مستقلة وسرية تامة.',photo:'crush',accent:'#ffb8cc'},
@@ -9,12 +9,12 @@ const districts = [
   {id:'live',icon:Radio,title:'Live & Studios',arTitle:'البث والاستوديوهات',category:'Live & Creator Studio',arCategory:'بث واستوديوهات',copy:'Live streams, Podcast studio, Gaming & Creator tools.',arCopy:'البث المباشر، البودكاست، الألعاب وصناعة المحتوى في مكان واحد.',photo:'live',accent:'#ffc1dc'},
   {id:'events',icon:CalendarDays,title:'Events',arTitle:'فعاليات',category:'Community',arCategory:'لمة وحكايات',copy:'Something to look forward to, together.',arCopy:'حاجة حلوة تستنوها سوا.',photo:'music',accent:'#ffdeb7'},
   {id:'championships',icon:Trophy,title:'Championships',arTitle:'بطولات',category:'Competition',arCategory:'روح المنافسة',copy:'Make memories with your team.',arCopy:'لحظات تفتكرها مع فريقك.',photo:'competitions',accent:'#f8dfa2'},
-  {id:'rewards',icon:Gift,title:'Rewards',arTitle:'مكافآت',category:'Celebrate',arCategory:'فرحة تستاهلها',copy:'Little reasons to celebrate.',arCopy:'أسباب صغيرة للفرحة.',photo:'showcase-rewards',accent:'#c8eddf'},
+  {id:'rewards',icon:Crown,title:'Live Leaders',arTitle:'متصدرو البث',category:'Live rankings',arCategory:'لوحة الشرف',copy:'Top live hosts, PK champions & top supporters.',arCopy:'نجوم البث المباشر، أبطال PK وكبار الداعمين.',photo:'showcase-rewards',accent:'#f7d98e'},
   {id:'families',icon:HeartHandshake,title:'Families',arTitle:'عائلات',category:'Belonging',arCategory:'ناسك ومكانك',copy:'A place to feel you belong.',arCopy:'مكان تحس إنه مكانك.',photo:'daily',accent:'#f2c9b6'},
 ];
 
 // Keep existing destinations and preview disclosures; photography is illustrative.
-const destinations = { crush:'/crush', live:'/live', rooms:'/rooms', games:'/rooms', families:'/families', events:'/events' };
+const destinations = { crush:'/crush', live:'/live', rooms:'/rooms', games:'/rooms', families:'/families', events:'/events', rewards:'/live-leaderboard' };
 function CardContent({district,arabic,available}) {
   const {icon:Icon,title,arTitle,category,arCategory,copy,arCopy,photo}=district;
   return <>

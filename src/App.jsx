@@ -114,6 +114,7 @@ const ContactUs = lazy(() => import('@/pages/ContactUs'));
 const SupportCenterPage = lazy(() => import('@/pages/SupportCenterPage'));
 const FamiliesDirectoryPage = lazy(() => import('@/pages/FamiliesDirectoryPage'));
 const EventsPage = lazy(() => import('@/pages/EventsPage'));
+const LiveLeaderboardPage = lazy(() => import('@/pages/LiveLeaderboardPage'));
 const AdminCreatorEvents = lazy(() => import('@/pages/admin/AdminCreatorEvents'));
 const PrivacyPolicy = lazy(() => import('@/pages/PrivacyPolicy'));
 const DataDeletionPage = lazy(() => import('@/pages/DataDeletionPage'));
@@ -817,6 +818,7 @@ function AppContent() {
                 }
               />
               <Route path="/events" element={<EventsPage />} />
+              <Route path="/live-leaderboard" element={<LiveLeaderboardPage />} />
               <Route
                 path="/support"
                 element={
