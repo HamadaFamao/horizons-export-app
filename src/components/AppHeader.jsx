@@ -27,6 +27,7 @@ import {
   PlusSquare,
   Clapperboard,
   Trophy,
+  CalendarDays,
   Search,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -230,6 +231,7 @@ const AppHeader = ({ onOpenSearch } = {}) => {
   const navLinks = [
     { name: t('s1.header.home'), href: '/', icon: Home },
     { name: t('s1.header.rooms'), href: '/rooms', icon: Mic },
+    { name: t('s1.header.events', { defaultValue: 'Events' }), href: '/events', icon: CalendarDays },
     { name: t('s1.header.championships'), href: '/championships', icon: Trophy },
     { name: t('s1.header.crush'), href: '/crush', icon: Flame, badge: crushBadge },
     { name: t('s1.header.messages'), href: '/messages', icon: Mail, badge: totalUnread },
@@ -387,6 +389,10 @@ const AppHeader = ({ onOpenSearch } = {}) => {
                     <DropdownMenuItem onClick={() => navigate('/championships')} className="cursor-pointer">
                       <Trophy className="me-2 h-4 w-4 text-amber-500" />
                       <span>{t('s1.header.championships')}</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate('/events')} className="cursor-pointer">
+                      <CalendarDays className="me-2 h-4 w-4 text-fuchsia-500" />
+                      <span>{t('s1.header.events', { defaultValue: 'Events' })}</span>
                     </DropdownMenuItem>
 
                     <DropdownMenuItem onClick={() => navigate('/profile')} className="cursor-pointer">

@@ -1,0 +1,715 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Helmet } from 'react-helmet';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import {
+  Bell,
+  CalendarDays,
+  Clock,
+  Film,
+  Gift,
+  Loader2,
+  Mic,
+  Plus,
+  Radio,
+  RefreshCw,
+  Search,
+  Sparkles,
+  Trash2,
+  Zap,
+} from 'lucide-react';
+import AppHeader from '@/components/AppHeader';
+import LiveSchedulesSection from '@/components/broadcast/LiveSchedulesSection';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { useToast } from '@/components/ui/use-toast';
+import { useAuth } from '@/contexts/AuthContext';
+import {
+  creatorCancelPendingEvent,
+  creatorMarkEventLive,
+  getCreatorEventsPublicFeed,
+  getMyCreatorEventsStudio,
+  toggleCreatorEventReminder,
+} from '@/lib/creatorEventsService';
+import EventHeroCarousel from '@/components/events/EventHeroCarousel';
+import EventCardStripShelf from '@/components/events/EventCardStripShelf';
+import EventCard from '@/components/events/EventCard';
+import EventDetailModal from '@/components/events/EventDetailModal';
+import CreateCreatorEventModal from '@/components/events/CreateCreatorEventModal';
+
+const STATUS_BADGE = {
+  pending_review: 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200',
+  approved: 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300',
+  live_now: 'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300',
+  rejected: 'border-red-300 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/50 dark:text-red-300',
+  cancelled: 'border-slate-300 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
+};
+
+export default function EventsPage() {
+  const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { user } = useAuth();
+  const { toast } = useToast();
+
+  const locale = i18n.resolvedLanguage || i18n.language || 'en';
+  const isAr = String(locale).toLowerCase().startsWith('ar');
+  const dir = i18n.dir() || (isAr ? 'rtl' : 'ltr');
+
+  const [category, setCategory] = useState('all');
+  const [onlyReminded, setOnlyReminded] = useState(false);
+  const [searchInput, setSearchInput] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [feed, setFeed] = useState({
+    hero_banners: [],
+    card_strips: [],
+    event_cards: [],
+    happening_soon: [],
+    counts: {},
+    settings: null,
+  });
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [busyRemindId, setBusyRemindId] = useState(null);
+
+  const [studioData, setStudioData] = useState({
+    settings: null,
+    coin_balance: 0,
+    available_passes: [],
+    my_events: [],
+    my_rooms: [],
+    my_posts: [],
+  });
+  const [createOpen, setCreateOpen] = useState(false);
+  const [myEventsOpen, setMyEventsOpen] = useState(false);
+  const [detailEvent, setDetailEvent] = useState(null);
+  const [busyActionId, setBusyActionId] = useState(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchInput.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  useEffect(() => {
+    const tick = setInterval(() => setNowMs(Date.now()), 30000);
+    return () => clearInterval(tick);
+  }, []);
+
+  const loadFeed = useCallback(
+    async (isRefresh = false) => {
+      if (isRefresh) setRefreshing(true);
+      else setLoading(true);
+      try {
+        const res = await getCreatorEventsPublicFeed({
+          category,
+          onlyReminded,
+          search: debouncedSearch,
+        });
+        setFeed({
+          hero_banners: res?.hero_banners || [],
+          card_strips: res?.card_strips || [],
+          event_cards: res?.event_cards || [],
+          happening_soon: res?.happening_soon || [],
+          counts: res?.counts || {},
+          settings: res?.settings || null,
+        });
+      } catch {
+        // Keep page graceful
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [category, onlyReminded, debouncedSearch]
+  );
+
+  const loadStudio = useCallback(async () => {
+    if (!user?.id) {
+      setStudioData({
+        settings: null,
+        coin_balance: 0,
+        available_passes: [],
+        my_events: [],
+        my_rooms: [],
+        my_posts: [],
+      });
+      return;
+    }
+    try {
+      const res = await getMyCreatorEventsStudio();
+      setStudioData({
+        settings: res?.settings || null,
+        coin_balance: Number(res?.coin_balance || 0),
+        available_passes: res?.available_passes || [],
+        my_events: res?.my_events || [],
+        my_rooms: res?.my_rooms || [],
+        my_posts: res?.my_posts || [],
+      });
+    } catch {
+      // Non-blocking
+    }
+  }, [user?.id]);
+
+  useEffect(() => {
+    void loadFeed(false);
+  }, [loadFeed]);
+
+  useEffect(() => {
+    void loadStudio();
+  }, [loadStudio]);
+
+  // Deep-link ?event=<id>
+  const allPublicEvents = useMemo(
+    () => [...feed.hero_banners, ...feed.card_strips, ...feed.event_cards],
+    [feed]
+  );
+
+  useEffect(() => {
+    const deepId = searchParams.get('event');
+    if (deepId && allPublicEvents.length > 0 && !detailEvent) {
+      const found = allPublicEvents.find((e) => e.id === deepId);
+      if (found) setDetailEvent(found);
+    }
+  }, [searchParams, allPublicEvents, detailEvent]);
+
+  const handleOpenCreate = () => {
+    if (!user) {
+      toast({ title: isAr ? 'سجّل الدخول أولاً لإنشاء فعالية' : 'Sign in first to create an event' });
+      navigate('/auth');
+      return;
+    }
+    setCreateOpen(true);
+  };
+
+  const handleToggleRemind = async (ev) => {
+    if (!user) {
+      toast({ title: isAr ? 'سجّل الدخول لتفعيل التذكير' : 'Sign in to enable reminders' });
+      navigate('/auth');
+      return;
+    }
+    if (!ev?.id || busyRemindId) return;
+    setBusyRemindId(ev.id);
+    try {
+      const res = await toggleCreatorEventReminder(ev.id);
+      const patch = (item) =>
+        item.id === ev.id
+          ? {
+              ...item,
+              is_reminded: Boolean(res?.reminded),
+              reminder_count: Number(res?.reminder_count ?? item.reminder_count ?? 0),
+            }
+          : item;
+      setFeed((prev) => ({
+        ...prev,
+        hero_banners: prev.hero_banners.map(patch),
+        card_strips: prev.card_strips.map(patch),
+        event_cards: prev.event_cards.map(patch),
+        happening_soon: prev.happening_soon.map(patch),
+      }));
+      if (detailEvent?.id === ev.id) {
+        setDetailEvent((prev) => (prev ? patch(prev) : null));
+      }
+      toast({
+        title: res?.reminded
+          ? isAr ? 'تم تفعيل التذكير!' : 'Reminder enabled!'
+          : isAr ? 'تم إلغاء التذكير' : 'Reminder removed',
+      });
+    } catch (err) {
+      toast({ variant: 'destructive', title: err.message });
+    } finally {
+      setBusyRemindId(null);
+    }
+  };
+
+  const handleShare = async (ev) => {
+    const shareUrl = `${window.location.origin}/events?event=${ev.id}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: ev.title, url: shareUrl });
+        return;
+      }
+    } catch {
+      // Fallback to clipboard
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast({ title: isAr ? 'تم نسخ رابط الفعالية' : 'Event link copied' });
+    } catch {
+      toast({ title: shareUrl });
+    }
+  };
+
+  const handleGoLive = async (ev) => {
+    setBusyActionId(ev.id);
+    try {
+      const res = await creatorMarkEventLive(ev.id);
+      toast({
+        title: isAr ? 'فعاليتك الآن مباشر!' : 'Your event is LIVE now!',
+        description: isAr
+          ? `تم إشعار ${res?.notified_count || 0} من المهتمين.`
+          : `Notified ${res?.notified_count || 0} reminded users.`,
+      });
+      await Promise.all([loadStudio(), loadFeed(true)]);
+    } catch (err) {
+      toast({ variant: 'destructive', title: err.message });
+    } finally {
+      setBusyActionId(null);
+    }
+  };
+
+  const handleCancelPending = async (ev) => {
+    setBusyActionId(ev.id);
+    try {
+      const res = await creatorCancelPendingEvent(ev.id);
+      toast({
+        title: isAr ? 'تم إلغاء الطلب' : 'Pending event cancelled',
+        description:
+          Number(res?.refunded_coins || 0) > 0
+            ? isAr
+              ? `تم استرداد ${res.refunded_coins} عملة لمحفظتك.`
+              : `${res.refunded_coins} Coins refunded to your wallet.`
+            : undefined,
+      });
+      await Promise.all([loadStudio(), loadFeed(true)]);
+    } catch (err) {
+      toast({ variant: 'destructive', title: err.message });
+    } finally {
+      setBusyActionId(null);
+    }
+  };
+
+  const handleCloseDetail = (open) => {
+    if (!open) {
+      setDetailEvent(null);
+      if (searchParams.get('event')) {
+        const next = new URLSearchParams(searchParams);
+        next.delete('event');
+        setSearchParams(next, { replace: true });
+      }
+    }
+  };
+
+  // Strict public filter tabs: NO admin-gifted tab!
+  const filterTabs = [
+    { id: 'all', label: t('eventsHub.filters.all', { defaultValue: 'All' }), icon: Sparkles, count: feed.counts?.all },
+    { id: 'voice_room', label: t('eventsHub.filters.voiceRooms', { defaultValue: 'Voice Rooms' }), icon: Mic, count: feed.counts?.voice_room },
+    { id: 'live_stream', label: t('eventsHub.filters.liveStreams', { defaultValue: 'Live Streams' }), icon: Radio, count: feed.counts?.live_stream },
+    { id: 'video_episode', label: t('eventsHub.filters.videoEpisodes', { defaultValue: 'Video Episodes' }), icon: Film, count: feed.counts?.video_episode },
+    { id: 'starting_soon', label: t('eventsHub.filters.startingSoon', { defaultValue: 'Starting Soon' }), icon: Clock, count: feed.counts?.starting_soon },
+  ];
+
+  const hasAnyShowcase =
+    feed.hero_banners.length > 0 || feed.card_strips.length > 0 || feed.event_cards.length > 0;
+
+  return (
+    <>
+      <Helmet>
+        <title>{isAr ? 'الفعاليات | فامو' : 'Events | FAMO'}</title>
+      </Helmet>
+      <AppHeader />
+
+      <main
+        dir={dir}
+        className="min-h-[100dvh] bg-gradient-to-b from-slate-50 via-white to-slate-100 pb-20 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900"
+      >
+        <div className="mx-auto max-w-6xl space-y-6 px-3 py-4 sm:px-6 sm:py-6">
+          {/* Masthead */}
+          <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                <CalendarDays className="w-3.5 h-3.5" />
+                <span>{t('eventsHub.eyebrow', { defaultValue: 'FAMO Live Stage' })}</span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                {t('eventsHub.title', { defaultValue: 'Upcoming Events' })}
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                {t('eventsHub.subtitle', {
+                  defaultValue: 'Featured voice rooms, live shows, and video premieres curated for the community.',
+                })}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {user && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setMyEventsOpen(true)}
+                  className="rounded-full gap-1.5 text-xs font-bold"
+                >
+                  <CalendarDays className="w-3.5 h-3.5" />
+                  <span>{t('eventsHub.myEvents', { defaultValue: 'My Events' })}</span>
+                  {studioData.my_events.length > 0 && (
+                    <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">
+                      {studioData.my_events.length}
+                    </Badge>
+                  )}
+                </Button>
+              )}
+
+              <Button
+                type="button"
+                size="sm"
+                onClick={handleOpenCreate}
+                className="rounded-full bg-gradient-to-r from-indigo-600 via-fuchsia-600 to-amber-500 text-white hover:opacity-95 text-xs font-extrabold gap-1.5 shadow-md"
+              >
+                <Plus className="w-4 h-4" />
+                <span>{t('eventsHub.createEvent', { defaultValue: 'Create Event' })}</span>
+                {studioData.available_passes.length > 0 && (
+                  <span className="ms-0.5 inline-flex items-center gap-0.5 rounded-full bg-white/25 px-1.5 py-0.5 text-[10px]">
+                    <Gift className="w-3 h-3" />
+                    {studioData.available_passes.length}
+                  </span>
+                )}
+              </Button>
+
+              <Button
+                type="button"
+                size="icon"
+                variant="outline"
+                onClick={() => void Promise.all([loadFeed(true), loadStudio()])}
+                disabled={refreshing}
+                className="h-8 w-8 rounded-full"
+                aria-label={isAr ? 'تحديث' : 'Refresh'}
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+              </Button>
+            </div>
+          </header>
+
+          {/* Section 1: Hero Wide Banner Carousel */}
+          <EventHeroCarousel
+            items={feed.hero_banners}
+            isAr={isAr}
+            locale={locale}
+            nowMs={nowMs}
+            busyRemindId={busyRemindId}
+            onToggleRemind={handleToggleRemind}
+            onOpenDetail={setDetailEvent}
+            onShare={handleShare}
+            onOpenCreate={handleOpenCreate}
+          />
+
+          {/* Section 2: Smart Filter Pills + Search */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {filterTabs.map((tab) => {
+                const Icon = tab.icon;
+                const active = !onlyReminded && category === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      setOnlyReminded(false);
+                      setCategory(tab.id);
+                    }}
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-all ${
+                      active
+                        ? 'border-slate-900 bg-slate-900 text-white shadow-sm dark:border-white dark:bg-white dark:text-slate-950'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{tab.label}</span>
+                    {Number(tab.count || 0) > 0 && (
+                      <span className="opacity-70 text-[10px]">({tab.count})</span>
+                    )}
+                  </button>
+                );
+              })}
+
+              {user && (
+                <button
+                  type="button"
+                  onClick={() => setOnlyReminded((v) => !v)}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-all ${
+                    onlyReminded
+                      ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+                  }`}
+                >
+                  <Bell className="w-3.5 h-3.5" />
+                  <span>{t('eventsHub.filters.myReminders', { defaultValue: 'My Reminders' })}</span>
+                </button>
+              )}
+            </div>
+
+            <div className="relative w-full sm:w-64 shrink-0">
+              <Search className="pointer-events-none absolute top-1/2 start-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <Input
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder={t('eventsHub.searchPlaceholder', { defaultValue: 'Search events or creators...' })}
+                className="h-9 rounded-full ps-9 text-xs bg-white dark:bg-slate-900"
+              />
+            </div>
+          </div>
+
+          {loading ? (
+            <div className="flex min-h-[180px] items-center justify-center">
+              <Loader2 className="h-7 w-7 animate-spin text-indigo-500" />
+            </div>
+          ) : (
+            <>
+              {/* Section 3: Happening Soon Strip */}
+              {feed.happening_soon.length > 0 && category === 'all' && !onlyReminded && (
+                <section className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Zap className="w-4 h-4 text-rose-500" />
+                    <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
+                      {t('eventsHub.sections.happeningSoon', { defaultValue: 'Happening Soon' })}
+                    </h2>
+                  </div>
+                  <div className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    {feed.happening_soon.map((ev) => (
+                      <div key={`soon-${ev.id}`} className="w-[180px] sm:w-[210px] shrink-0 snap-start">
+                        <EventCard
+                          event={ev}
+                          isAr={isAr}
+                          locale={locale}
+                          nowMs={nowMs}
+                          busyRemindId={busyRemindId}
+                          onToggleRemind={handleToggleRemind}
+                          onOpenDetail={setDetailEvent}
+                          onShare={handleShare}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* Section 4: Interactive Card Strips */}
+              {feed.card_strips.length > 0 && (
+                <div className="space-y-4">
+                  {feed.card_strips.map((strip) => (
+                    <EventCardStripShelf
+                      key={strip.id}
+                      event={strip}
+                      isAr={isAr}
+                      nowMs={nowMs}
+                      busyRemindId={busyRemindId}
+                      onToggleRemind={handleToggleRemind}
+                      onOpenDetail={setDetailEvent}
+                      onShare={handleShare}
+                    />
+                  ))}
+                </div>
+              )}
+
+              {/* Section 5: Interactive Event Cards Grid */}
+              {feed.event_cards.length > 0 && (
+                <section className="space-y-3">
+                  <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
+                    {t('eventsHub.sections.allEvents', { defaultValue: 'Featured Event Cards' })}
+                  </h2>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                    {feed.event_cards.map((ev) => (
+                      <EventCard
+                        key={ev.id}
+                        event={ev}
+                        isAr={isAr}
+                        locale={locale}
+                        nowMs={nowMs}
+                        busyRemindId={busyRemindId}
+                        onToggleRemind={handleToggleRemind}
+                        onOpenDetail={setDetailEvent}
+                        onShare={handleShare}
+                      />
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {!hasAnyShowcase && (
+                <div className="rounded-3xl border border-dashed border-slate-300 bg-white/70 p-8 text-center dark:border-slate-800 dark:bg-slate-900/50">
+                  <Sparkles className="mx-auto mb-2 h-8 w-8 text-amber-500/80" />
+                  <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                    {t('eventsHub.empty.title', { defaultValue: 'No featured events match right now' })}
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    {t('eventsHub.empty.subtitle', {
+                      defaultValue: 'Be the first creator to spotlight your upcoming voice room, live show, or video episode.',
+                    })}
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={handleOpenCreate}
+                    className="mt-4 rounded-full bg-indigo-600 text-white hover:bg-indigo-500 gap-1.5"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{t('eventsHub.createEvent', { defaultValue: 'Create Event' })}</span>
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* Section 6: Free Upcoming Scheduled Lives Strip */}
+          <section className="rounded-3xl border border-slate-200 bg-white/90 p-3 sm:p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
+            <div className="mb-2 flex items-center justify-between px-1">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                <Radio className="w-3 h-3 text-rose-500" />
+                <span>{t('eventsHub.sections.freeScheduledLives', { defaultValue: 'Free Upcoming Scheduled Lives' })}</span>
+              </span>
+            </div>
+            <LiveSchedulesSection user={user} />
+          </section>
+        </div>
+      </main>
+
+      {/* Create Event Modal */}
+      <CreateCreatorEventModal
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        isAr={isAr}
+        settings={studioData.settings || feed.settings}
+        coinBalance={studioData.coin_balance}
+        availablePasses={studioData.available_passes}
+        myRooms={studioData.my_rooms}
+        myPosts={studioData.my_posts}
+        onSuccess={() => {
+          void Promise.all([loadStudio(), loadFeed(true)]);
+        }}
+      />
+
+      {/* Event Detail Modal */}
+      <EventDetailModal
+        event={detailEvent}
+        open={Boolean(detailEvent)}
+        onOpenChange={handleCloseDetail}
+        isAr={isAr}
+        locale={locale}
+        nowMs={nowMs}
+        busyRemindId={busyRemindId}
+        onToggleRemind={handleToggleRemind}
+        onShare={handleShare}
+      />
+
+      {/* Creator's Own Events & Status Modal */}
+      <Dialog open={myEventsOpen} onOpenChange={setMyEventsOpen}>
+        <DialogContent
+          dir={dir}
+          className="max-w-2xl max-h-[88dvh] overflow-y-auto dark:bg-slate-900 dark:border-slate-800"
+        >
+          <DialogHeader className="text-start">
+            <DialogTitle className="flex items-center gap-2 text-base font-extrabold">
+              <CalendarDays className="w-4 h-4 text-indigo-500" />
+              <span>{t('eventsHub.myEvents', { defaultValue: 'My Events' })}</span>
+            </DialogTitle>
+          </DialogHeader>
+
+          {studioData.available_passes.length > 0 && (
+            <div className="rounded-xl border border-emerald-300 bg-emerald-50/80 p-3 text-xs dark:border-emerald-800 dark:bg-emerald-950/30">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-bold text-emerald-800 dark:text-emerald-200">
+                  <Gift className="w-4 h-4" />
+                  {isAr
+                    ? `لديك ${studioData.available_passes.length} قسيمة فعالية مهداة من الإدارة`
+                    : `You have ${studioData.available_passes.length} complimentary admin pass(es)`}
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    setMyEventsOpen(false);
+                    setCreateOpen(true);
+                  }}
+                  className="h-7 rounded-full bg-emerald-600 text-white text-[11px]"
+                >
+                  {isAr ? 'استخدمها الآن' : 'Use Now'}
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {studioData.my_events.length === 0 ? (
+            <p className="py-8 text-center text-xs text-slate-500">
+              {isAr ? 'لم تقم بإنشاء أي فعاليات بعد.' : 'You have not created any events yet.'}
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {studioData.my_events.map((ev) => (
+                <div
+                  key={ev.id}
+                  className="rounded-2xl border border-slate-200 bg-white p-3 space-y-2 dark:border-slate-800 dark:bg-slate-950"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold truncate">{ev.title}</div>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+                        <span>{ev.display_format.replace('_', ' ')}</span>
+                        <span>· {ev.duration_days}d</span>
+                        <span>· {new Date(ev.starts_at).toLocaleString(locale, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+                        {ev.assigned_division_name && <span>· {ev.assigned_division_name}</span>}
+                      </div>
+                    </div>
+                    <Badge variant="outline" className={`text-[10px] ${STATUS_BADGE[ev.status] || ''}`}>
+                      {ev.status.replace('_', ' ')}
+                    </Badge>
+                  </div>
+
+                  {ev.review_note && (
+                    <div className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11px] text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                      <strong>{isAr ? 'ملاحظة المراجع:' : 'Reviewer note:'}</strong> {ev.review_note}
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <span className="text-[11px] text-slate-500">
+                      {ev.funding_source === 'admin_gift'
+                        ? isAr ? 'قسيمة مجانية' : 'Complimentary pass'
+                        : `${Number(ev.total_cost_coins || 0).toLocaleString()} Coins (${ev.escrow_status})`}
+                      {' · '}
+                      {Number(ev.reminder_count || 0)} {isAr ? 'مهتم' : 'reminded'}
+                    </span>
+
+                    <div className="flex items-center gap-1.5">
+                      {ev.status === 'pending_review' && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={busyActionId === ev.id}
+                          onClick={() => void handleCancelPending(ev)}
+                          className="h-7 text-[11px] text-rose-600 border-rose-200 hover:bg-rose-50 gap-1"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          <span>{isAr ? 'إلغاء واسترداد' : 'Cancel & Refund'}</span>
+                        </Button>
+                      )}
+                      {ev.status === 'approved' && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={busyActionId === ev.id}
+                          onClick={() => void handleGoLive(ev)}
+                          className="h-7 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold gap-1"
+                        >
+                          <Radio className="w-3 h-3" />
+                          <span>{isAr ? 'انطلقت الآن!' : 'Go Live Now!'}</span>
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

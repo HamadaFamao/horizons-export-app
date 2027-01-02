@@ -2367,7 +2367,8 @@
       "settings": "Ajustes",
       "store": "Tienda",
       "crush": "Famo Crush",
-      "championships": "Torneos"
+      "championships": "Torneos",
+      "events": "Eventos"
     },
     "invite_room": {
       "chat_message": "Únete a mí en mi sala de Famo: {{url}}",
@@ -10157,7 +10158,8 @@
           "seedData": "Datos iniciales",
           "settings": "Ajustes",
           "games": "Games Arcade & Rewards",
-          "projectNotes": "Notas y Tareas del Proyecto"
+          "projectNotes": "Notas y Tareas del Proyecto",
+          "creatorEvents": "Eventos para creadores"
         }
       },
       "overview": {
@@ -14206,6 +14208,31 @@
         "ctaTitle": "Lidera la expansión de FAMO en tu territorio",
         "ctaSubtitle": "Comuníquese con FAMO HQ para discutir la asignación de territorio y recibir su oferta de asociación regional personalizada."
       }
+    }
+  },
+  "eventsHub": {
+    "eyebrow": "Escenario en vivo FAMO",
+    "title": "Próximos eventos",
+    "subtitle": "Salas de voz destacadas, shows en vivo y estrenos de videos seleccionados para la comunidad.",
+    "createEvent": "Crear evento",
+    "myEvents": "Mis Eventos",
+    "searchPlaceholder": "Buscar eventos o creadores...",
+    "filters": {
+      "all": "Todos",
+      "voiceRooms": "Salas de voz",
+      "liveStreams": "Transmisiones en vivo",
+      "videoEpisodes": "Episodios de vídeo",
+      "startingSoon": "Empezando pronto",
+      "myReminders": "Mis recordatorios"
+    },
+    "sections": {
+      "happeningSoon": "Sucederá pronto",
+      "allEvents": "Tarjetas de eventos destacadas",
+      "freeScheduledLives": "Próximas vidas programadas gratis"
+    },
+    "empty": {
+      "title": "Ningún evento destacado coincide en este momento",
+      "subtitle": "Sé el primer creador en destacar tu próxima sala de voz, programa en vivo o episodio de video."
     }
   }
 }

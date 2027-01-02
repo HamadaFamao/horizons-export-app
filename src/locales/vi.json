@@ -2367,7 +2367,8 @@
       "settings": "Cài đặt",
       "store": "Cửa hàng",
       "crush": "Famo Crush",
-      "championships": "Giải đấu"
+      "championships": "Giải đấu",
+      "events": "Sự kiện"
     },
     "invite_room": {
       "chat_message": "Tham gia phòng Famo của tôi: {{url}}",
@@ -10157,7 +10158,8 @@
           "seedData": "Dữ liệu mẫu",
           "settings": "Cài đặt",
           "games": "Games Arcade & Rewards",
-          "projectNotes": "Ghi chú & Nhiệm vụ Dự án"
+          "projectNotes": "Ghi chú & Nhiệm vụ Dự án",
+          "creatorEvents": "Sự kiện của người sáng tạo"
         }
       },
       "overview": {
@@ -14206,6 +14208,31 @@
         "ctaTitle": "Dẫn đầu việc mở rộng FAMO trong lãnh thổ của bạn",
         "ctaSubtitle": "Liên hệ với FAMO HQ để thảo luận về việc phân bổ lãnh thổ và nhận lời đề nghị hợp tác khu vực tùy chỉnh của bạn."
       }
+    }
+  },
+  "eventsHub": {
+    "eyebrow": "Sân khấu trực tiếp FAMO",
+    "title": "Sự kiện sắp tới",
+    "subtitle": "Phòng lồng tiếng nổi bật, chương trình trực tiếp và buổi ra mắt video được tuyển chọn cho cộng đồng.",
+    "createEvent": "Tạo sự kiện",
+    "myEvents": "Sự kiện của tôi",
+    "searchPlaceholder": "Tìm kiếm sự kiện hoặc người sáng tạo...",
+    "filters": {
+      "all": "Tất cả",
+      "voiceRooms": "Phòng giọng nói",
+      "liveStreams": "Luồng trực tiếp",
+      "videoEpisodes": "Tập Video",
+      "startingSoon": "Bắt đầu sớm",
+      "myReminders": "Lời nhắc của tôi"
+    },
+    "sections": {
+      "happeningSoon": "sắp xảy ra",
+      "allEvents": "Thẻ sự kiện nổi bật",
+      "freeScheduledLives": "Cuộc sống được lên lịch miễn phí sắp tới"
+    },
+    "empty": {
+      "title": "Không có sự kiện nổi bật nào phù hợp ngay bây giờ",
+      "subtitle": "Hãy là người sáng tạo đầu tiên làm nổi bật phòng lồng tiếng, chương trình trực tiếp hoặc tập video sắp tới của bạn."
     }
   }
 }

@@ -2367,7 +2367,8 @@
       "settings": "設定",
       "store": "ストア",
       "crush": "Famo クラッシュ",
-      "championships": "大会"
+      "championships": "大会",
+      "events": "イベント"
     },
     "invite_room": {
       "chat_message": "私の Famo ルームに参加しませんか: {{url}}",
@@ -10157,7 +10158,8 @@
           "seedData": "シードデータ",
           "settings": "設定",
           "games": "Games Arcade & Rewards",
-          "projectNotes": "プロジェクトノートとタスク"
+          "projectNotes": "プロジェクトノートとタスク",
+          "creatorEvents": "クリエイターイベント"
         }
       },
       "overview": {
@@ -14206,6 +14208,31 @@
         "ctaTitle": "あなたの担当地域でFAMOの拡大を主導しましょう",
         "ctaSubtitle": "FAMO 本部に連絡してテリトリーの割り当てについて話し合い、カスタムの地域パートナーシップのオファーを受け取ります。"
       }
+    }
+  },
+  "eventsHub": {
+    "eyebrow": "FAMOライブステージ",
+    "title": "今後のイベント",
+    "subtitle": "コミュニティ向けに厳選された注目のボイス ルーム、ライブ ショー、ビデオ プレミア。",
+    "createEvent": "イベントの作成",
+    "myEvents": "私のイベント",
+    "searchPlaceholder": "イベントやクリエイターを検索...",
+    "filters": {
+      "all": "すべて",
+      "voiceRooms": "ボイスルーム",
+      "liveStreams": "ライブストリーム",
+      "videoEpisodes": "ビデオエピソード",
+      "startingSoon": "まもなく開始",
+      "myReminders": "私のリマインダー"
+    },
+    "sections": {
+      "happeningSoon": "もうすぐ起こります",
+      "allEvents": "注目のイベントカード",
+      "freeScheduledLives": "今後予定されている無料ライブ"
+    },
+    "empty": {
+      "title": "現在一致する注目のイベントはありません",
+      "subtitle": "今後のボイス ルーム、ライブ ショー、またはビデオ エピソードにスポットライトを当てる最初のクリエイターになりましょう。"
     }
   }
 }

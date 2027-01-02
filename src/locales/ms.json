@@ -2367,7 +2367,8 @@
       "settings": "Tetapan",
       "store": "Kedai",
       "crush": "Famo Crush",
-      "championships": "Kejohanan"
+      "championships": "Kejohanan",
+      "events": "Peristiwa"
     },
     "invite_room": {
       "chat_message": "Sertai saya di bilik Famo saya: {{url}}",
@@ -10157,7 +10158,8 @@
           "seedData": "Data Awal",
           "settings": "Tetapan",
           "games": "Games Arcade & Rewards",
-          "projectNotes": "Nota & Tugasan Projek"
+          "projectNotes": "Nota & Tugasan Projek",
+          "creatorEvents": "Acara Pencipta"
         }
       },
       "overview": {
@@ -14206,6 +14208,31 @@
         "ctaTitle": "Pimpin Pengembangan FAMO di Wilayah Anda",
         "ctaSubtitle": "Hubungi HQ FAMO untuk membincangkan penugasan wilayah dan menerima tawaran perkongsian serantau tersuai anda."
       }
+    }
+  },
+  "eventsHub": {
+    "eyebrow": "Pentas Langsung FAMO",
+    "title": "Acara Akan Datang",
+    "subtitle": "Bilik suara yang ditampilkan, rancangan langsung dan tayangan perdana video dipilih susun untuk komuniti.",
+    "createEvent": "Buat Acara",
+    "myEvents": "Peristiwa Saya",
+    "searchPlaceholder": "Cari acara atau pencipta...",
+    "filters": {
+      "all": "Semua",
+      "voiceRooms": "Bilik Suara",
+      "liveStreams": "Strim Langsung",
+      "videoEpisodes": "Episod Video",
+      "startingSoon": "Bermula Tidak Lama Lagi",
+      "myReminders": "Peringatan Saya"
+    },
+    "sections": {
+      "happeningSoon": "Tidak lama lagi berlaku",
+      "allEvents": "Kad Acara Pilihan",
+      "freeScheduledLives": "Kehidupan Berjadual Akan Datang Percuma"
+    },
+    "empty": {
+      "title": "Tiada acara yang ditampilkan sepadan sekarang",
+      "subtitle": "Jadilah pencipta pertama yang menonjolkan bilik suara, rancangan langsung atau episod video anda yang akan datang."
     }
   }
 }

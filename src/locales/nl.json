@@ -2367,7 +2367,8 @@
       "settings": "Instellingen",
       "store": "Winkel",
       "crush": "Famo Crush",
-      "championships": "Toernooien"
+      "championships": "Toernooien",
+      "events": "Evenementen"
     },
     "invite_room": {
       "chat_message": "Kom naar mijn Famo-kamer: {{url}}",
@@ -10157,7 +10158,8 @@
           "seedData": "Testgegevens",
           "settings": "Instellingen",
           "games": "Games Arcade & Rewards",
-          "projectNotes": "Projectnotities & Taken"
+          "projectNotes": "Projectnotities & Taken",
+          "creatorEvents": "Creator-evenementen"
         }
       },
       "overview": {
@@ -14206,6 +14208,31 @@
         "ctaTitle": "Leid de uitbreiding van FAMO in uw gebied",
         "ctaSubtitle": "Neem contact op met het hoofdkantoor van FAMO om de toewijzing van gebieden te bespreken en ontvang uw op maat gemaakte regionale partnerschapsaanbieding."
       }
+    }
+  },
+  "eventsHub": {
+    "eyebrow": "FAMO Live-podium",
+    "title": "Aankomende evenementen",
+    "subtitle": "Uitgelichte voicerooms, liveshows en videopremières samengesteld voor de community.",
+    "createEvent": "Evenement maken",
+    "myEvents": "Mijn evenementen",
+    "searchPlaceholder": "Zoek evenementen of makers...",
+    "filters": {
+      "all": "Allemaal",
+      "voiceRooms": "Stemkamers",
+      "liveStreams": "Livestreams",
+      "videoEpisodes": "Video-afleveringen",
+      "startingSoon": "Binnenkort van start",
+      "myReminders": "Mijn herinneringen"
+    },
+    "sections": {
+      "happeningSoon": "Binnenkort gebeurt",
+      "allEvents": "Uitgelichte evenementkaarten",
+      "freeScheduledLives": "Gratis aankomende geplande levens"
+    },
+    "empty": {
+      "title": "Er komen momenteel geen aanbevolen evenementen overeen",
+      "subtitle": "Wees de eerste maker die je aanstaande stemkamer, liveshow of video-aflevering onder de aandacht brengt."
     }
   }
 }

@@ -2367,7 +2367,8 @@
       "settings": "설정",
       "store": "스토어",
       "crush": "Famo 크러시",
-      "championships": "챔피언십"
+      "championships": "챔피언십",
+      "events": "이벤트"
     },
     "invite_room": {
       "chat_message": "내 Famo 룸에 함께 참여하세요: {{url}}",
@@ -10157,7 +10158,8 @@
           "seedData": "시드 데이터",
           "settings": "설정",
           "games": "Games Arcade & Rewards",
-          "projectNotes": "프로젝트 노트 및 작업"
+          "projectNotes": "프로젝트 노트 및 작업",
+          "creatorEvents": "크리에이터 이벤트"
         }
       },
       "overview": {
@@ -14206,6 +14208,31 @@
         "ctaTitle": "귀하의 영역에서 FAMO의 확장을 주도하십시오",
         "ctaSubtitle": "FAMO HQ에 연락하여 지역 할당에 대해 논의하고 맞춤형 지역 파트너십 제안을 받으세요."
       }
+    }
+  },
+  "eventsHub": {
+    "eyebrow": "FAMO 라이브 스테이지",
+    "title": "다가오는 이벤트",
+    "subtitle": "커뮤니티를 위해 선별된 주요 보이스 룸, 라이브 쇼, 비디오 프리미어가 제공됩니다.",
+    "createEvent": "이벤트 만들기",
+    "myEvents": "내 이벤트",
+    "searchPlaceholder": "이벤트 또는 제작자 검색...",
+    "filters": {
+      "all": "모두",
+      "voiceRooms": "보이스룸",
+      "liveStreams": "라이브 스트림",
+      "videoEpisodes": "비디오 에피소드",
+      "startingSoon": "곧 시작",
+      "myReminders": "내 알림"
+    },
+    "sections": {
+      "happeningSoon": "곧 일어날 일",
+      "allEvents": "주요 이벤트 카드",
+      "freeScheduledLives": "무료 예정된 라이브"
+    },
+    "empty": {
+      "title": "지금은 일치하는 추천 이벤트가 없습니다.",
+      "subtitle": "다가오는 보이스룸, 라이브 쇼, 비디오 에피소드를 조명하는 최초의 크리에이터가 되어 보세요."
     }
   }
 }

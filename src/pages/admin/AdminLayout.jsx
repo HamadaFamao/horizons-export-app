@@ -35,6 +35,7 @@ import {
   Film,
   Clock,
   Headphones,
+  CalendarDays,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
@@ -58,6 +59,7 @@ const AdminLayout = () => {
   const [bannedAgenciesCount, setBannedAgenciesCount] = useState(0);
   const [pendingAgencyAppsCount, setPendingAgencyAppsCount] = useState(0);
   const [pendingWithdrawalsCount, setPendingWithdrawalsCount] = useState(0);
+  const [pendingEventsCount, setPendingEventsCount] = useState(0);
   const [openSupportCount, setOpenSupportCount] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -149,6 +151,14 @@ const AdminLayout = () => {
       href: 'visual-content',
       icon: Video,
       iconEmoji: '🖼️',
+      permission: 'can_manage_banners',
+    },
+    {
+      id: 'creatorEvents',
+      label: t('s4.admin.layout.nav.creatorEvents', { defaultValue: 'Creator Events' }),
+      href: 'events',
+      icon: CalendarDays,
+      iconEmoji: '🎪',
       permission: 'can_manage_banners',
     },
     {
@@ -369,6 +379,28 @@ const AdminLayout = () => {
   }, []);
 
   useEffect(() => {
+    const fetchPendingEvents = async () => {
+      const { count } = await supabase
+        .from('creator_events')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'pending_review');
+      setPendingEventsCount(count || 0);
+    };
+    fetchPendingEvents();
+    const channel = supabase
+      .channel('creator-events-pending-count')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'creator_events' },
+        () => fetchPendingEvents()
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  useEffect(() => {
     const fetchAgencyCounts = async () => {
       const [{ count: bannedCnt }, { count: offersCnt }, { count: famReqCnt }, { count: depProofCnt }] = await Promise.all([
         supabase.from('agencies').select('*', { count: 'exact', head: true }).eq('is_active', false),
@@ -468,6 +500,28 @@ const AdminLayout = () => {
   }, []);
 
   useEffect(() => {
+    const fetchPendingEvents = async () => {
+      const { count } = await supabase
+        .from('creator_events')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'pending_review');
+      setPendingEventsCount(count || 0);
+    };
+    fetchPendingEvents();
+    const channel = supabase
+      .channel('creator-events-pending-count')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'creator_events' },
+        () => fetchPendingEvents()
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  useEffect(() => {
     const fetchOpenSupport = async () => {
       const { data } = await supabase.rpc('admin_support_get_open_count');
       setOpenSupportCount(Number(data || 0));
@@ -519,7 +573,7 @@ const AdminLayout = () => {
 
   const agenciesAlertCount = pendingAgencyAppsCount + bannedAgenciesCount;
   const totalMobileAlertsCount =
-    agenciesAlertCount + pendingReportsCount + pendingWithdrawalsCount + openSupportCount;
+    agenciesAlertCount + pendingReportsCount + pendingWithdrawalsCount + openSupportCount + pendingEventsCount;
 
   const handleStay = () => {
     setShowConfirm(false);
@@ -645,6 +699,11 @@ const AdminLayout = () => {
                           {openSupportCount}
                         </span>
                       )}
+                      {item.href === 'events' && pendingEventsCount > 0 && (
+                        <span className="ms-auto bg-red-600 text-white text-xs font-bold px-2 py-0.5 rounded-full animate-pulse">
+                          {pendingEventsCount}
+                        </span>
+                      )}
                     </NavLink>
                   </li>
                 ))}
@@ -727,6 +786,11 @@ const AdminLayout = () => {
                   {item.href === 'support' && openSupportCount > 0 && (
                     <span className="ms-auto bg-red-600 text-white text-xs font-bold px-2 py-0.5 rounded-full animate-pulse">
                       {openSupportCount}
+                    </span>
+                  )}
+                  {item.href === 'events' && pendingEventsCount > 0 && (
+                    <span className="ms-auto bg-red-600 text-white text-xs font-bold px-2 py-0.5 rounded-full animate-pulse">
+                      {pendingEventsCount}
                     </span>
                   )}
                 </NavLink>

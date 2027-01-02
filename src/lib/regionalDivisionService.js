@@ -270,6 +270,11 @@ export const DIVISION_STAFF_PERMISSIONS = [
     en: 'View Earnings & Cash Withdrawal History',
     ar: 'عرض سجل الأرباح والعمولات',
   },
+  {
+    key: 'can_review_events',
+    en: 'Review & Approve Routed Creator Events',
+    ar: 'مراجعة واعتماد الفعاليات المحالة للإدارة',
+  },
 ];
 
 export const MAX_DIVISION_STAFF = 12;

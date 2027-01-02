@@ -38,6 +38,7 @@ const DEFAULT_PERMS = {
   can_review_withdrawals: false,
   can_moderate_temp_ban: false,
   can_view_earnings: false,
+  can_review_events: false,
 };
 
 export default function DivisionTeamManagerTab({

@@ -113,6 +113,8 @@ const TermsOfService = lazy(() => import('@/pages/TermsOfService'));
 const ContactUs = lazy(() => import('@/pages/ContactUs'));
 const SupportCenterPage = lazy(() => import('@/pages/SupportCenterPage'));
 const FamiliesDirectoryPage = lazy(() => import('@/pages/FamiliesDirectoryPage'));
+const EventsPage = lazy(() => import('@/pages/EventsPage'));
+const AdminCreatorEvents = lazy(() => import('@/pages/admin/AdminCreatorEvents'));
 const PrivacyPolicy = lazy(() => import('@/pages/PrivacyPolicy'));
 const DataDeletionPage = lazy(() => import('@/pages/DataDeletionPage'));
 const AlphaPilotLabPage = lazy(() => import('@/pages/AlphaPilotLabPage'));
@@ -814,6 +816,7 @@ function AppContent() {
                   </ProtectedRoute>
                 }
               />
+              <Route path="/events" element={<EventsPage />} />
               <Route
                 path="/support"
                 element={
@@ -1002,6 +1005,7 @@ function AppContent() {
               <Route path="rooms" element={<AdminSectionGuard permission="can_manage_rooms"><AdminRooms /></AdminSectionGuard>} />
               <Route path="games" element={<AdminSectionGuard permission="can_manage_rewards"><AdminGamesPage /></AdminSectionGuard>} />
               <Route path="visual-content" element={<AdminSectionGuard permission="can_manage_banners"><AdminVisualContent /></AdminSectionGuard>} />
+              <Route path="events" element={<AdminSectionGuard permission="can_manage_banners"><AdminCreatorEvents /></AdminSectionGuard>} />
               <Route path="/admin/agencies" element={<AdminSectionGuard permission="can_manage_agencies"><AdminAgencies /></AdminSectionGuard>} />
               <Route path="business-pages" element={<AdminSectionGuard permission="can_manage_business_pages"><AdminBusinessPages /></AdminSectionGuard>} />
               <Route path="ads-verification" element={<AdminSectionGuard permission="can_manage_ads_verification"><AdminPhase6Hub /></AdminSectionGuard>} />

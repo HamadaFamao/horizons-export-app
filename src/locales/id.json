@@ -2367,7 +2367,8 @@
       "settings": "Pengaturan",
       "store": "Toko",
       "crush": "Famo Crush",
-      "championships": "Turnamen"
+      "championships": "Turnamen",
+      "events": "Acara"
     },
     "invite_room": {
       "chat_message": "Gabung denganku di ruang Famo milikku: {{url}}",
@@ -10157,7 +10158,8 @@
           "seedData": "Data Awal",
           "settings": "Pengaturan",
           "games": "Games Arcade & Rewards",
-          "projectNotes": "Catatan & Tugas Proyek"
+          "projectNotes": "Catatan & Tugas Proyek",
+          "creatorEvents": "Acara Pembuat Konten"
         }
       },
       "overview": {
@@ -14206,6 +14208,31 @@
         "ctaTitle": "Pimpin Ekspansi FAMO di Wilayah Anda",
         "ctaSubtitle": "Hubungi Kantor Pusat FAMO untuk mendiskusikan penetapan wilayah dan menerima tawaran kemitraan regional khusus Anda."
       }
+    }
+  },
+  "eventsHub": {
+    "eyebrow": "Panggung Langsung FAMO",
+    "title": "Acara Mendatang",
+    "subtitle": "Ruang suara unggulan, pertunjukan langsung, dan pemutaran perdana video yang dikurasi untuk komunitas.",
+    "createEvent": "Buat Acara",
+    "myEvents": "Acara Saya",
+    "searchPlaceholder": "Telusuri acara atau pembuat...",
+    "filters": {
+      "all": "Semua",
+      "voiceRooms": "Ruang Suara",
+      "liveStreams": "Streaming Langsung",
+      "videoEpisodes": "Episode Video",
+      "startingSoon": "Segera Dimulai",
+      "myReminders": "Pengingat Saya"
+    },
+    "sections": {
+      "happeningSoon": "Segera Terjadi",
+      "allEvents": "Kartu Acara Unggulan",
+      "freeScheduledLives": "Kehidupan Terjadwal Mendatang Gratis"
+    },
+    "empty": {
+      "title": "Tidak ada acara unggulan yang cocok saat ini",
+      "subtitle": "Jadilah pembuat konten pertama yang menyoroti ruang suara, acara langsung, atau episode video Anda yang akan datang."
     }
   }
 }

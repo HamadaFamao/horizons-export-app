@@ -2367,7 +2367,8 @@
       "settings": "Einstellungen",
       "store": "Shop",
       "crush": "Famo Crush",
-      "championships": "Turniere"
+      "championships": "Turniere",
+      "events": "Veranstaltungen"
     },
     "invite_room": {
       "chat_message": "Komm in meinen Famo-Raum: {{url}}",
@@ -10157,7 +10158,8 @@
           "seedData": "Testdaten",
           "settings": "Einstellungen",
           "games": "Games Arcade & Rewards",
-          "projectNotes": "Projektnotizen & Aufgaben"
+          "projectNotes": "Projektnotizen & Aufgaben",
+          "creatorEvents": "Creator-Events"
         }
       },
       "overview": {
@@ -14206,6 +14208,31 @@
         "ctaTitle": "Leiten Sie die Expansion von FAMO in Ihrem Gebiet",
         "ctaSubtitle": "Kontaktieren Sie die FAMO-Zentrale, um die Gebietszuweisung zu besprechen und Ihr individuelles Angebot für eine regionale Partnerschaft zu erhalten."
       }
+    }
+  },
+  "eventsHub": {
+    "eyebrow": "FAMO Live-Bühne",
+    "title": "Kommende Veranstaltungen",
+    "subtitle": "Besondere Sprachräume, Live-Shows und Videopremieren, kuratiert für die Community.",
+    "createEvent": "Ereignis erstellen",
+    "myEvents": "Meine Veranstaltungen",
+    "searchPlaceholder": "Suchen Sie nach Ereignissen oder Erstellern...",
+    "filters": {
+      "all": "Alle",
+      "voiceRooms": "Sprachräume",
+      "liveStreams": "Live-Streams",
+      "videoEpisodes": "Video-Episoden",
+      "startingSoon": "Beginnt bald",
+      "myReminders": "Meine Erinnerungen"
+    },
+    "sections": {
+      "happeningSoon": "Passiert bald",
+      "allEvents": "Ausgewählte Ereigniskarten",
+      "freeScheduledLives": "Kostenlose bevorstehende geplante Lives"
+    },
+    "empty": {
+      "title": "Derzeit stimmen keine ausgewählten Veranstaltungen überein",
+      "subtitle": "Seien Sie der erste YouTuber, der Ihren bevorstehenden Sprachraum, Ihre Live-Show oder Ihre Video-Episode ins Rampenlicht stellt."
     }
   }
 }

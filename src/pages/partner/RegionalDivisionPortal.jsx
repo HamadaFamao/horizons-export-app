@@ -6,6 +6,7 @@ import {
   ArrowRightLeft,
   Banknote,
   Building2,
+  CalendarDays,
   CheckCircle2,
   ChevronDown,
   Coins,
@@ -62,6 +63,7 @@ import DivisionRecruitPartnersTab from '@/components/partner/DivisionRecruitPart
 import DivisionWithdrawalReviewTab from '@/components/partner/DivisionWithdrawalReviewTab';
 import DivisionTeamManagerTab from '@/components/partner/DivisionTeamManagerTab';
 import DivisionModerationTab from '@/components/partner/DivisionModerationTab';
+import DivisionEventsReviewTab from '@/components/partner/DivisionEventsReviewTab';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import { getOrCreateThread } from '@/lib/messagingUtils';
@@ -139,6 +141,11 @@ const SECTION_THEMES = {
     idle: 'bg-blue-50/70 text-blue-800 border-blue-200 hover:bg-blue-100/70 dark:bg-blue-950/30 dark:text-blue-200 dark:border-blue-900',
     iconIdle: 'text-blue-600 dark:text-blue-400',
   },
+  events: {
+    active: 'bg-fuchsia-600 text-white border-fuchsia-600 ring-2 ring-fuchsia-300 dark:ring-fuchsia-700 shadow-sm',
+    idle: 'bg-fuchsia-50/70 text-fuchsia-800 border-fuchsia-200 hover:bg-fuchsia-100/70 dark:bg-fuchsia-950/30 dark:text-fuchsia-200 dark:border-fuchsia-900',
+    iconIdle: 'text-fuchsia-600 dark:text-fuchsia-400',
+  },
 };
 
 export default function RegionalDivisionPortal() {
@@ -156,6 +163,7 @@ export default function RegionalDivisionPortal() {
   const [activeTab, setActiveTab] = useState('agencies');
   const [transfersHistoryTab, setTransfersHistoryTab] = useState('coin_transfers');
   const [messagingUserId, setMessagingUserId] = useState('');
+  const [pendingEventsCount, setPendingEventsCount] = useState(0);
 
   // Dedicated dialogs (NO stacked giant forms!)
   const [transferModalOpen, setTransferModalOpen] = useState(false);
@@ -654,6 +662,7 @@ export default function RegionalDivisionPortal() {
   const canRecruit = isDirector || Boolean(myPerms.can_recruit_partners);
   const canReviewWithdrawals = isDirector || Boolean(myPerms.can_review_withdrawals);
   const canModerate = isDirector || Boolean(myPerms.can_moderate_temp_ban);
+  const canReviewEvents = isDirector || Boolean(myPerms.can_review_events) || Boolean(myPerms.can_moderate_temp_ban);
   const canViewEarnings = isDirector || Boolean(myPerms.can_view_earnings);
 
   const pendingProofsCount = Number(kpis.pending_proof_reviews_count || 0);
@@ -662,6 +671,7 @@ export default function RegionalDivisionPortal() {
   const navItems = [
     { key: 'agencies', show: true, icon: Building2, label: isAr ? 'وكالات' : 'Agencies', count: agencies.length },
     { key: 'agents', show: true, icon: Store, label: isAr ? 'وكلاء الشحن' : 'Agents', count: rechargeAgents.length },
+    { key: 'events', show: canReviewEvents, icon: CalendarDays, label: isAr ? 'الفعاليات' : 'Events', alert: pendingEventsCount },
     { key: 'proofs', show: canReviewWithdrawals, icon: FileCheck2, label: isAr ? 'الإيصالات' : 'Proofs', alert: pendingProofsCount },
     { key: 'recruit', show: canRecruit, icon: UserPlus, label: isAr ? 'استقطاب' : 'Recruit', count: recruitedOffers.length },
     { key: 'earnings', show: canViewEarnings, icon: Coins, label: isAr ? 'العمولات' : 'Earnings', count: earnings.length },
@@ -1452,6 +1462,15 @@ export default function RegionalDivisionPortal() {
                     </>
                   )}
                 </div>
+              )}
+
+              {/* Tab: Assigned Creator Events Review */}
+              {activeTab === 'events' && canReviewEvents && (
+                <DivisionEventsReviewTab
+                  isAr={isAr}
+                  locale={locale}
+                  onPendingCountChange={setPendingEventsCount}
+                />
               )}
 
               {/* Tab 7: Moderation */}

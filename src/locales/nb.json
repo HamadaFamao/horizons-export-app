@@ -2367,7 +2367,8 @@
       "settings": "Innstillinger",
       "store": "Butikk",
       "crush": "Famo Crush",
-      "championships": "Mesterskap"
+      "championships": "Mesterskap",
+      "events": "Hendelser"
     },
     "invite_room": {
       "chat_message": "Bli med i rommet mitt på Famo: {{url}}",
@@ -10157,7 +10158,8 @@
           "seedData": "Testdata",
           "settings": "Innstillinger",
           "games": "Games Arcade & Rewards",
-          "projectNotes": "Prosjektnotater og oppgaver"
+          "projectNotes": "Prosjektnotater og oppgaver",
+          "creatorEvents": "Skaperbegivenheter"
         }
       },
       "overview": {
@@ -14206,6 +14208,31 @@
         "ctaTitle": "Led FAMOs ekspansjon i ditt territorium",
         "ctaSubtitle": "Kontakt FAMO HQ for å diskutere territorietildeling og motta ditt tilpassede regionale partnerskapstilbud."
       }
+    }
+  },
+  "eventsHub": {
+    "eyebrow": "FAMO Live Stage",
+    "title": "Kommende arrangementer",
+    "subtitle": "Utvalgte talerom, live-show og videopremierer kuratert for fellesskapet.",
+    "createEvent": "Opprett hendelse",
+    "myEvents": "Mine hendelser",
+    "searchPlaceholder": "Søk etter hendelser eller skapere...",
+    "filters": {
+      "all": "Alle",
+      "voiceRooms": "Voice rom",
+      "liveStreams": "Direktesendinger",
+      "videoEpisodes": "Video-episoder",
+      "startingSoon": "Starter snart",
+      "myReminders": "Mine påminnelser"
+    },
+    "sections": {
+      "happeningSoon": "Skjer snart",
+      "allEvents": "Utvalgte arrangementskort",
+      "freeScheduledLives": "Gratis kommende planlagte liv"
+    },
+    "empty": {
+      "title": "Ingen fremhevede arrangementer samsvarer akkurat nå",
+      "subtitle": "Vær den første skaperen som setter søkelyset på det kommende talerommet, live-showet eller videoepisoden din."
     }
   }
 }

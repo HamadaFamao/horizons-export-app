@@ -2368,7 +2368,8 @@
       "settings": "Settings",
       "store": "Store",
       "crush": "Famo Crush",
-      "championships": "Championships"
+      "championships": "Championships",
+      "events": "Events"
     },
     "invite_room": {
       "chat_message": "Join me in my Famo room: {{url}}",
@@ -10162,7 +10163,8 @@
           "settings": "Settings",
           "games": "Games Arcade & Rewards",
           "projectNotes": "Project Notes & Tasks",
-          "arEffects": "AR 3D Effects"
+          "arEffects": "AR 3D Effects",
+          "creatorEvents": "Creator Events"
         }
       },
       "overview": {
@@ -14223,6 +14225,31 @@
         "ctaTitle": "Lead FAMO’s Expansion in Your Territory",
         "ctaSubtitle": "Contact FAMO HQ to discuss territory assignment and receive your custom regional partnership offer."
       }
+    }
+  },
+  "eventsHub": {
+    "eyebrow": "FAMO Live Stage",
+    "title": "Upcoming Events",
+    "subtitle": "Featured voice rooms, live shows, and video premieres curated for the community.",
+    "createEvent": "Create Event",
+    "myEvents": "My Events",
+    "searchPlaceholder": "Search events or creators...",
+    "filters": {
+      "all": "All",
+      "voiceRooms": "Voice Rooms",
+      "liveStreams": "Live Streams",
+      "videoEpisodes": "Video Episodes",
+      "startingSoon": "Starting Soon",
+      "myReminders": "My Reminders"
+    },
+    "sections": {
+      "happeningSoon": "Happening Soon",
+      "allEvents": "Featured Event Cards",
+      "freeScheduledLives": "Free Upcoming Scheduled Lives"
+    },
+    "empty": {
+      "title": "No featured events match right now",
+      "subtitle": "Be the first creator to spotlight your upcoming voice room, live show, or video episode."
     }
   }
 }

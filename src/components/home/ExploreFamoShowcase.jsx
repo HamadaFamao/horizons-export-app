@@ -14,7 +14,7 @@ const districts = [
 ];
 
 // Keep existing destinations and preview disclosures; photography is illustrative.
-const destinations = { crush:'/crush', live:'/live', rooms:'/rooms', games:'/rooms', families:'/families' };
+const destinations = { crush:'/crush', live:'/live', rooms:'/rooms', games:'/rooms', families:'/families', events:'/events' };
 function CardContent({district,arabic,available}) {
   const {icon:Icon,title,arTitle,category,arCategory,copy,arCopy,photo}=district;
   return <>

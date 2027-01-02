@@ -2367,7 +2367,8 @@
       "settings": "Ayarlar",
       "store": "Mağaza",
       "crush": "Famo Crush",
-      "championships": "Turnuvalar"
+      "championships": "Turnuvalar",
+      "events": "Etkinlikler"
     },
     "invite_room": {
       "chat_message": "Famo odama katıl: {{url}}",
@@ -10157,7 +10158,8 @@
           "seedData": "Test Verileri",
           "settings": "Ayarlar",
           "games": "Games Arcade & Rewards",
-          "projectNotes": "Proje Notları ve Görevler"
+          "projectNotes": "Proje Notları ve Görevler",
+          "creatorEvents": "Yaratıcı Etkinlikleri"
         }
       },
       "overview": {
@@ -14206,6 +14208,31 @@
         "ctaTitle": "FAMO'nun Bölgenizdeki Genişlemesine Liderlik Edin",
         "ctaSubtitle": "Bölge atamasını görüşmek ve özel bölgesel ortaklık teklifinizi almak için FAMO Genel Merkezi ile iletişime geçin."
       }
+    }
+  },
+  "eventsHub": {
+    "eyebrow": "FAMO Canlı Sahne",
+    "title": "Yaklaşan Etkinlikler",
+    "subtitle": "Topluluk için seçilmiş öne çıkan ses odaları, canlı gösteriler ve video ilk gösterimleri.",
+    "createEvent": "Etkinlik Oluştur",
+    "myEvents": "Etkinliklerim",
+    "searchPlaceholder": "Etkinlikleri veya yaratıcıları arayın...",
+    "filters": {
+      "all": "Hepsi",
+      "voiceRooms": "Ses Odaları",
+      "liveStreams": "Canlı Yayınlar",
+      "videoEpisodes": "Video Bölümleri",
+      "startingSoon": "Yakında Başlıyor",
+      "myReminders": "Hatırlatıcılarım"
+    },
+    "sections": {
+      "happeningSoon": "Yakında gerçekleşecek",
+      "allEvents": "Öne Çıkan Etkinlik Kartları",
+      "freeScheduledLives": "Ücretsiz Yaklaşan Planlanmış Yaşamlar"
+    },
+    "empty": {
+      "title": "Şu anda eşleşen öne çıkan etkinlik yok",
+      "subtitle": "Yaklaşan ses odanızı, canlı şovunuzu veya video bölümünüzü öne çıkaran ilk içerik oluşturucu olun."
     }
   }
 }

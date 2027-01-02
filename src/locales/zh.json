@@ -2367,7 +2367,8 @@
       "settings": "设置",
       "store": "商店",
       "crush": "Famo 心动",
-      "championships": "锦标赛"
+      "championships": "锦标赛",
+      "events": "活动"
     },
     "invite_room": {
       "chat_message": "快来加入我的 Famo 房间：{{url}}",
@@ -10157,7 +10158,8 @@
           "seedData": "种子数据",
           "settings": "设置",
           "games": "Games Arcade & Rewards",
-          "projectNotes": "项目笔记与任务"
+          "projectNotes": "项目笔记与任务",
+          "creatorEvents": "创作者活动"
         }
       },
       "overview": {
@@ -14206,6 +14208,31 @@
         "ctaTitle": "领导 FAMO 在您所在地区的扩张",
         "ctaSubtitle": "联系 FAMO 总部讨论领土分配并接收您的定制区域合作伙伴报价。"
       }
+    }
+  },
+  "eventsHub": {
+    "eyebrow": "FAMO 现场舞台",
+    "title": "即将举行的活动",
+    "subtitle": "为社区策划的特色语音室、现场表演和视频首映。",
+    "createEvent": "创建事件",
+    "myEvents": "我的活动",
+    "searchPlaceholder": "搜索事件或创建者...",
+    "filters": {
+      "all": "全部",
+      "voiceRooms": "语音室",
+      "liveStreams": "直播",
+      "videoEpisodes": "视频片段",
+      "startingSoon": "即将开始",
+      "myReminders": "我的提醒"
+    },
+    "sections": {
+      "happeningSoon": "即将发生",
+      "allEvents": "特色活动卡",
+      "freeScheduledLives": "免费即将到来的预定生活"
+    },
+    "empty": {
+      "title": "目前没有匹配的特色活动",
+      "subtitle": "成为第一个关注您即将推出的语音室、现场表演或视频剧集的创作者。"
     }
   }
 }
